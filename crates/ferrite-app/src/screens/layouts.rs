@@ -10,7 +10,7 @@ use super::scope;
 use super::shared::*;
 use super::Cx;
 use crate::chan::ChannelStore;
-use crate::slot::{band_name, card_tone, mode_chip, shift_text, Item, STEPS};
+use crate::slot::{band_label, card_tone, mode_chip, shift_text, Item, STEPS};
 use crate::App;
 use ferrite_core::msg::{LiveAll, ModeLive, RadioCmd, SCOPE_BARS, SLOTS};
 use ferrite_ui::assets::*;
@@ -244,7 +244,7 @@ pub fn single(app: &mut App, lcd: &mut impl Panel, cx: &Cx<impl ChannelStore>) {
         match (holder, sl.ch.filter(|_| sl.on_channel())) {
             (Some(h), _) => t.push(h.name().as_bytes()),
             (None, Some(ch)) => t.push(ch.name()),
-            (None, None) => t.push(band_name(sl.freq()).as_bytes()),
+            (None, None) => t.push(band_label(sl.freq()).as_bytes()),
         }
         let y = 256 + 21 * i as i32;
         let st = if st.len() > 9 { "relay" } else { st }; // "Watch off: relay" (BCR-15) in the line's room

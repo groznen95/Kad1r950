@@ -41,7 +41,7 @@ enum Ask {
 /// The eight pages: heading, text, what they ask (SETUP-2).
 const PAGES: [(&str, crate::text::Txt, Ask); 8] = [
     (
-        "Welcome to Ferrite",
+        if cfg!(feature = "ru") { "Welcome to Kad1r950" } else { "Welcome to Ferrite" },
         txt!("A few questions, one per page. Each has a default, so OK on every page gives a working radio. OK goes on, BACK goes back, # skips the rest (where you type, # changes the letters).", rm08 = "A few questions, one per page. Each has a default, so Push or MENU on every page gives a working radio. Push or MENU goes on, EXIT goes back, # skips the rest (where you type, # changes the letters)."),
         Ask::Nothing,
     ),
@@ -98,6 +98,8 @@ const FIRST: u8 = 1; // first boot: BACK on page 1 does nothing
 const SINGLE: u8 = 2; // one page on its own (the callsign from the menu): OK and BACK return
 const LOWER: u8 = 4; // owner card: lower-case letters
 const DIGITS: u8 = 8; // the digit keys type digits
+const RUSSIAN: u8 = 16; // owner card: Russian letters (with LOWER, small ones)
+const TYPING: u8 = LOWER | DIGITS | RUSSIAN; // (a quarter of them is text entry's mode: super::text::MODES)
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Setup {
@@ -157,11 +159,24 @@ impl Setup {
         }
     }
 
+    /// The letters a text row starts with, in Russian: the owner's name in its letters, the phone's digits, the e-mail's
+    /// small letters.
+    fn letters(self, row: u8) -> u8 {
+        if self.ask() == Ask::Owner && !ferrite_ui::tr::english() { [RUSSIAN, DIGITS, LOWER][row as usize % 3] } else { self.flags & TYPING }
+    }
+
     fn go(self, app: &mut App, page: u8) {
         // the RM-08 (no Battery Save): its page is passed over, either way
         let page = if crate::NO_BSAVE && page == BSAVE_PAGE { if page > self.page { page + 1 } else { page - 1 } } else { page };
+        if ferrite_core::txplan::RU_LOCK && page == LAST && app.set.region().is_none() {
+            app.set.region = crate::settings::region_at(0); // (skipped: Russia in this build)
+            app.region_start();
+        }
         let row = Setup::first_row(app, page);
-        self.with(app, |s| (s.page, s.row, s.tap_key, s.flags) = (page, row, 0, s.flags & (FIRST | SINGLE)));
+        self.with(app, |s| {
+            (s.page, s.row, s.tap_key, s.flags) = (page, row, 0, s.flags & (FIRST | SINGLE));
+            s.flags |= s.letters(row);
+        });
     }
 
     fn finish(self, app: &mut App) {
@@ -183,6 +198,7 @@ impl Setup {
         // Callsigns: capitals, digits, - and / only (SETUP-12).
         let set = match (digits, owner) {
             (true, _) => super::text::legend(DIGIT_KEYS, d),
+            (false, true) if self.flags & RUSSIAN != 0 => super::text::legend(super::text::RU_KEYS + (self.flags & LOWER) / LOWER, d),
             (false, true) => super::text::legend(super::text::OWNER_KEYS, d),
             (false, false) => super::text::legend(CALL_KEYS, d),
         };
@@ -299,7 +315,7 @@ impl View for Setup {
             (Key::Up | Key::Down, Short | Repeat) if self.rows() > 1 => {
                 let n = self.rows();
                 let row = if e.key == Key::Up { (self.row + n - 1) % n } else { (self.row + 1) % n };
-                self.with(app, |s| (s.row, s.tap_key) = (row, 0));
+                self.with(app, |s| (s.row, s.tap_key, s.flags) = (row, 0, s.flags & !TYPING | s.letters(row)));
                 if let (Ask::BatterySave, r) = (ask, row) {
                     app.change(Item::BatterySave, r as i32 - app.bsave as i32);
                 }
@@ -315,12 +331,15 @@ impl View for Setup {
                 self.with(app, |s| s.tap_key = 0);
             }
             (Key::Hash, Short) if text => {
-                // KEY-12: # (marked ^) changes the letters: callsign letters / digits; owner card ABC / abc / 123.
-                let next = match (ask, self.flags & (LOWER | DIGITS)) {
+                // KEY-12: # (marked ^) changes the letters: callsign letters / digits; owner card ABC / abc / 123, and
+                // in Russian АБВ / абв.
+                let next = match (ask, self.flags & TYPING) {
                     (Ask::Callsign, 0) => DIGITS,
                     (Ask::Callsign, _) => 0,
                     (_, 0) => LOWER,
                     (_, LOWER) => DIGITS,
+                    (_, DIGITS) if !ferrite_ui::tr::english() => RUSSIAN,
+                    (_, RUSSIAN) => RUSSIAN | LOWER,
                     _ => 0,
                 };
                 self.with(app, |s| (s.flags, s.tap_key) = (s.flags & (FIRST | SINGLE) | next, 0));
@@ -398,14 +417,17 @@ fn summary(app: &App, n: u16) -> [Buf<32>; 7] {
     }
     let _ = uwrite!(v[4], "{} \u{b7} {}", LAYOUTS.at(s.layout as usize % 3), THEMES.at(s.theme as usize % THEMES.len()));
     // (too long for its row: the layout whole, not its colours)
-    if text4_width(v[4].as_bytes(), &BODY) > layout::LOOK_W {
+    let room = layout::LOOK_W + ferrite_ui::gfx::text4_width_as_is(b"Home", &BODY) - text4_width(b"Home", &BODY); // (its label in Russian is wider)
+    if text4_width(v[4].as_bytes(), &BODY) > room {
         v[4].set(LAYOUTS.at(s.layout as usize % 3).as_bytes());
     }
     let mut bs = Buf::<16>::new();
     app.item_text(Item::BatterySave, true, &mut bs);
     v[5].set(bs.as_bytes());
     if n == 0 {
-        v[6].set(b"none yet");
+        // (Russia's own are written once setup is done)
+        let ru = s.region() == Some(ferrite_core::txplan::Region::Russia);
+        v[6].set(if ru { b"LPD, PMR, CB".as_slice() } else { b"none yet" });
     } else {
         let _ = uwrite!(v[6], "{}", n);
     }

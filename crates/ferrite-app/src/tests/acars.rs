@@ -58,16 +58,21 @@ impl A {
 
     /// The readback's `acars` line.
     fn line(&self) -> String {
+        self.starts("acars")
+    }
+
+    /// The readback's line that starts with `w`.
+    fn starts(&self, w: &str) -> String {
         let mut l = Line::new();
         let mut i = 0;
         while crate::uistate::line(&self.app, &self.s, &Device::default(), &self.live, i, &mut l) {
             let s = String::from_utf8_lossy(l.as_bytes()).into_owned();
-            if s.starts_with("acars") {
+            if s.starts_with(w) {
                 return s;
             }
             i += 1;
         }
-        panic!("no acars line")
+        panic!("no {w} line")
     }
 }
 
@@ -258,6 +263,19 @@ fn acars_12_scan_the_fixed_list() {
     assert_eq!(a.app.acars_freq(), crate::acars::FREQS[1], "held while open");
     follow(&mut a, 4000, true);
     assert_eq!(a.app.acars_freq(), crate::acars::FREQS[2], "but not for ever");
+}
+
+/// In Russia the scan walks the worldwide frequency and Europe's only, round and round.
+#[test]
+fn acars_scan_in_russia() {
+    let mut a = A::new();
+    a.app.set.set_region(Some(ferrite_core::txplan::Region::Russia));
+    a.app.open(crate::screens::nav::Dest::Acars);
+    a.tap(Key::Side(2));
+    for f in [13_155_000, 13_172_500, 13_152_500, 13_182_500, 13_155_000] {
+        assert_eq!(a.app.acars_freq(), f);
+        follow(&mut a, 3000, false);
+    }
 }
 
 /// ACARS-3.1: after the list, ◀▶ stop on the active slot's frequency (any: 131.125 here, on no list): the radio
@@ -638,4 +656,164 @@ fn acars_list_clears_the_empty_note() {
         let diff = (0..fb.px.len()).filter(|&i| fb.px[i] != fresh.px[i]).count();
         assert_eq!(diff, 0, "{n} heard: as drawn from scratch");
     }
+}
+
+/// A downlink of `flight` heard now, its CRC good or not.
+fn hear(a: &mut A, flight: &[u8], reg: &[u8], text: &[u8], good: bool) {
+    hear_as(a, *b"H1", flight, reg, text, good);
+}
+
+fn hear_as(a: &mut A, label: [u8; 2], flight: &[u8], reg: &[u8], text: &[u8], good: bool) {
+    let f = ferrite_core::acars::Fields { mode: b'2', reg, ack: ferrite_core::acars::NAK, label, block: b'1', msgno: b"M09A", flight, text, more: false };
+    let mut b = [0u8; 300];
+    let n = ferrite_core::acars::encode(&f, &mut b);
+    if !good {
+        b[n - 3] ^= 0x5A; // (the CRC's first byte: past mending)
+    }
+    a.app.acars_heard(&a.s, &b[..n]);
+    a.wait(100);
+}
+
+/// The alert tones since last asked, and the toast up.
+fn told(a: &mut A) -> (usize, String) {
+    let mut n = 0;
+    while let Some(c) = a.app.pop_cmd() {
+        n += matches!(c, ferrite_core::msg::RadioCmd::Beep { hz: crate::ALERT_HZ, .. }) as usize;
+    }
+    let s = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+    let t = a.app.toast.take().map_or(String::new(), |t| std::format!("{} / {}", s(t.head.as_bytes()), s(t.body.as_bytes())));
+    (n, t)
+}
+
+/// Hold MENU, "Follow this flight": the next message of the flight selected sounds the alert tone once and says where
+/// the aircraft is; those listed already, another flight's and one with a bad CRC don't, until its good copy comes. A
+/// flight or an aircraft can be typed, without the hyphen or the zeros it is sent with or without; "Stop following".
+#[test]
+fn follow_a_flight() {
+    let mut a = A::new();
+    a.app.open(crate::screens::nav::Dest::Acars);
+    let hold = |a: &mut A, rows: usize| {
+        a.app.key_down(Key::Menu, a.t, &a.s);
+        a.wait(1000);
+        a.app.key_up(Key::Menu, a.t, &a.s);
+        assert!(matches!(a.app.screen(), Screen::Options(_)));
+        (0..rows).for_each(|_| a.tap(Key::Down));
+        a.tap(Key::Menu);
+    };
+    (0..7).for_each(|_| a.tap(Key::Down)); // AC0115
+    told(&mut a);
+    let here = a.s.fix().unwrap();
+    a.s.fix.set(Some(crate::data::Fix { pos: crate::data::Pos { lat: 490_000_000, lon: -1_232_000_000 }, ..here }));
+    hold(&mut a, 0);
+    assert_eq!(a.app.set.acars_track.as_bytes(), b"AC0115");
+    assert_eq!(told(&mut a), (0, "Following / AC0115".into()), "listed already");
+    hear(&mut a, b"AC0116", b"C-FIUB", b"POSN49123W123158", true);
+    hear(&mut a, b"AC0115", b"C-FIUA", b"POSN49123W123158", false);
+    assert_eq!(told(&mut a), (0, String::new()));
+    a.render();
+    hear(&mut a, b"AC0115", b"C-FIUA", b"POSN49123W123158", true);
+    assert_eq!(told(&mut a), (1, "AC0115 / N 23.3km".into()), "0.205 degrees north, 0.063 west");
+    a.wait(5000);
+    assert_eq!(told(&mut a), (0, String::new()), "once");
+    // typed: RA73001 as RA-73001 is sent; AC115 is AC0115
+    for (typed, flight, reg) in [("RA73001", &b"SU0123"[..], &b"RA-7300"[..]), ("AC115", b"AC0115", b"C-FXXX")] {
+        hold(&mut a, 1);
+        assert!(matches!(a.app.screen(), Screen::Text(_)));
+        a.app.text = ferrite_ui::text::Buf::from(typed.as_bytes());
+        a.tap(Key::Menu);
+        a.acars();
+        assert_eq!(told(&mut a).1, std::format!("Following / {typed}"));
+        if typed == "RA73001" {
+            hear(&mut a, flight, reg, b"ONE", true);
+            assert_eq!(told(&mut a).0, 0, "RA-7300 isn't RA-73001");
+            hear(&mut a, flight, b"RA73001", b"TWO", true);
+        } else {
+            hear(&mut a, flight, reg, b"NO PLACE", true);
+        }
+        assert_eq!(told(&mut a), (1, std::format!("{} / Message to/from crew", String::from_utf8_lossy(flight))));
+    }
+    hold(&mut a, 2);
+    assert_eq!(told(&mut a).1, "Following / off");
+    hear(&mut a, b"AC0115", b"C-FIUA", b"THREE", true);
+    assert_eq!(told(&mut a), (0, String::new()));
+}
+
+/// What a message followed is, when it doesn't say where: its label's meaning, else (too long for the toast's line after
+/// a flight or an aircraft) the tag.
+#[test]
+fn follow_toast_fits() {
+    let mut a = A::new();
+    a.app.open(crate::screens::nav::Dest::Acars);
+    a.app.set.acars_track.set(b"RA-73001");
+    for l in ferrite_core::acars::LABELS.split_terminator('\0') {
+        for flight in [b"SU0123", b"      "] {
+            hear_as(&mut a, l.as_bytes()[..2].try_into().unwrap(), flight, b"RA73001", b"X", true);
+            let t = a.app.toast.take().expect(l);
+            assert!(ferrite_ui::widgets::toast_fits(t.head.as_bytes(), t.body.as_bytes(), true), "{l}");
+        }
+    }
+}
+
+/// Hold MENU, "Map": each aircraft once, where it last said it was, its flight, distance and age; one not heard for an
+/// hour is off it, a bad CRC and a ground station's words put none on it; OK opens the aircraft's newest message, and
+/// BACK from the map is the list.
+#[test]
+fn aircraft_on_the_map() {
+    let mut a = A::new();
+    a.s.acars.clear();
+    a.app.open(crate::screens::nav::Dest::Acars);
+    let here = a.s.fix().unwrap();
+    a.s.fix.set(Some(crate::data::Fix { pos: crate::data::Pos { lat: 490_000_000, lon: -1_230_000_000 }, ..here }));
+    let map = |a: &mut A| {
+        a.app.key_down(Key::Menu, a.t, &a.s);
+        a.wait(1000);
+        a.app.key_up(Key::Menu, a.t, &a.s);
+        a.tap(Key::Digit(5));
+        assert_eq!(a.app.screen().name(), "Map");
+    };
+    let line = |a: &mut A| {
+        a.render();
+        a.starts("map ")
+    };
+    map(&mut a);
+    assert!(line(&mut a).starts_with("map show=aircraft rings=\"50 100 150 km\" aircraft=0 channels=0"), "{}", line(&mut a));
+    a.tap(Key::Menu);
+    a.tap(Key::Right);
+    a.tap(Key::Hash);
+    assert!(line(&mut a).contains("show=aircraft"), "the filter isn't its");
+    a.tap(Key::Exit);
+    hear(&mut a, b"AC0115", b"C-FIUA", b"POSN49123W123158", true);
+    hear(&mut a, b"AC0116", b"C-FIUB", b"POSN49123W123158", false);
+    hear(&mut a, b"      ", b"C-FIUC", b"POSN52000W123000", true);
+    hear(&mut a, b"AC0115", b"C-FIUA", b"POSN49300W123000", true);
+    hear(&mut a, b"AC0115", b"C-FIUA", b"NO PLACE", true);
+    map(&mut a);
+    let l = line(&mut a);
+    assert!(l.starts_with("map show=aircraft rings=\"150 300 450 km\" aircraft=2 channels=0 farther=0 name=\"AC0115\" dist=\"56 km\" dir=\"N 0\u{b0}\""), "{l}");
+    a.tap(Key::Right);
+    assert!(line(&mut a).contains("name=\"C-FIUC\" dist=\"334 km\""), "{}", line(&mut a));
+    a.tap(Key::Left);
+    a.tap(Key::Menu);
+    let (p, m) = (a.acars(), super::super::screens::acars::message(&a.s, a.acars().cur.sel, &mut []).unwrap().0);
+    assert!(p.detail && m.flight() == b"AC0115", "its newest message: {m:?}");
+    a.tap(Key::Exit);
+    assert!(!a.acars().detail);
+    map(&mut a);
+    a.wait(3_595_000);
+    hear(&mut a, b"      ", b"C-FIUC", b"POSN51000W123000", true);
+    a.wait(10_000);
+    let l = line(&mut a);
+    assert!(l.contains("aircraft=1") && l.contains("name=\"C-FIUC\" dist=\"222 km\""), "an hour: {l}");
+}
+
+/// With the GPS on Auto the ACARS screen wakes it, an aircraft's distance being from here; not with a fixed position.
+#[test]
+fn acars_needs_a_position() {
+    let mut a = A::new();
+    assert!(!crate::gpsdata::needs(&a.app, false, false).sat);
+    a.app.open(crate::screens::nav::Dest::Acars);
+    a.wait(100);
+    assert!(crate::gpsdata::needs(&a.app, false, false).sat);
+    a.app.set.fixed_on = true;
+    assert!(!crate::gpsdata::needs(&a.app, false, false).sat);
 }

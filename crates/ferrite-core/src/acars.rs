@@ -187,6 +187,49 @@ pub fn parse(b: &[u8]) -> Result<Frame, Error> {
     Ok(f)
 }
 
+/// Mends a frame (as [`parse`] takes it) with one or two bits received wrong, in place; true when exactly one such
+/// change makes the CRC pass. A wrong bit in a character breaks its parity, so only the characters whose parity is
+/// wrong are tried (one bit each), and the CRC's own bits: at most 136 tries, so a frame past mending passes by
+/// chance about one time in 500. The caller parses it again: a mended character may be an end.
+#[inline(never)]
+pub fn mend(b: &mut [u8]) -> bool {
+    let Some(e) = (HEAD..b.len()).find(|&i| matches!(b[i] & 0x7F, ETX | ETB)).filter(|e| e + 3 <= b.len()) else { return false };
+    let target = crc16(&b[..=e]) ^ u16::from_le_bytes([b[e + 1], b[e + 2]]);
+    // the characters with wrong parity, and what each of their bits changes in the CRC (which is linear)
+    let (mut at, mut change, mut n) = ([0usize; 2], [[0u16; 8]; 2], 0);
+    let mut one = 1u16;
+    for j in (0..=e).rev() {
+        let wrong = b[j].count_ones().is_multiple_of(2);
+        if wrong && n == 2 {
+            return false;
+        }
+        for k in (0..8).rev() {
+            one = if one & 1 != 0 { (one >> 1) ^ 0x8408 } else { one >> 1 };
+            if wrong {
+                (at[n], change[n][k]) = (j, one);
+            }
+        }
+        n += wrong as usize;
+    }
+    let bits = |i: usize| if i < n { 8 } else { 1 };
+    let mut found = None;
+    for x in 0..bits(0) {
+        for y in 0..bits(1) {
+            let crc = target ^ change[0][x] ^ change[1][y];
+            if crc.count_ones() as usize <= 2 - n && found.replace((x, y, crc)).is_some() {
+                return false; // two ways: no telling which
+            }
+        }
+    }
+    let Some((x, y, crc)) = found else { return false };
+    for (i, bit) in [x, y].into_iter().enumerate().take(n) {
+        b[at[i]] ^= 1 << bit;
+    }
+    b[e + 1] ^= crc as u8;
+    b[e + 2] ^= (crc >> 8) as u8;
+    true
+}
+
 /// What [`encode`] sends.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Fields<'a> {
@@ -400,6 +443,51 @@ pub fn squitter(text: &[u8]) -> Option<Squitter<'_>> {
     Some(Squitter { provider: [head[2], head[3]], iata: [head[4], head[5], head[6]], icao: [head[7], head[8], head[9], head[10]], pos, vhf, rest })
 }
 
+/// One half of [`position`], from its hemisphere letter (`pos` or `neg`): the angle in degrees x 1e7, how it was written
+/// (the digits after the `deg` of the degrees, 0 for a fraction of a degree) and what follows it.
+fn half(t: &[u8], pos: u8, neg: u8, deg: usize) -> Option<(i32, usize, &[u8])> {
+    let (&h, t) = t.split_first().filter(|(&h, _)| h == pos || h == neg)?;
+    let t = t.strip_prefix(b" ").unwrap_or(t);
+    let run = |t: &[u8]| t.iter().take_while(|c| c.is_ascii_digit()).count();
+    // `k` digits of `t`, zeros past its end
+    let num = |t: &[u8], k: usize| (0..k).fold(0i32, |v, i| v * 10 + t.get(i).map_or(0, |c| (c - b'0') as i32));
+    let (whole, rest) = t.split_at(run(t));
+    let (d, m) = whole.split_at(whole.len().min(deg));
+    let point = rest.strip_prefix(b".").map(|f| f.split_at(run(f))).filter(|(f, _)| !f.is_empty());
+    // the minutes in thousandths (44.203: the fraction in 1e-7 degree)
+    let (min, rest) = match (m.len(), point) {
+        (0, Some((f, r))) if !d.is_empty() => (num(f, 7), r),
+        (2, Some((f, r))) => (num(m, 2) * 1000 + num(f, 3), r),
+        (3, None) => (num(m, 3) * 100, rest),
+        (4, None) if num(&m[2..], 2) < 60 => ((num(m, 2) * 60 + num(&m[2..], 2)) * 50 / 3, rest),
+        _ => return None,
+    };
+    let (d, max) = (num(d, d.len()), if deg == 2 { 90 } else { 180 });
+    if d > max || (!m.is_empty() && min >= 60_000) {
+        return None;
+    }
+    let v = d * 10_000_000 + if m.is_empty() { min } else { (min * 500 + 2) / 3 }; // (up: 15.8' shows as 15.800, not 15.799)
+    (v <= max * 10_000_000).then_some((if h == pos { v } else { -v }, m.len(), rest))
+}
+
+/// Where an aircraft says it is: the first latitude and longitude in its message, in degrees x 1e7, north and east
+/// positive. Airlines write it their own ways, told apart by the digits (both halves the same way; nothing, a space, a
+/// comma or a slash between them): `N43312W123174` degrees, minutes and tenths, `N3539.2W07937.2` the same with a
+/// point, `N224617E0553655` degrees, minutes, seconds, `N 44.203,W 86.546` degrees. None for anything else, no fix
+/// (0, 0) and a route or its winds (their places are waypoints): no position rather than a wrong one.
+pub fn position(text: &[u8]) -> Option<(i32, i32)> {
+    if text.windows(3).any(|w| w == b"FPN" || w == b"PWI") {
+        return None;
+    }
+    let at = (0..text.len()).find_map(|i| {
+        let (lat, a, t) = half(&text[i..], b'N', b'S', 2)?;
+        let gap = t.iter().take_while(|c| b" ,/".contains(c)).count();
+        let (lon, b, _) = half(&t[gap..], b'E', b'W', 3)?;
+        (a == b).then_some((lat, lon))
+    });
+    at.filter(|&p| p != (0, 0))
+}
+
 /// A numbered label not in [`LABELS`] (airlines define their own).
 const AIRLINE: Label = l(b"00", "AIRL", "Airline defined");
 const UNKNOWN: Label = l(b"??", "MSG", "Unknown label");
@@ -460,6 +548,10 @@ pub const CUT: u8 = 4;
 pub const GAP: u8 = 8;
 /// Data for a machine, not words (ACARS-4.3, [`data_kind`]): decided by the first block.
 pub const DATA: u8 = 16;
+/// Stored in the SPI flash too (the radio's own: never sent over the link).
+pub const STORED: u8 = 32;
+/// A message's fields as stored ([`Msg::to_bytes`]), its text after them.
+pub const FIELDS: usize = 34;
 
 impl Msg {
     fn of(f: &Frame, freq: crate::freq::Freq10, now_s: u32) -> Msg {
@@ -504,6 +596,51 @@ impl Msg {
     /// Its text's length (joined blocks).
     pub fn text_len(&self) -> u16 {
         self.len
+    }
+
+    /// Words, heard whole: what the radio keeps over a restart. Not a ground station's squitter, the same every few
+    /// minutes.
+    pub fn worth_storing(&self) -> bool {
+        self.crc_ok() && self.has_text() && !self.is_data() && self.label != *b"SQ"
+    }
+
+    /// The fields as stored, the text's length first.
+    pub fn to_bytes(&self) -> [u8; FIELDS] {
+        let mut b = [0; FIELDS];
+        b[..2].copy_from_slice(&self.len.to_le_bytes());
+        b[2..9].copy_from_slice(&self.reg);
+        b[9..15].copy_from_slice(&self.flight);
+        b[15..19].copy_from_slice(&self.msgno);
+        b[19..21].copy_from_slice(&self.label);
+        b[21..28].copy_from_slice(&[self.mode, self.ack, self.block, self.flags, self.blocks, self.parity, self.repeats]);
+        b[28..32].copy_from_slice(&self.freq.to_le_bytes());
+        b[32..34].copy_from_slice(&self.seq.to_le_bytes());
+        b
+    }
+
+    /// The fields read back; not when it came, which the store knows.
+    pub fn from_bytes(b: &[u8; FIELDS]) -> Msg {
+        fn cut<const K: usize>(b: &[u8], at: usize) -> [u8; K] {
+            core::array::from_fn(|i| b[at + i])
+        }
+        Msg {
+            len: u16::from_le_bytes(cut(b, 0)),
+            reg: cut(b, 2),
+            flight: cut(b, 9),
+            msgno: cut(b, 15),
+            label: cut(b, 19),
+            mode: b[21],
+            ack: b[22],
+            block: b[23],
+            flags: b[24] | STORED,
+            blocks: b[25],
+            parity: b[26],
+            repeats: b[27],
+            freq: u32::from_le_bytes(cut(b, 28)),
+            seq: u16::from_le_bytes(cut(b, 32)),
+            at_s: 0,
+            at: 0,
+        }
     }
 
     /// Data for a machine (ACARS-4.3): not counted as text by the list's * (ACARS-4.2).
@@ -619,6 +756,26 @@ impl<const N: usize, const POOL: usize> Log<N, POOL> {
         }
         let m = self.msgs[(self.head as usize + N - 1 - i as usize) % N];
         Some((m, &self.pool[m.at as usize..(m.at + m.len) as usize]))
+    }
+
+    /// The oldest message listed that is worth storing and isn't stored yet: its [`Msg::seq`].
+    pub fn to_store(&self) -> Option<u16> {
+        (0..self.count as usize).rev().map(|i| &self.msgs[self.row(i)]).find(|m| m.worth_storing() && m.flags & STORED == 0).map(|m| m.seq)
+    }
+
+    /// The message listed with this [`Msg::seq`] and its text.
+    pub fn by_seq(&self, seq: u16) -> Option<(Msg, &[u8])> {
+        (0..self.len()).filter_map(|i| self.get(i)).find(|(m, _)| m.seq == seq)
+    }
+
+    /// Message `seq` is in the flash now.
+    pub fn set_stored(&mut self, seq: u16) {
+        self.msgs.iter_mut().filter(|m| m.seq == seq && m.worth_storing()).for_each(|m| m.flags |= STORED);
+    }
+
+    /// How many of those listed are in the flash too: the newest there.
+    pub fn stored(&self) -> u16 {
+        (0..self.count as usize).filter(|&i| self.msgs[self.row(i)].flags & STORED != 0).count() as u16
     }
 
     pub fn clear(&mut self) {
@@ -914,6 +1071,53 @@ mod tests {
         assert_eq!(f.parity, 0);
     }
 
+    /// The ways aircraft write their position, and what must not be taken for one.
+    #[test]
+    fn position_formats() {
+        for (t, lat, lon) in [
+            ("POSN43312W123174,EASON,212617,360,JOGEN", 43.52, -123.29),
+            ("#M1BPOSN38171W077507,,211733,360", 38.285, -77.845),
+            ("PSN51194E004527,1234", 51.32333, 4.87833),
+            ("PSS33569E018363", -33.94833, 18.605),
+            ("POS N3539.2W07937.2,FL370", 35.65333, -79.62),
+            ("N3950.1 W07548.3", 39.835, -75.805),
+            ("AT N4222.1,W07101.1", 42.36833, -71.01833),
+            ("N5043.5E01121.8", 50.725, 11.36333),
+            ("/POS N 44.203,W 86.546,", 44.203, -86.546),
+            ("N 28.177/W 96.055", 28.177, -96.055),
+            ("N 44.988,W121.644", 44.988, -121.644),
+            ("N224617E0553655", 22.77139, 55.61528),
+            ("N394138W0752038", 39.69389, -75.34389),
+            // the first pair is the aircraft, what follows is where it goes; a registration before it is no latitude
+            ("N962AV N43312W123174 N44000W124000", 43.52, -123.29),
+        ] {
+            let (a, b) = position(t.as_bytes()).unwrap_or_else(|| panic!("{t}: no position"));
+            let off = |v: i32, want: f64| (v as f64 / 1e7 - want).abs();
+            assert!(off(a, lat) < 2e-5 && off(b, lon) < 2e-5, "{t}: {a} {b}"); // (2 m)
+        }
+        for t in [
+            "",
+            "N",
+            "N962AV",
+            "POSN4331W12317",              // four digits: minutes or hundredths
+            "N43312W1231",                 // cut
+            "N43312W07937.2",              // two ways at once
+            "N43612W123174",               // 61.2 minutes
+            "N224675E0553655",             // 75 seconds
+            "N91000W123174",               // over the pole
+            "N90001E000000",
+            "N43312W180001",
+            "N00000W000000",               // no fix
+            "N 44.,W 86.",
+            "N99999999999999999W99999999999999999",
+            "FPN/RI:DA:KEWR:F:N43312W123174", // a route's waypoints, a forecast along it
+            "PWI/WD390,N43312W123174,258070",
+            "02XSYVRCYVR04912N12311WV136975/", // a station's: its letters come after
+        ] {
+            assert_eq!(position(t.as_bytes()), None, "{t}");
+        }
+    }
+
     /// ACARS-2.5: an uplink (a letter block ID) has no message number or flight.
     #[test]
     fn parses_an_uplink() {
@@ -948,6 +1152,54 @@ mod tests {
     fn short_downlink_text_fills_what_it_has() {
         let f = parse(&frame(&Fields { msgno: b"M02", flight: b"", text: b"", ..DOWN })).unwrap();
         assert_eq!((&f.msgno, f.flight, f.text()), (b"M02\0", [0; 6], &b""[..]));
+    }
+
+    /// ACARS-2.2: one or two bits wrong anywhere are put right, or left alone: never made into another message.
+    #[test]
+    fn mends_one_or_two_wrong_bits() {
+        let good = frame(&DOWN);
+        let good = &good[..good.len() - 1]; // (without the DEL)
+        let bits = good.len() * 8;
+        let (mut mended, mut pairs) = (0, 0);
+        for i in 0..bits {
+            let mut one = good.to_vec();
+            one[i / 8] ^= 1 << (i % 8);
+            for j in i..bits {
+                let mut b = one.clone();
+                if j > i {
+                    b[j / 8] ^= 1 << (j % 8);
+                }
+                let ok = mend(&mut b) && parse(&b).is_ok_and(|f| f.crc_ok);
+                assert!(!ok || b == good, "bits {i} and {j}: mended to something else");
+                if j == i {
+                    // (one bit from an end: `7` read as ETB ends the frame there, and the end character read wrong nowhere)
+                    let len = |b: &[u8]| parse(b).ok().map(|f| f.len);
+                    assert!(ok || len(&one) != len(good), "bit {i} not mended");
+                } else {
+                    (mended, pairs) = (mended + ok as usize, pairs + 1);
+                }
+            }
+        }
+        assert!(mended * 10 > pairs * 9, "{mended} of {pairs} pairs mended");
+    }
+
+    /// Noise is hardly ever mended into a message.
+    #[test]
+    fn mend_rarely_passes_noise() {
+        let (mut rng, mut passed) = (0x2189u32, 0);
+        for _ in 0..20_000 {
+            let mut f: Vec<u8> = (0..60)
+                .map(|_| {
+                    rng = rng.wrapping_mul(1_103_515_245).wrapping_add(12345);
+                    with_parity((rng >> 16) as u8 | 0x20)
+                })
+                .collect();
+            f[12] = with_parity(STX);
+            f[57] = with_parity(ETX);
+            f[20] ^= 1;
+            passed += mend(&mut f) as u32;
+        }
+        assert!(passed < 80, "{passed} of 20000");
     }
 
     /// ACARS-2.2: a bad CRC or parity is counted; the frame is still read.

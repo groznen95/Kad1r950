@@ -3,7 +3,8 @@
 //! is the App's one text buffer; the screen that opened it reads it back (the save form's name) or OK hands it
 //! over (a channel's name, the callsign). A key tapped again within a second steps through its letters.
 //! Callsigns are capitals and digits only, and * switches letters and digits (the SetupCall mock-up). ◀▶ move
-//! the cursor (TEXT-12): typing, spaces and BACK work at it.
+//! the cursor (TEXT-12): typing, spaces and BACK work at it. In Russian, Russian letters come first, one byte each
+//! ([`ferrite_core::name`]).
 
 use super::shared::*;
 use super::{Cx, HintList, Hints, View};
@@ -49,9 +50,11 @@ pub enum TextFor {
     ContactName,
     /// 0 5 9 9: who auto reply answers (APRS-57.1): capitals, digits and `-`, * typing the wildcard.
     ReplyTo,
+    /// The flight or aircraft followed on the ACARS screen: capitals, digits and `-`; empty follows none.
+    Flight,
 }
 
-crate::screens::shared::mix_variants!(TextFor { ChannelName, Channel(n), SaveName, Zone(z), Preset(n), Callsign, PowerOn, DtmfName(n), GridFixed, GridWaypoint, Capcode, Clock, AprsPath, ContactCall, ContactName, ReplyTo });
+crate::screens::shared::mix_variants!(TextFor { ChannelName, Channel(n), SaveName, Zone(z), Preset(n), Callsign, PowerOn, DtmfName(n), GridFixed, GridWaypoint, Capcode, Clock, AprsPath, ContactCall, ContactName, ReplyTo, Flight });
 
 /// What a text takes: any text, a channel name (the name set, CHAN-31), capitals and digits (a callsign, a grid
 /// square), digits only, or a path (capitals and digits with # typing the comma between entries).
@@ -82,6 +85,7 @@ impl TextFor {
             TextFor::ContactCall => "Contact callsign",
             TextFor::ContactName => "Contact name",
             TextFor::ReplyTo => "Reply to",
+            TextFor::Flight => "Flight or aircraft",
         }
     }
 
@@ -93,6 +97,7 @@ impl TextFor {
             TextFor::DtmfName(_) => 10,
             TextFor::GridFixed | TextFor::GridWaypoint => 6,
             TextFor::Capcode => 7,
+            TextFor::Flight => 8,
             TextFor::Clock => 12,
             _ => 16,
         }
@@ -120,6 +125,7 @@ impl TextFor {
             }
             TextFor::AprsPath => Buf::from(app.aprs_custom_path()),
             TextFor::ReplyTo => Buf::from(app.aprs_cfg().reply_to_text()),
+            TextFor::Flight => Buf::from(app.set.acars_track.as_bytes()),
             TextFor::ContactCall => Buf::from(app.contact_call.as_bytes()),
             TextFor::ContactName => store.data().contact_of(app.contact_call.as_bytes()).map_or(Buf::new(), |c| Buf::from(c.name.as_bytes())),
         }
@@ -127,7 +133,7 @@ impl TextFor {
 
     fn kind(self) -> Kind {
         match self {
-            TextFor::Callsign | TextFor::GridFixed | TextFor::GridWaypoint | TextFor::ContactCall => Kind::Caps,
+            TextFor::Callsign | TextFor::GridFixed | TextFor::GridWaypoint | TextFor::ContactCall | TextFor::Flight => Kind::Caps,
             TextFor::Capcode | TextFor::Clock => Kind::Digits,
             TextFor::AprsPath => Kind::Path,
             TextFor::ReplyTo => Kind::Pattern,
@@ -166,7 +172,22 @@ const LEGENDS: &str = concat!(
 /// [`legend`]'s layouts for setup's owner lines and for Compose.
 pub(crate) const OWNER_KEYS: u8 = 8;
 pub(crate) const MESSAGE_KEYS: u8 = 9;
-pub(crate) const MODES: [&str; 4] = ["ABC", "abc", "123", "SYM"];
+/// And for the Russian capitals ([`RU_LEGENDS`]), then the small letters.
+pub(crate) const RU_KEYS: u8 = 10;
+pub(crate) const MODES: [&str; 6] = ["ABC", "abc", "123", "SYM", "АБВ", "абв"];
+/// The Russian letters' first mode and layout: capitals, small ones after.
+const RU: u8 = 4;
+/// Its layouts, as on phones: АБВГ ДЕЖЗ ИЙКЛ МНОП РСТУ ФХЦЧ ШЩЪЫ ЬЭЮЯ in a name's bytes, each with its digit.
+static RU_LEGENDS: [[[u8; 5]; 8]; 2] = {
+    let (mut t, mut i) = ([[[0; 5]; 8]; 2], 0);
+    while i < 64 {
+        let (m, k) = (i / 32, i / 4 % 8);
+        t[m][k][i % 4] = 0xC0 + i as u8;
+        t[m][k][4] = b'2' + k as u8;
+        i += 1;
+    }
+    t
+};
 /// A key tapped again within this steps through its letters.
 pub(crate) const TAP_MS: u32 = 1000;
 
@@ -184,7 +205,11 @@ pub struct Text {
 
 impl Text {
     pub fn new(to: TextFor) -> Self {
-        let mode = if to.kind() == Kind::Digits { 2 } else { 0 };
+        let mode = match to.kind() {
+            Kind::Digits => 2,
+            Kind::Any | Kind::Name if !ferrite_ui::tr::english() => RU,
+            _ => 0,
+        };
         Text { to, mode, last: 0, tail: 0, at: 0 }
     }
 
@@ -196,6 +221,7 @@ impl Text {
             (TextFor::Callsign, _, 0) => 6,
             (TextFor::GridFixed | TextFor::GridWaypoint, _, 0) => 7,
             (_, Kind::Caps | Kind::Path | Kind::Pattern, 0) => 5,
+            (_, _, m) if m >= RU => RU_KEYS + (m - RU),
             (_, _, m) => m,
         }
     }
@@ -208,7 +234,8 @@ impl Text {
         match (self.to.callsign(), self.mode) {
             (true, 0) => 2,
             (true, _) => 0,
-            (false, m) => (m + 1) % 4,
+            (false, 3) if ferrite_ui::tr::english() => 0,
+            (false, m) => (m + 1) % 6,
         }
     }
 }
@@ -222,6 +249,10 @@ pub(crate) fn open(app: &mut App, to: TextFor, store: &impl ChannelStore) {
 /// The characters key d types in a layout ([`LEGENDS`]).
 #[inline(never)]
 pub(crate) fn legend(mode: u8, d: u8) -> &'static [u8] {
+    if let (Some(m), 2..=9) = (mode.checked_sub(RU_KEYS), d) {
+        return &RU_LEGENDS[(m & 1) as usize][d as usize - 2];
+    }
+    let mode = if mode >= RU_KEYS { 0 } else { mode }; // (0 and 1 as ABC's)
     ferrite_core::strtab::nth(LEGENDS, mode as usize * 10 + d as usize % 10).unwrap_or("0").as_bytes()
 }
 
@@ -351,7 +382,7 @@ impl Text {
             return HintList::new(&[("OK", "Keep"), back]);
         }
         // the mode in use, as compose names it (TEXT-10)
-        HintList::new(&[("#", MODES[self.mode as usize % 4]), ("OK", "Keep"), back])
+        HintList::new(&[("#", MODES[self.mode as usize % 6]), ("OK", "Keep"), back])
     }
 }
 
@@ -417,6 +448,10 @@ fn keep(to: TextFor, app: &mut App, store: &impl ChannelStore) {
             // APRS-57.1: empty is everyone, as *
             app.set_aprs_reply_to(if t.is_empty() { b"*".as_slice() } else { t.as_bytes() });
         }
+        TextFor::Flight => {
+            app.back();
+            return app.acars_follow(t.as_bytes(), store);
+        }
         TextFor::AprsPath => {
             // APRS-26: up to 2 entries like WIDE2-1, chosen at once
             if !crate::aprs::path_ok(t.as_bytes()) {
@@ -472,6 +507,23 @@ mod tests {
         assert_eq!(keys(MESSAGE_KEYS), " 0 .,?!'/-@:+1 abc2 def3 ghi4 jkl5 mno6 pqrs7 tuv8 wxyz9");
     }
 
+    /// The Russian layouts have every letter once, the capitals' small ones on the same keys, and names take them.
+    #[test]
+    fn russian_keys() {
+        let all = |m: u8| (2..10).flat_map(|d| legend(RU_KEYS + m, d).iter().copied().filter(|c| *c >= 0xC0)).collect::<std::vec::Vec<u8>>();
+        assert_eq!(all(0), (0xC0..=0xDF).collect::<std::vec::Vec<u8>>());
+        assert_eq!(all(1), (0xE0..=0xFF).collect::<std::vec::Vec<u8>>());
+        assert!((0..2).all(|m| (0..10).all(|d| *legend(RU_KEYS + m, d).last().unwrap() == b'0' + d)));
+        let (mut b, mut last, mut at) = (Buf::<16>::new(), 0, 0);
+        for (t, (mode, d)) in [(RU, 3), (RU + 1, 2), (RU + 1, 7), (RU + 1, 7), (RU + 1, 7), (RU + 1, 7), (RU + 1, 2)].into_iter().enumerate() {
+            let k = Text { mode, ..Text::new(TextFor::SaveName) }.keys();
+            (last, at) = tap(&mut b, 16, k, d, last, at, t as u32 * 100);
+        }
+        let mut c = crate::chan::channel(1, 0, 0, "", crate::slot::DEFAULT_CFG);
+        c.set_name(b.as_bytes());
+        assert_eq!(c.name(), ferrite_core::name::one_byte("Дача".as_bytes()).collect::<std::vec::Vec<u8>>());
+    }
+
     #[test]
     fn chan_31_name_symbols() {
         use ferrite_core::name::{name_char, NAME_SYMBOLS};
@@ -509,7 +561,7 @@ mod tests {
     #[test]
     fn callsign_keys() {
         let typed = |t: Text| -> std::vec::Vec<u8> { (0..10).flat_map(|d| legend(t.keys(), d).iter().copied()).collect() };
-        for to in [TextFor::ContactCall, TextFor::ReplyTo, TextFor::AprsPath] {
+        for to in [TextFor::ContactCall, TextFor::ReplyTo, TextFor::AprsPath, TextFor::Flight] {
             for mode in [0, Text::new(to).next_mode()] {
                 let all = typed(Text { mode, ..Text::new(to) });
                 assert!(all.iter().all(|&c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == b'-'), "{to:?} mode {mode}: {:?}", core::str::from_utf8(&all));

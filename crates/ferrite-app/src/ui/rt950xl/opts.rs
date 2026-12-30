@@ -16,6 +16,7 @@ pub(super) fn render(this: Options, app: &mut App, lcd: &mut impl Panel, cx: &Cx
     let all = rows(this.of);
     app.page(lcd, (this.of, this.confirm));
     let retries = retries_text(app.aprs_cfg().retries); // APRS-13.6: the row shows its value
+    let track = app.set.acars_track; // what is followed
     // APRS-59.10: the APRS list's Traffic row counts the packets dropped as malformed, its help says the last
     // one's reason
     let bad = malformed(this.of, cx.store.data());
@@ -24,6 +25,7 @@ pub(super) fn render(this: Options, app: &mut App, lcd: &mut impl Panel, cx: &Cx
             Act::Open(Dest::AprsTraffic) if bad.0 > 0 => bad.1.as_bytes(),
             Act::Open(_) => b">",
             Act::Retries => retries.as_bytes(),
+            Act::Unfollow => track.as_bytes(),
             _ => b"",
         }
     };

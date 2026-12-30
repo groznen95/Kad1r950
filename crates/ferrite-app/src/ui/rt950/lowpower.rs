@@ -98,7 +98,7 @@ pub(crate) fn render(app: &mut App, lcd: &mut impl Panel, cx: &Cx<impl ChannelSt
             match i {
                 0 => card_tone(&cfg, &mut part),
                 1 => shift_text(&cfg, false, &mut part),
-                _ => part.set(crate::screens::transmit::power_name(app, a).as_bytes()),
+                _ => part.set(ferrite_ui::tr::tr(crate::screens::transmit::power_name(app, a).as_bytes(), &UI_15B)),
             }
             if !part.is_empty() {
                 line.push(gap);
@@ -189,6 +189,7 @@ pub(crate) fn render(app: &mut App, lcd: &mut impl Panel, cx: &Cx<impl ChannelSt
         lcd.fill(0, BOTTOM_Y, 240, if toast { w::HINT_Y } else { 320 } - BOTTOM_Y, LP_AMBER);
     }
     if line && !toast {
+        app.forget(R_HINT, 1); // (the band covers the last toast: the same one again is drawn again)
         let items = hints.as_slice();
         let n = items.len();
         let colours = (LP_BLACK, LP_BLACK, LP_AMBER);

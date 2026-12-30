@@ -13,7 +13,7 @@ use super::{Cx, HintList, Hints, View};
 use crate::chan::{ChannelStore, MAX_CHANNELS};
 use crate::hints;
 use crate::keys::{KeyEvent, Press};
-use crate::slot::{band_name, band_of, band_near, chan_label, STEPS};
+use crate::slot::{band_label, band_of, band_near, chan_label, STEPS};
 use crate::{App, Screen, MENU_TIMEOUT_MS};
 use ferrite_core::freq::{mhz, Freq10};
 use ferrite_core::keys::Key;
@@ -398,6 +398,8 @@ fn tx_text(app: &App, f: Freq10, tx_built: bool) -> Result<&'static str, &'stati
     match ferrite_core::txplan::check(f, r, app.set.extend_tx) {
         Ok(()) if ferrite_core::txplan::check(f, r, false).is_err() => Ok("Extend TX"),
         Ok(()) => Ok("Allowed"),
+        Err(_) if ferrite_core::txplan::lpd_only() => Err("LPD only"),
+        Err(_) if ferrite_core::txplan::RU_LOCK => Err("Closed in RU"),
         Err(_) if app.set.region().is_none() => Err("Region not set"),
         Err(_) => Err("Not amateur"),
     }
@@ -706,7 +708,7 @@ match self.to {
                 if let Some(f) = self.freq() {
                     // VFO-12: tuned exactly as typed; the step row says whether it sits on the step's grid.
                     rows[0].0 = b"Band";
-                    rows[0].1.set(band_name(f).as_bytes());
+                    rows[0].1.set(band_label(f).as_bytes());
                     rows[1].0 = b"Step";
                     let step = step_at(app, f);
                     let name = STEPS.iter().find(|s| s.0 == step).map_or("", |s| s.1);

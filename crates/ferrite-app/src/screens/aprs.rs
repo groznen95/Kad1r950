@@ -208,7 +208,9 @@ impl Aprs {
             age_text(s.ago_s, &mut age);
             crate::data::Station { ago_s: 0, ..s }
         });
-        if !app.gate((self, data.version(), cx.dev.clock_min, drawn, age.as_bytes())) {
+        let top = self.cur.top;
+        let ages = if self.station { 0 } else { ages((top..data.stations()).take(ROWS2 as usize), |i| data.station_ram(i).map(|s| s.ago_s)) };
+        if !app.gate((self, data.version(), cx.dev.clock_min, drawn, (age.as_bytes(), ages))) {
             return;
         }
         if self.station {
@@ -329,7 +331,8 @@ impl View for Sent {
     fn render(self, app: &mut App, lcd: &mut impl Panel, cx: &Cx<impl ChannelStore>) {
         let data = cx.store.data();
         app.page(lcd, ());
-        if !app.gate((self, data.version(), cx.dev.clock_min)) {
+        let top = self.cur.top;
+        if !app.gate((self, data.version(), cx.dev.clock_min, ages((top..data.beacons_sent()).take(ROWS2 as usize), |i| data.beacon_sent(i).map(|e| e.ago_s)))) {
             return;
         }
         let n = data.beacons_sent();
@@ -523,11 +526,11 @@ impl Traffic {
     fn draw(self, app: &mut App, lcd: &mut impl Panel, cx: &Cx<impl ChannelStore>) {
         let data = cx.store.data();
         app.page(lcd, ());
-        if !app.gate((self, data.version(), cx.dev.clock_min)) {
-            return;
-        }
         let t = data.traffic();
         let n = t.map_or(0, |t| t.len());
+        if !app.gate((self, data.version(), cx.dev.clock_min, ages((self.cur.top..n).take(ROWS2C as usize), |i| t?.get(i).map(|r| r.ago_s)))) {
+            return;
+        }
         let mut l = Buf::<16>::new();
         let _ = uwrite!(l, "{} heard", n);
         app.list_head(lcd, l.as_bytes(), b"newest first");

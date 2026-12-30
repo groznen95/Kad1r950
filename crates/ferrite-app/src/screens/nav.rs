@@ -372,7 +372,7 @@ pub const ALL: [Dest; 76] = {
 
 /// MENU 0 paths that open a screen or a third-level list (manual Appendix A). Every other path
 /// is a plain value, edited in its group's list.
-pub const MENU0: [(&[u8], Dest); 62 + 3 * cfg!(feature = "bt-audio") as usize] = [
+pub const MENU0: [(&[u8], Dest); 62 + 3 * cfg!(feature = "bt-audio") as usize + cfg!(feature = "ru-lock") as usize] = [
     (&[1, 7], Dest::Sub(1, 7)),
     (&[1, 4], Dest::RangePresets),
     (&[1, 5], Dest::SkipList),
@@ -441,6 +441,8 @@ pub const MENU0: [(&[u8], Dest); 62 + 3 * cfg!(feature = "bt-audio") as usize] =
     (&[3, 9, 2], Dest::BtSearch),
     #[cfg(feature = "bt-audio")]
     (&[3, 9, 3], Dest::BtDevices),
+    #[cfg(feature = "ru-lock")]
+    (&[8, 9], Dest::Sub(8, 9)), // the permitted powers
 ];
 
 /// The screen at a MENU 0 path, if the path opens one.

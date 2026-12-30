@@ -28,7 +28,7 @@ pub(crate) const SHORTCUTS: [&str; 10] = [
     "Watch on/off",
     "Tones",
     "Step",
-    "Shift",
+    if cfg!(feature = "ru") { "Shift +/-" } else { "Shift" },
     "Offset",
     "Copy VFO/channel",
 ];

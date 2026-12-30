@@ -364,6 +364,7 @@ pub fn short(r: Refusal) -> &'static str {
 /// The screen and menu path that fix a refusal (TX-20), if one does.
 pub(crate) fn fix(app: &App, r: Refusal) -> Option<(&'static str, &'static str, Dest)> {
     match r {
+        Refusal::OutOfBand if txplan::RU_LOCK => None, // no setting opens it
         Refusal::OutOfBand if app.set.region().is_none() => Some(("MENU 0 9 4", "Region", Dest::Group(9))),
         Refusal::OutOfBand => Some(("MENU 0 8 8 4", "Extend TX", Dest::Sub(8, 8))), // TX-10: the row itself, not 0 8 8
         Refusal::NotCalibrated => Some(("MENU 0 9 9 2", "Calibration", Dest::Calibration)),
@@ -457,7 +458,12 @@ pub fn power_name(app: &App, slot: u8) -> &'static str {
     }
     let p = if slot < SLOTS as u8 { app.tuned_cfg(slot).power } else { 0 }; // the APRS power on the APRS slot (APRS-19.1)
     // TX-9: 1.25 m keys Low whatever is chosen, and says so.
-    ["LOW", "MID", "HIGH"][ferrite_core::txcal::band_power(tx_freq(app, slot), p) as usize % 3]
+    let f = tx_freq(app, slot);
+    let level = ferrite_core::txcal::band_power(f, p) as usize % 3;
+    if txplan::ru_two_powers(f) {
+        return if level == 2 { "FULL" } else { "LIMIT" };
+    }
+    ["LOW", "MID", "HIGH"][level]
 }
 
 /// TX-12: the mic meter's segments (10, leaving room at the right for the mic in use, TX-12.4).
@@ -615,12 +621,14 @@ impl View for TxRefused {
 /// the pack the reason is "TX refused (code N)", N the refusal's place in [`Refusal`] from 0, and the line is left
 /// out; the refusal itself, its beep and its fix are the same.
 #[inline(never)]
-fn refused_text(app: &App, cx: &Cx<impl ChannelStore>, why: Refusal, f: Freq10) -> (Buf<96>, crate::text::Text) {
+fn refused_text(app: &App, cx: &Cx<impl ChannelStore>, why: Refusal, f: Freq10) -> (Buf<192>, crate::text::Text) {
     use crate::term::cmd::{fmt_into, Arg};
     let fq = w::freq3(f);
-    let (mut lo, mut hi, mut check) = (Buf::<96>::new(), Buf::<96>::new(), Buf::<40>::new());
+    let (mut lo, mut hi, mut check) = (Buf::<192>::new(), Buf::<192>::new(), Buf::<40>::new());
     let mut band = "";
     let (reason, more) = match why {
+        Refusal::OutOfBand if txplan::RU_LOCK && app.set.lokt => (txt!("{} MHz: Loktionov mode transmits on LPD channels only (433.075-434.750). MENU 0 9 3 4."), None),
+        Refusal::OutOfBand if txplan::RU_LOCK => (txt!("{} MHz is closed to transmit in Russia. Open: CB, LPD and PMR channels."), None),
         Refusal::OutOfBand => {
             let b = txplan::nearest(f, app.set.tx_region());
             band = b.name;
@@ -682,7 +690,7 @@ fn refused_text(app: &App, cx: &Cx<impl ChannelStore>, why: Refusal, f: Freq10) 
         Refusal::PttAtBoot => (txt!("PTT was held at power-on. Release every PTT, then press it again. (SAFE-14)"), None),
         Refusal::Hot => (txt!("The transmitter is cooling after a long time keyed."), Some(txt!("It transmits again in a few minutes. (TX-31)"))),
     };
-    let mut a = Buf::<96>::new();
+    let mut a = Buf::<192>::new();
     let t = crate::text::load(reason);
     if t.is_empty() {
         let _ = uwrite!(a, "TX refused (code {})", why as u8); // UPD-22: the pack is missing
@@ -700,7 +708,7 @@ fn refused_text(app: &App, cx: &Cx<impl ChannelStore>, why: Refusal, f: Freq10) 
 }
 
 /// "430" or "24.89": a band edge in MHz, as short as it goes.
-fn mhz_text(f: Freq10, b: &mut Buf<96>) {
+fn mhz_text(f: Freq10, b: &mut Buf<192>) {
     let (m, k) = (f / 100_000, f % 100_000 / 1000);
     let _ = uwrite!(b, "{}", m);
     if k != 0 {

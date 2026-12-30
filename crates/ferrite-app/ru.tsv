@@ -1,0 +1,464 @@
+no position	нет позиции
+no channels in range	рядом нет каналов
+Watch, resume, priority, ranges, skips.	Дежурство, приоритет, участки, пропуски.
+Browse channels and zones, add a repeater.	Каналы и зоны, новый репитер.
+FM, scope, counter, HF, crossband, tones, ACARS.	FM, панорама, частотомер, КВ, тоны, ACARS.
+Event log, pagers, DTMF, weather alerts.	Журнал, пейджеры, DTMF, погода.
+Heard, messages, beacons, your station.	Слышно, сообщения, маяки, ваша станция.
+GPS, position, units, time zone, clock.	GPS, позиция, единицы, пояс, часы.
+Theme, layout, backlight, sounds, power.	Тема, вид, подсветка, звуки, питание.
+Timeout, VOX, mic gain, DTMF, callsign, ID.	Таймаут, VOX, микрофон, DTMF, позывной.
+Keys, links, PIN, region, receiver, reset.	Кнопки, связь, PIN, регион, сброс.
+On, but no message yet: nothing is sent.	Включен, но текста нет: ничего не уйдет.
+One reply per station, then none for 30 min.	Один ответ станции, потом 30 мин тишины.
+Its settings, in place on the active slot	Его настройки, прямо на активном слоте
+Up to 16 characters	До 16 знаков
+To another zone, or none	В другую зону или без зоны
+Changes its place in its zone	Меняет его место в зоне
+The active slot goes to this channel	Активный слот перейдет на канал
+Left out of every scan	Мимо любого скана
+Out of the lists; still there by number	Нет в списках, но есть по номеру
+Asks first	Сначала спросит
+back in scans	снова в скане
+skipped in scans	мимо скана
+hidden in lists	скрыт в списках
+shown in lists	виден в списках
+256 channels at most	не больше 256 каналов
+pick A or B	выберите A или B
+Every setting and the PIN, channels, zones, range presets, the home channel, messages, the event log, waypoints. Setup runs again.	Все настройки и PIN, каналы, зоны, участки, сообщения, журнал, точки. Настройка начнется заново.
+Calibration, the SSB patch, the bootloader.	Калибровка, патч SSB, загрузчик.
+Every other channel, and the zone it was in.	Остальные каналы и его зона.
+Its channels: they move to no zone and stay in All.	Каналы останутся без зоны, в списке всех.
+Its skipped frequencies too.	И его пропущенные частоты.
+Every other range preset, and the channels.	Остальные участки и каналы.
+The channels and frequencies themselves, and the range presets.	Сами каналы, частоты и участки.
+The HF VFOs and your channels.	VFO КВ и ваши каналы.
+The RX tone is already set. BACK leaves TX as it is.	Тон RX уже задан. BACK оставит TX как есть.
+Ferrite's record of it. It changed since Ferrite first read it: another firmware may have written it.	Запись Ferrite о ней. Она изменилась с первого чтения: ее могла записать другая прошивка.
+The calibration, read only. Each value is checked first: it is used only if all of them pass.	Калибровка, только чтение. Берется, только если все значения пройдут проверку.
+The VFO's frequency and settings: the channel's take their place.	Частоту и настройки VFO: их заменят данные канала.
+The channel, untouched: V/M goes back to it.	Канал не изменится: V/M вернет к нему.
+cleared	очищено
+in the channel	в канале
+none selected	не выбрано
+deleted	удалено
+not deleted	не удалено
+nothing selected	ничего не выбрано
+like VE3KPW-9	как R3ABC-9
+delete one first	удалите одну
+type digits first	сначала цифры
+all 16 are used	все 16 заняты
+OK opens one; # names it; * clears it.	OK: открыть, #: имя, *: очистить.
+Hold 1-4 for A-D. Hold MENU keeps it as a memory.	A-D: держать 1-4. Держать MENU: в память.
+0.15 to 64 MHz	0.15-64 МГц
+10 kHz to 100 MHz	10 кГц-100 МГц
+The point comes after 3 digits; * types it, * again enters (52*525*).	Точка после 3 цифр; * ставит ее, еще * - ввод (52*525*).
+Type the channel number, then OK.	Введите номер канала, затем OK.
+The repeater offset in MHz: 7*6 is 7.6. Up makes it +, Down -; OK keeps it.	Разнос в МГц: 7*6 = 7.6. Вверх: +, вниз: -; OK сохранит.
+Transmit here whatever RX is on. OK or * keeps it; BACK keeps the old shift.	Передача тут при любом RX. OK или *: сохранить, BACK: старый разнос.
+* is the point, then * or OK keeps it. BACK deletes.	* - точка, потом * или OK: сохранить. BACK: стереть.
+Tuning step: 50, 100 or 200 kHz.	Шаг: 50, 100 или 200 кГц.
+Automatic gain, or a fixed gain.	Усиление авто или постоянное.
+Slots keep watching; one opening interrupts.	Слоты слушают; сигнал прервет радио.
+End the broadcast after a time.	Выключит радио через время.
+here	здесь
+can't mark here	тут нельзя
+Plain log on the cable at power on.	Простой журнал в кабель при включении.
+Which slots are heard besides the active one.	Какие слоты слышны кроме активного.
+When a stopped scan moves on.	Когда скан пойдет дальше.
+Look at the priority channels.	Смотреть приоритетные каналы.
+Named ranges to scan.	Участки с именами для скана.
+Frequencies * skipped in this scan.	Частоты, пропущенные по *.
+VHF and UHF at once. Pauses Watch; more battery.	УКВ и ДМВ разом. Дежурство на паузе.
+Pause time, direction, scan inputs, return to.	Пауза, направление, входы, возврат.
+Zones, all channels, nearby, recent.	Зоны, все каналы, рядом, недавние.
+Frequency, shift, tone, name.	Частота, разнос, тон, имя.
+Name, scan options, priority channels.	Имя, настройки скана, приоритет.
+Name, number or frequency on home.	Имя, номер или частота на главном.
+Channels this near to you, nearest first (GPS or 0 6 9).	Каналы не дальше этого (GPS или 0 6 9).
+Step, AGC, radio monitor, sleep timer.	Шаг, АРУ, фоновый прием, таймер.
+Bars, step, speed, trigger, waterfall.	Полосы, шаг, скорость, порог, водопад.
+Find a nearby transmitter's frequency.	Найти частоту передатчика рядом.
+Below 64 MHz. Everything else pauses.	Ниже 64 МГц. Остальное на паузе.
+Repeat one slot's band on another's.	Повтор одного слота на другом.
+Find the CTCSS or DCS in use.	Найти CTCSS или DCS сигнала.
+Passes, pointing and Doppler for FM satellites.	Пролеты, наведение, доплер для FM.
+Receive and send pictures.	Прием и передача картинок.
+Aircraft data messages (on trial).	Данные самолетов (проба).
+Every decode and alert.	Все декоды и тревоги.
+Pager frequency and capcode filter.	Частота пейджера и фильтр.
+DTMF digits heard, on the slot's card.	Принятые DTMF на карточке слота.
+A 3 s toast for each decode.	Подсказка на 3 с о каждом декоде.
+SAME and your location codes.	SAME и коды ваших районов.
+A repeater's Morse ID on the card. Uses more battery.	Позывной репитера морзянкой. Ест батарею.
+The signal level, big, with its peak and history.	Уровень сигнала крупно, пик и история.
+APRS messages to you: a card over home, or a 3 s toast.	APRS вам: карточка или подсказка на 3 с.
+Stations heard, newest first.	Слышимые станции, новые первыми.
+Messages sent to you and by you.	Сообщения вам и от вас.
+Off, Tracker (beacons only), On, KISS or Pager.	Выкл, трекер, вкл, KISS или пейджер.
+OK types it; # the region's.	OK: ввод; #: по региону.
+SSID, symbol, comment, position.	SSID, символ, комментарий, позиция.
+When to beacon: manual, timed, smart.	Маяк: вручную, по времени, умный.
+Relay others' packets.	Ретранслировать чужие пакеты.
+Where 0 5 3's KISS goes: cable or Bluetooth.	KISS из 0 5 3: кабель или Bluetooth.
+Path, TX delay and level, FX.25.	Путь, задержка и уровень TX, FX.25.
+Off, Auto (when needed) or On.	Выкл, авто (по нужде) или вкл.
+Fix, satellites, position, grid.	Фикс, спутники, позиция, квадрат.
+Decimal, DDM, DMS or grid square.	Градусы, DDM, DMS или квадрат.
+Distance, altitude and speed units.	Единицы расстояния, высоты, скорости.
+The clock's offset from UTC.	Сдвиг часов от UTC.
+12 or 24 h, from GPS; OK sets it by hand.	12/24 ч, от GPS; OK: вручную.
+Marked places; go to one.	Отмеченные места; путь к ним.
+GPS off while receiving, transmitting or both.	GPS выкл при приеме, передаче, обоих.
+Used when there is no fix.	Когда нет фикса GPS.
+Dark, daylight, night red, cyberpunk or colour.	Темная, дневная, красная, киберпанк, цвет.
+What home shows.	Что видно на главном.
+S-meter, power-on message, boot screen, airband 8.33 kHz names.	S-метр, текст и заставка при включении, язык.
+Timeout, brightness, wake, dim.	Таймаут, яркость, включение.
+Key beep, volume, alert tones.	Писк кнопок, громкость, тревоги.
+And a flash while the screen is dark.	И вспышка при темном экране.
+Battery Save, Low Power Mode.	Экономия батареи и режим экономии.
+Off after a time without key or signal.	Выключится без кнопок и сигнала.
+An idle menu returns home.	Меню само вернется на главный.
+Transmit stops after this; a beep says so.	Передача прервется; будет писк.
+Voice-operated transmit.	Передача по голосу.
+The radio's mic and a speaker mic, each its own.	Микрофоны рации и тангенты отдельно.
+A short tone as you let go of PTT.	Короткий тон, когда отпущен PTT.
+Dialer, memories, timing.	Набор, память, длительности.
+Your callsign, and CW ID.	Ваш позывной и CW ID.
+For new channels and the VFO.	Для новых каналов и VFO.
+Subtone level, tail, Extend TX, Dry TX, audio filters.	Субтон, хвост, TX вхолостую, фильтры.
+Auto lock, key test, shortcuts, PTT B.	Автоблок, тест, быстрые кнопки, PTT B.
+Bluetooth, link status, cable port.	Bluetooth, связь, порт кабеля.
+PIN lock, channel-only mode, PIN.	Запрос PIN, только каналы, режим Локтионов.
+Your amateur bands and defaults.	Диапазоны и настройки региона.
+Decided by the chip as stock, or in software.	Решает чип, как в заводской, или программа.
+USB, LSB and CW in HF mode.	USB, LSB и CW в режиме КВ.
+Run setup again, reset settings.	Настроить заново, сброс.
+Version, identity, checks, battery.	Версия, проверки, батарея.
+Squelch, calibration, terminal colour, MCU clock.	Шумодав, калибровка, частота MCU.
+# on home pauses watch this long.	# на главном: пауза дежурства.
+Scan up or down.	Скан вверх или вниз.
+Also a channel's TX frequency.	И частота TX канала.
+Where a stopped scan returns.	Куда вернется скан.
+Tuning step.	Шаг настройки.
+Auto, or a fixed gain: 1 the most, 10 the least.	Авто или постоянное: 1 больше всего, 10 меньше.
+A slot opening interrupts the broadcast.	Сигнал на слоте прервет радио.
+Bars across; span is bars x step.	Число полос; обзор = полосы x шаг.
+Distance between bars.	Расстояние между полосами.
+Time on each point.	Время на точку.
+Over the line: monitor or log.	Выше порога: слушать или в журнал.
+History under the scope.	История под панорамой.
+Sweep around the active slot. Home: hold 1.	Обзор вокруг слота. Главный: держать 1.
+Pages heard, newest first.	Принятые вызовы, новые первыми.
+Pager mode: takes slot C from APRS.	Пейджер: забирает слот C у APRS.
+The pager channel, any baud; OK types it.	Канал пейджера; OK: ввод.
+Only this capcode: OK types it, # clears it.	Только этот капкод. OK: ввод, #: сброс.
+The channel's baud: ham paging is 1200.	Скорость канала: у любителей 1200.
+Only pages from capcodes with a name.	Только капкоды с именем.
+Decode weather alerts.	Декодировать погодные тревоги.
+Up to 8 FIPS or CLC codes.	До 8 кодов FIPS или CLC.
+0-15 after your callsign.	0-15 после позывного.
+Your map symbol.	Ваш символ на карте.
+Up to 40 characters.	До 40 знаков.
+GPS, or always the fixed position.	GPS или всегда своя точка.
+Used without GPS.	Когда нет GPS.
+Digits dropped from your position.	Сколько цифр позиции скрыть.
+Short beacons with a status.	Короткие маяки со статусом.
+Manual, timed or smart.	Вручную, по времени или умный.
+Beacon after you talk.	Маяк после вашей речи.
+Beacon and message power.	Мощность маяков и сообщений.
+Battery, temperature, power in the comment.	Батарея, температура, мощность в тексте.
+How often timed beacons carry your beacon text.	Как часто в маяке идет ваш текст.
+Walking, cycling, driving or your own speeds. OK opens it.	Пешком, велосипед, машина или свои. OK: открыть.
+WIDE1-1, and your call if chosen.	WIDE1-1 и ваш позывной, если выбран.
+Delay before relaying, 0-5 s.	Задержка ретрансляции, 0-5 с.
+The digipeater path; most use WIDE1-1,WIDE2-1.	Путь; обычно WIDE1-1,WIDE2-1.
+Your own path, like WIDE2-2: OK types it.	Свой путь, как WIDE2-2. OK: ввод.
+Carrier before data.	Несущая перед данными.
+How wide your packets swing; power is 0 5 6 3.	Девиация пакетов; мощность: 0 5 6 3.
+Error correction on what you send.	Коррекция ошибок при передаче.
+Mute packets and pages on the speaker.	Не слышать пакеты и вызовы.
+Who gets more time when A or B shares C's VHF chip.	Кому больше времени, если A или B делит чип с C.
+Logs packets that failed to decode, with a likely sender.	Писать и битые пакеты, с вероятным автором.
+Replies while you're away. OK opens it: who, when and what.	Ответы без вас. OK: кому, когда и что.
+The Colour theme's colour: Phosphor green, Amber, Ice, Neon and six more.	Цвет цветной темы: Фосфор, Янтарь, Лед, Неон и еще шесть.
+Bars or dBm.	Полосы или дБм.
+Off, callsign or text.	Выкл, позывной или текст.
+Logo, the owner card, or your picture after the logo.	Логотип, карточка владельца или картинка.
+How long your picture shows; any key skips it.	Сколько видна картинка; кнопка прервет.
+8.33 kHz airband as ICAO name 118.010 or frequency 118.008.	Канал 8.33 кГц: имя 118.010 или частота 118.008.
+Backlight off after this.	Когда гаснет подсветка.
+1-10; night red keeps its own.	1-10; у красной темы своя.
+Light up while transmitting.	Светить при передаче.
+What wakes the screen.	Что будит экран.
+Off, with the screen, on key press, always.	Выкл, с экраном, по кнопке, всегда.
+At the timeout the screen dims instead of going dark.	По таймауту тускнеет, а не гаснет.
+With Dim on: how long dimmed before the screen goes dark.	Сколько экран тусклый, пока не погаснет.
+Beep on key presses.	Писк при нажатии.
+Low, mid, high or max.	От тихого до максимума.
+Tones for alerts.	Тоны для тревог.
+A tone on reaching a waypoint.	Тон, когда вы у точки.
+Sound for a message to you.	Звук сообщения вам.
+How loud the message sound is.	Громкость этого звука.
+Tones on your speaker as you key up; never sent.	Тон в динамике при PTT; в эфир не идет.
+Talk permit, relative to Beep volume, about 6 dB a step.	От громкости писка, около 6 дБ на шаг.
+Off: received FM isn't gated: less pumping, some more hiss.	Выкл: меньше рывков, чуть больше шипения.
+Receiver sleep: longer life, slower.	Сон приемника: дольше, но медленнее.
+One VFO, everything else off. SIDE1+SIDE2 hold: leave.	Один VFO, остальное выкл. Выход: держать SIDE1+SIDE2.
+Auto turns it on below this battery.	Авто включит ниже этого заряда.
+Transmit when you talk.	Передача, когда говорите.
+Higher needs a louder voice: 1 keys easiest.	Больше - громче голос; 1 - самый чуткий.
+Hang time after speech.	Удержание после речи.
+1-12, higher is louder on air (10-12 for quiet mics).	1-12, больше - громче (10-12 для тихих).
+A speaker mic's own gain: 1-12, higher is louder.	Усиление тангенты: 1-12, больше - громче.
+Type and send DTMF.	Набрать и передать DTMF.
+16 stored sequences.	16 наборов в памяти.
+Each tone and each gap.	Каждый тон и пауза.
+Hear the digits you send.	Слышать, что передаете.
+Wait after key-up so a repeater opens.	Ждать, пока откроется репитер.
+For APRS, CW ID, power-on message.	Для APRS, CW ID и заставки.
+Send your callsign in CW.	Позывной морзянкой.
+CTCSS/DCS strength: raise for a deaf repeater.	Уровень CTCSS/DCS: выше для глухих репитеров.
+Receive, transmit or both.	Прием, передача или оба.
+55 Hz or a phase shift.	55 Гц или сдвиг фазы.
+Transmit beyond the amateur bands.	Запрет РФ не снимает.
+Key with no RF out: bench tests.	PTT без ВЧ: для проверок.
+300 Hz cut on transmit. Off: more bass (not with a tone).	Срез 300 Гц на TX. Выкл: больше низов.
+Treble lift on transmit, as FM expects. Off: flatter.	Подъем верхов на TX, как принято в FM.
+300 Hz cut on receive. Off: more bass (not with a tone).	Срез 300 Гц на RX. Выкл: больше низов.
+Treble cut on receive, as FM expects. Off: brighter.	Срез верхов на RX. Выкл: звонче.
+Lock the keys after a time.	Блок кнопок через время.
+Each key's code, name and press.	Код, имя и нажатие кнопок.
+What holding each digit on home does.	Что делает удержание цифр.
+Slot B transmits on slot B; Off does nothing.	Передача на слоте B; выкл: ничего.
+The Bluetooth link to Ferrite Console.	Связь с Ferrite Console по Bluetooth.
+Cable and Bluetooth now.	Кабель и Bluetooth сейчас.
+Auto, link or terminal; KISS is 0 5 8.	Авто, связь или терминал; KISS: 0 5 8.
+Ask for the PIN at power on, or unlock too.	PIN при включении или и при разблокировке.
+Hide VFO and editing.	Скрыть VFO и правку.
+Type a new PIN; the old one first.	Новый PIN; сначала старый.
+The first-boot questions.	Вопросы первого запуска.
+Everything but calibration.	Все, кроме калибровки.
+Thresholds per band.	Пороги по диапазонам.
+The factory calibration, read only.	Заводская калибровка, только чтение.
+Fast only while needed, or always.	Быстро по нужде или всегда.
+KISS waits. Bluetooth is off: 0 9 2 1.	KISS ждет. Bluetooth выкл: 0 9 2 1.
+with that number	с таким номером
+APRS, watch on	APRS, дежурство
+# pauses it	#: пауза
+V/M: channel	V/M: канал
+Ferrite Console connects by cable or Bluetooth.	Ferrite Console: кабель или Bluetooth.
+not while transmitting	не при передаче
+Slot A or B?	Слот A или B?
+4 messages sending	4 уже в пути
+try again	еще раз
+the comment limit	предел текста
+the reply limit	предел ответа
+the APRS limit	предел APRS
+# to spell it	#: по буквам
+no APRS	без APRS
+add a recipient	укажите кому
+write a message	напишите текст
+kept	сохранено
+channel editor	правка канала
+Clears the log's new count	Сбросит счетчик новых
+All events, unread ones too	Все события, и новые
+Pagers, DTMF, popups, weather	Пейджеры, DTMF, погода
+Recipient, then the text	Кому, затем текст
+The nine shown on an empty message	Девять готовых текстов
+Saved stations and their names	Станции и их имена
+Clears the unread count	Сбросит счетчик новых
+Inbox and sent, unread too	Входящие и отправленные
+Ringer, path, beacons	Звонок, путь, маяки
+Tries after the first, until an ack	Попытки, пока нет ответа
+This one only, either way	Только это
+All with this station	Все с этой станцией
+No more tries; it stays, cancelled	Больше не слать; останется тут
+As a new message, tried afresh	Как новое, с начала
+A waypoint at this fix	Точка на этом месте
+Distance and bearing to each	Расстояние и азимут
+On or off, format, units, time zone	Вкл, формат, единицы, пояс
+Bars, step, speed, trigger, waterfall	Полосы, шаг, скорость, порог
+Inbox, sent and compose	Входящие, исходящие, новое
+Stations heard, newest first	Станции, новые первыми
+Your beacons and who repeated them	Ваши маяки и кто повторил
+Sends your position once (needs a callsign)	Один раз позицию (нужен позывной)
+Everything decoded and logged	Все, что принято
+Stations return when heard	Вернутся, когда услышу
+Beacon, path, symbol, frequency	Маяк, путь, символ, частота
+Every packet heard lately, newest first	Последние пакеты, новые первыми
+Stations and channels around you	Станции и каналы вокруг
+Pages heard, newest first	Вызовы, новые первыми
+Only this capcode; # in it clears	Только этот капкод; # сброс
+Decode, frequency, capcode	Декодер, частота, капкод
+Hidden channels stay reachable by number	Скрытые доступны по номеру
+A waypoint at a square's centre: FN31pr	Точка в центре квадрата: KO85us
+Off, 50 m to 1 km from the one you go to	Выкл, 50 м-1 км до цели
+This waypoint, used when there's no fix	Эта точка, когда нет фикса
+Fix, satellites, grid square	Фикс, спутники, квадрат
+This one; the rest move up	Эту; остальные сдвинутся
+Write this station a message	Написать этой станции
+Its callsign and a name; renames a saved one	Позывной и имя; меняет старое
+Its last position, named with its callsign	Ее последняя позиция
+Up to 12 characters	До 12 знаков
+Contact goes; messages stay	Сообщения останутся
+Its page, when it is in the heard list	Ее страница, если слышна
+waiting for GPS fix	жду фикс GPS
+done	готово
+4 to 6 digits	4-6 цифр
+type it again	введите еще раз
+wait for a lock	ждите захвата
+none	нет
+OK keeps the current GPS fix as the fixed position.	OK: сделать текущий фикс GPS своей точкой.
+OK types a grid square: its centre is used. # clears it.	OK: ввод квадрата, берется центр. #: сброс.
+Used when there is no GPS fix (APRS, Nearby). # clears it.	Когда нет GPS (APRS, Рядом). #: сброс.
+six digits, not all 0	6 цифр, не все 0
+Both sides, or the 70 cm side only	Обе стороны или только 70 см
+Low to start: a Yagi needs little	Сначала мин: Яги хватает
+Half mutes the downlink while you talk	Половина: тихо, пока говорите
+Which mode PTT and the page use	Режим для PTT и страницы
+Downlink fine tune; OK sets it to 0	Подстройка приема; OK: 0
+Every satellite: passes peaking lower aren't listed	Для всех: низкие пролеты не видны
+zone full (256)	зона полна (256)
+48 per preset	48 на участок
+OK goes to that channel.	OK: на этот канал.
+OK tunes the VFO there; hold 9 saves it.	OK: настроить VFO; держать 9: сохранить.
+* skips it once	*: мимо один раз
+for this scan	в этом скане
+Knob 100 kHz, left and right 1 MHz	Ручка 100 кГц, влево/вправо 1 МГц
+The scan's step through the range	Шаг скана по участку
+FM wide, NFM narrow or AM (VFO-20)	FM, узкая NFM или AM
+Global follows MENU 0 1 2; or this range's own	Общий: MENU 0 1 2; или свой
+Never stopped on (up to 48); * on a hit adds	Всегда мимо (до 48); * добавит
+SIDE1 at the marker	SIDE1: маркер
+A few questions, one per page. Each has a default, so OK on every page gives a working radio. OK goes on, BACK goes back, # skips the rest (where you type, # changes the letters).	Несколько вопросов. Можно жать OK на каждой странице: рация заработает. BACK: назад, #: пропустить все (при вводе: буквы).
+For APRS, CW ID and the power-on message. May be left empty (MENU 0 8 6 1).	Для APRS, CW ID и заставки. Можно не вводить (MENU 0 8 6 1).
+Where you may transmit, and defaults like weather alerts.	Страна и ее настройки. Запрет РФ действует при любом выборе.
+Optional. Boot screen (MENU 0 7 3 3) can show it; later, edit it in Ferrite Console.	Не обязательно. Видна на заставке (MENU 0 7 3 3); потом правится в Ferrite Console.
+Time zone, clock and units. The GPS sets the time once it has a fix.	Пояс, часы и единицы. GPS поставит время, когда будет фикс.
+What home shows, and the colours.	Вид главного экрана и цвета.
+The receivers sleep between checks: deeper lasts longer, but hears a call later.	Приемники спят между проверками: глубже - дольше батарея, но вызов слышен позже.
+Receivers always on: hears everything, shortest battery life.	Приемники всегда включены: слышно все, батареи хватит меньше.
+On 300 ms, off 500 ms: a signal can be heard up to 0.5 s late.	300 мс вкл, 500 мс выкл: сигнал слышен позже до 0.5 с.
+On 180 ms, off 700 ms: a signal can be heard up to 0.7 s late.	180 мс вкл, 700 мс выкл: сигнал слышен позже до 0.7 с.
+On 180 ms, off 800 ms: a signal can be heard up to 0.8 s late.	180 мс вкл, 800 мс выкл: сигнал слышен позже до 0.8 с.
+No callsign: automatic transmissions stay off. 	Без позывного автопередач нет. 
+Add channels with hold 9 on a VFO, or load them with Ferrite Console. Run setup again: MENU 0 9 7 1.	Каналы: держать 9 на VFO или Ferrite Console. Настройка: MENU 0 9 7 1.
+up to 2097151	до 2097151
+like 202610081430	как 202610081430
+set	задано
+like WIDE1-1,WIDE2-1	как WIDE1-1,WIDE2-1
+like FN31 or FN31PR	как KO85 или KO85US
+no room	нет места
+{} MHz is closed to transmit in Russia. Open: CB, LPD and PMR channels.	{} МГц: передача в России закрыта. Открыты каналы Си-Би, LPD и PMR.
+Region isn't set. To set it:	Регион не задан. Задать:
+To allow any band the radio is calibrated for:	Разрешить все диапазоны калибровки:
+{} MHz is outside every band the radio is calibrated for.	{} МГц: вне всех диапазонов калибровки.
+The calibration, read only:	Калибровка, только чтение:
+This channel is receive only.	Этот канал только для приема.
+Busy lockout: the channel is in use.	Канал занят: передача запрещена.
+The battery is below the transmit cut-off.	Заряд ниже порога передачи.
+Charge it or fit a fresh one. Its level:	Зарядите или смените. Уровень:
+Transmit is locked: the MCU isn't the one this radio has.	Передача закрыта: MCU не от этой рации.
+The check:	Проверка:
+Transmit is locked: the calibration is blank.	Передача закрыта: калибровка пуста.
+Transmit is locked on this band: its calibration failed a check ({}).	Передача тут закрыта: калибровка не прошла проверку ({}).
+The other bands transmit. The check:	Другие диапазоны работают. Проверка:
+Transmit is locked: a calibration value failed its check ({}).	Передача закрыта: неверное значение калибровки ({}).
+Transmit is locked: the calibration couldn't be checked (the store isn't ready).	Передача закрыта: калибровка не проверена (память не готова).
+Turn the radio off and on. The check:	Выключите и включите рацию. Проверка:
+Transmit is locked: the calibration changed since Ferrite first read it.	Передача закрыта: калибровка изменилась с первого чтения.
+OK on About uses it as it is, if it checks out:	OK в "О рации" примет ее, если верна:
+Transmit is locked: a calibration or hardware check failed.	Передача закрыта: не прошла проверка калибровки или железа.
+Which check failed:	Что не прошло:
+Another transmission is in progress.	Уже идет другая передача.
+Automatic transmit needs a callsign.	Для автопередачи нужен позывной.
+OK sets it, on its own page:	OK: задать на его странице:
+This build of Ferrite has no transmit code.	В этой сборке нет передачи.
+Flash a transmit build. The version:	Нужна сборка с передачей. Версия:
+Receive only here: below 18 MHz, USB, LSB and CW are on the SI4732.	Тут только прием: ниже 18 МГц, USB, LSB и CW идут через SI4732.
+The crossband repeater is running. Any key on its screen stops it.	Работает кроссбенд-репитер. Любая кнопка на его экране: стоп.
+Split TX needs the HF relay: not allowed with this RX frequency.	Для этого разноса нужно реле КВ: с этой частотой RX нельзя.
+Keep RX and TX on the same side of 64 MHz.	RX и TX должны быть по одну сторону от 64 МГц.
+AM is receive only: the radio has no AM modulator.	AM только на прием: модулятора AM нет.
+WFM is broadcast FM, receive only. For 25 kHz two-way FM pick FM, for 12.5 kHz NFM.	WFM - вещание, только прием. Для связи 25 кГц: FM, 12.5 кГц: NFM.
+An emergency frequency: only a person pressing PTT twice transmits here.	Аварийная частота: передача только двойным нажатием PTT.
+The timeout ended the last transmission. Release PTT, then press it again.	Передачу прервал таймаут. Отпустите PTT и нажмите снова.
+The broadcast receiver was still playing at key-up. Release PTT, then press it again. (TX-24)	При нажатии еще играло радио. Отпустите PTT и нажмите снова. (TX-24)
+Console is connected over the cable: PTT is off until it disconnects. (TX-52)	Console подключена по кабелю: PTT не работает до отключения. (TX-52)
+PTT was held at power-on. Release every PTT, then press it again. (SAFE-14)	PTT был нажат при включении. Отпустите все PTT и нажмите снова. (SAFE-14)
+The transmitter is cooling after a long time keyed.	Передатчик остывает после долгой работы.
+It transmits again in a few minutes. (TX-31)	Заработает через несколько минут. (TX-31)
+In the set \"zones in scan all\" scans	Входит в скан всех зон
+Home's left and right stop on it (CHAN-11)	Влево/вправо на главном: сюда
+Nearest channel first, with a GPS fix	Ближние первыми, по GPS
+After a hit; the radio's rule unless set	После находки; иначе общий
+Wait before resuming	Ждать до продолжения
+Checked during scans (SCAN-12)	Проверяется в скане
+in this zone	в этой зоне
+<18 MHz or hidden	<18 МГц или скрыт
+Audio opens above this level. Home: SIDE1 + knob.	Порог звука. Главный: SIDE1 + ручка.
+Transmit power on this slot. Home: hold 2.	Мощность на слоте. Главный: держать 2.
+The tone that opens squelch. Off: any carrier.	Тон, что откроет шумодав. Выкл: любой.
+CTCSS or DCS sent with TX. OK: RX and TX apart.	CTCSS/DCS при TX. OK: RX и TX отдельно.
+Simplex, + or -, or Split: a TX freq. Hold 7.	Симплекс, +, - или сплит (своя частота TX).
+How far a VFO tunes. Home: hold 6.	Шаг настройки VFO. Главный: держать 6.
+Listen on two or three slots. Home: hold 4.	Слушать 2-3 слота. Главный: держать 4.
+Save this VFO as a channel. Home: hold 9.	VFO в канал. Главный: держать 9.
+Edit this channel: name, zone, number, flags.	Имя, зона, номер, отметки канала.
+Receiver sleep: deeper saves more, hears later.	Сон приемника: глубже - экономнее.
+Everything else, in nine groups.	Все остальное, девять групп.
+FM, NFM, AM, NAM (8.33 kHz). WFM: broadcast RX.	FM, NFM, AM, NAM (8.33 кГц). WFM: радио.
+Refuse transmit while the channel is busy.	Нет передачи, пока канал занят.
+Listen on the repeater's input. Hold *, PTT A.	Слушать вход репитера. Держать *, PTT A.
+A zone's channels, by number	Каналы зоны по номерам
+Every channel, zoned or not	Все каналы
+Channels heard lately, from the event log	Недавно слышимые, из журнала
+Channels with a position, nearest first	С позицией, ближние первыми
+Saved FM stations: the FM screen's OK	Станции FM: OK на экране радио
+Every channel on this band	Все каналы диапазона
+Knob picks the zone; OK moves it	Ручка: зона; OK: перенести
+Knob steps 1, left and right 10; OK sets it	Ручка: 1, влево/вправо: 10; OK
+Live: CPU is the share of the last 10 s the MCU was awake; RAM is the statics and the stack's peak since power-on; Clock is the MCU's speed now and its switches.	CPU: доля работы за 10 с. RAM: память и пик стека с включения. Частота: скорость MCU сейчас и ее переключения.
+A failed check never stops receive. Transmit needs the MCU and calibration checks to pass.	Прием работает всегда. Для передачи нужны проверки MCU и калибровки.
+Read only: Ferrite never writes the factory calibration. A failed check locks transmit on every band.	Только чтение: Ferrite не пишет заводскую калибровку. Ошибка проверки закрывает передачу.
+Noise open, ceiling, RSSI open, glitch and hysteresis per band come from the calibration. Editing comes later.	Пороги шума, RSSI, помех и гистерезис берутся из калибровки. Правка будет позже.
+Import it from your own stock firmware with the flasher (--ssb-from) or Ferrite Console. Without it HF mode has AM only.	Берется из вашей заводской прошивки: флешер (--ssb-from) или Ferrite Console. Без него на КВ только AM.
+Callers connect to your callsign-SSID at 1200 baud to leave and read mail. Settings come with the packet station.	К вашему позывному-SSID подключаются на 1200 бод, чтобы писать и читать почту.
+Your broadcast channels: OK plays one.	Станции радио: OK включит.
+Every setting, by group.	Все настройки по группам.
+None set: every warning shows. Six digits each.	Не задано: видны все тревоги. По 6 цифр.
+A warning shows when one of its areas is here.	Тревога видна, если район в списке.
+OK: type the name. It can stay empty.	OK: ввести имя. Можно не вводить.
+OK: type it. The shift follows the band.	OK: ввод. Разнос по диапазону.
+Knob: the next free number.	Ручка: свободный номер.
+Knob: another zone, or none.	Ручка: другая зона или без нее.
+Knob: change it. #: back to the usual one.	Ручка: изменить. #: обычный.
+OK saves it.	OK: сохранить.
+Crosses 64 MHz: a scan of it is refused (SCAN-14)	Через 64 МГц: скан невозможен
+Spans more than one band	Шире одного диапазона
+On: transmit outside the amateur bands too. Warns first.	Запрет РФ остается всегда.
+Slow rate under the slow speed, fast rate from the fast speed; a turn beacons sooner.	Медленно - реже, быстро - чаще; на повороте маяк раньше.
+Used when the beacon mode is Smart.	Когда режим маяка: Умный.
+Year, month, day, hour, minute: 202610081430. Local time.	Год, месяц, день, час, минута: 202610081430. Местное время.
+The capcode's digits. Empty keeps every capcode.	Цифры капкода. Пусто: все капкоды.
+* alone: everyone. VE7*: every call starting VE7. Else one callsign-SSID.	*: все. R3*: все на R3. Иначе один позывной-SSID.
+Like WIDE1-1,WIDE2-1: up to 2 entries, * between.	Как WIDE1-1,WIDE2-1: до 2 частей, * между.
+Tap a key again for its next letter. Capitals only.	Еще раз кнопку: следующая буква. Только заглавные.
+Tap a key again for its next letter; # changes case, * is a space.	Еще раз кнопку: следующая буква; #: раскладка, *: пробел.
+RX and TX apart; further down, end tone and tail.	RX и TX отдельно; ниже роджер и хвост.
+RX and TX are set apart: any cross mode is a pair.	RX и TX отдельно: любое сочетание.
+This channel's end tone and tail removal.	Роджер и хвост этого канала.
+Russian or English.	Русский или английский.
+Transmit on LPD only. A 4-digit code turns it off.	Передача только на LPD. Выход по паролю из 4 цифр.
+{} MHz: Loktionov mode transmits on LPD channels only (433.075-434.750). MENU 0 9 3 4.	{} МГц: режим Локтионов, передача только на каналах LPD (433.075-434.750). MENU 0 9 3 4.
+Its messages beep and get a dot	Сигнал и точка у его сообщений.
+SU123, or an aircraft: RA-73001	Рейс SU123 или борт RA-73001.
+No beep, no dot	Без сигнала и точки.
+All messages, the stored ones too	Все сообщения, и в памяти
+A flight, SU123, or an aircraft, RA-73001. Empty follows none.	Рейс SU123 или борт RA-73001. Пусто: не следить.
+LPD's and PMR's, set by a power meter.	Для LPD и PMR, по ваттметру.
+Share of 1 W. Measure: up to 10 mW.	Доля от 1 Вт. По ваттметру до 10 мВт.
+Share of 1 W. Measure: up to 0.5 W.	Доля от 1 Вт. По ваттметру до 0.5 Вт.
+Aircraft that said where they are	Самолеты, сообщившие свое место.

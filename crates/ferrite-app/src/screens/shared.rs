@@ -5,7 +5,7 @@
 //! mock-ups (`docs/img/screens`).
 
 use crate::chan::ChannelStore;
-use crate::slot::band_name;
+use crate::slot::band_label;
 use crate::App;
 use core::hash::{Hash, Hasher};
 use ferrite_core::msg::{Device, LiveAll};
@@ -771,7 +771,7 @@ impl App {
         } else if let Some(z) = zone {
             b.push(z.as_bytes());
         } else {
-            b.push(band_name(self.shown_freq(s, live)).as_bytes());
+            b.push(band_label(self.shown_freq(s, live)).as_bytes());
         }
     }
 

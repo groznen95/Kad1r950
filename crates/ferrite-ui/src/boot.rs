@@ -202,6 +202,11 @@ fn flash(t: u32) -> u32 {
     FLASH.get(((t - FLASH_AT) / 10) as usize).map_or(0, |&f| f as u32)
 }
 
+/// The wordmark. TRADEMARKS.md: a changed build has its own name and leaves the Ferrite logo off.
+const NAME: &[u8] = if cfg!(feature = "ru") { b"Kad1r950" } else { b"FERRITE" };
+const NAME_FONT: &crate::font4::Font4 = if cfg!(feature = "ru") { &crate::assets::NAME_26 } else { &WORD_40 };
+const LOGO: bool = !cfg!(feature = "ru");
+
 /// One frame: the logo and the wordmark as they are `t` ms in. Worked out here once a frame; the pixels are
 /// `bootanim`'s.
 #[inline(never)]
@@ -232,7 +237,7 @@ fn anim(lcd: &mut dyn Panel, t: u32) {
         }
     });
     let peak = |k: u32| ((k * f + 127) / 255) as u8;
-    if crate::logo::present() {
+    if LOGO && crate::logo::present() {
         // UPD-23: no logo part, the wordmark alone
         bootanim::logo(lcd, LOGO_X, LOGO_Y, &Logo { bg, ring, wind, halo, peak: peak(LOGO_HALO) });
     }
@@ -240,21 +245,21 @@ fn anim(lcd: &mut dyn Panel, t: u32) {
         return; // the wordmark's line stays as drawn: empty
     }
     // The wordmark in 90 ms from the flash, as the still screen places it (text4_aligned, centred on its ink).
-    let s = b"FERRITE";
-    let w = text4_width(s, &WORD_40);
-    let (l, r) = text4_ink(s, &WORD_40).unwrap_or((0, w));
+    let s = NAME;
+    let w = text4_width(s, NAME_FONT);
+    let (l, r) = text4_ink(s, NAME_FONT).unwrap_or((0, w));
     let x = W / 2 - (l + r) / 2;
     let core = (x + l + NAME_IN, x + r - NAME_IN, NAME_CORE_Y.0, NAME_CORE_Y.1);
     let area = (x.min(x + l - NAME_REACH), (x + w).max(x + r + NAME_REACH), NAME_Y.0, NAME_Y.1);
     let name = Name { bg, fg: hi, alpha: level(ease(t - FLASH_AT, 90)), halo, peak: peak(NAME_HALO), core, reach: NAME_REACH };
-    bootanim::name(lcd, s, &WORD_40, x, NAME_BASE, area, &name);
+    bootanim::name(lcd, s, NAME_FONT, x, NAME_BASE, area, &name);
 }
 
 /// The still logo (the animation's last frame: the ring and the windings at full), when the logo part is there
 /// (UPD-23); the wordmark alone otherwise.
 #[inline(never)]
 fn still_logo(lcd: &mut dyn Panel) {
-    if crate::logo::present() {
+    if LOGO && crate::logo::present() {
         let bg = map_bg(BG);
         let (ring, wind) = (ink_on(map(SUB), bg), ink_on(map(BLUE), bg));
         bootanim::logo(lcd, LOGO_X, LOGO_Y, &Logo { bg, ring, wind: [(wind, 15); WINDINGS], halo: [bg; 16], peak: 0 });
@@ -278,7 +283,7 @@ fn paint_at(lcd: &mut impl Panel, b: &BootInfo, full: bool, t: Option<u32>) {
             anim(lcd, t);
         } else {
             still_logo(lcd);
-            lcd.text4_aligned(W / 2, NAME_BASE, Align::Center, b"FERRITE", &WORD_40, TEXT, BG);
+            lcd.text4_aligned(W / 2, NAME_BASE, Align::Center, NAME, NAME_FONT, TEXT, BG);
         }
         lcd.text4_aligned(W / 2, VER_BASE, Align::Center, b.version.as_bytes(), &BODY, SUB, BG);
         if let Some(l) = b.line {
@@ -306,14 +311,14 @@ fn card(lcd: &mut impl Panel, b: &BootInfo, o: &Owner, done: i32, n: i32, full: 
         card_static(lcd, b, o);
     }
     // The bottom line: wordmark and version, the self-test on the right (the version gives way); the bar.
-    let x = 12 + crate::gfx::text4_width(b"FERRITE", &BODY_B);
+    let x = 12 + crate::gfx::text4_width(NAME, &BODY_B);
     // A slow step's note on the right (the version gives way); nothing while the start-up is quick (decision 215).
     let _ = (done, n);
     let status: &[u8] = b.note.unwrap_or(b"");
     let right = W - 12 - crate::gfx::text4_width(status, &BODY);
     // (Ferrite XL: the wordmark gives way too while a note doesn't fit beside it, "Checking BK4829 VHF")
     if NOTE_OVER {
-        crate::widgets::field(lcd, 12, x - 6, HINT_Y - 35, HINT_Y - 19, HINT_Y - 23, if right < x + 8 { b"" } else { b"FERRITE" }, const { &crate::widgets::st(&BODY_B, TEXT, BG, Align::Left) });
+        crate::widgets::field(lcd, 12, x - 6, HINT_Y - 35, HINT_Y - 19, HINT_Y - 23, if right < x + 8 { b"" } else { NAME }, const { &crate::widgets::st(&BODY_B, TEXT, BG, Align::Left) });
     }
     let version = if crate::gfx::text4_width(b.version.as_bytes(), &BODY) <= right - x - 8 { b.version.as_bytes() } else { b"" }; // whole or not
     crate::widgets::field(lcd, x + 6, W - 18 - x, HINT_Y - 35, HINT_Y - 19, HINT_Y - 23, version, const { &crate::widgets::st(&BODY, SUB, BG, Align::Left) });
@@ -337,7 +342,10 @@ fn card_static(lcd: &mut impl Panel, b: &BootInfo, o: &Owner) {
         let k = upper(call, &mut up);
         lcd.text4(12, CARD.1, fit(&up[..k], &NAME_26, COL), &NAME_26, TEXT, BG); // 13 characters fit (decision 220)
     }
-    lcd.text4(12, CARD.2, fit(o.name, &BODY_B, COL), &BODY_B, TEXT, BG);
+    {
+        let _own = crate::tr::as_is(); // (Mark is a name here)
+        lcd.text4(12, CARD.2, fit(o.name, &BODY_B, COL), &BODY_B, TEXT, BG);
+    }
     let mut buf = [0u8; 48];
     let email = o.email(&mut buf);
     if !o.phone.is_empty() || !email.is_empty() {
@@ -362,7 +370,7 @@ fn card_static(lcd: &mut impl Panel, b: &BootInfo, o: &Owner) {
         }
     }
     if !NOTE_OVER {
-        lcd.text4(12, HINT_Y - 23, b"FERRITE", &BODY_B, TEXT, BG);
+        lcd.text4(12, HINT_Y - 23, NAME, &BODY_B, TEXT, BG);
     }
     // (Ferrite XL's bar has no room for both)
     let hints = [("Any key", "skip"), ("", "Set in Console")];

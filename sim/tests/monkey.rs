@@ -6,7 +6,8 @@
 //! (DISP-31) on one step in eight. A failure prints the seed, the step, and the steps shrunk to a short sequence
 //! that still fails, as a script to replay.
 //!
-//! `FERRITE_FUZZ_SCALE=N` runs N times the seeds; `FERRITE_MONKEY_SEED=S` runs just seed S (printing its steps).
+//! `FERRITE_FUZZ_SCALE=N` runs N times the seeds; `FERRITE_MONKEY_SEED=S` runs just seed S (printing its steps);
+//! `FERRITE_MONKEY_QUICK=1` leaves out the shrinking (minutes), to see first what fails.
 
 mod common;
 mod crash;
@@ -47,6 +48,19 @@ const TERM: &[&str] = &[
     "xb start",
     "xb stop",
     "quick 3 \"On my way\"",
+    // the Russian lock (the fake radio fails a key-up outside it): on its channels and off them
+    #[cfg(feature = "ru-lock")]
+    "slot A 433.075",
+    #[cfg(feature = "ru-lock")]
+    "slot A 434.75",
+    #[cfg(feature = "ru-lock")]
+    "slot B 446.00625",
+    #[cfg(feature = "ru-lock")]
+    "slot A 27.135",
+    #[cfg(feature = "ru-lock")]
+    "slot A 435",
+    #[cfg(feature = "ru-lock")]
+    "slot B 300.2",
 ];
 
 const EVENTS: [Event; 16] = [
@@ -217,8 +231,12 @@ fn session(steps: &[Step], show: bool, repaint_all: bool) -> Option<(usize, Stri
         }
     }
     let _ = ferrite_ui::clipcheck::take();
+    KEY_UPS.fetch_add(r.sim.radio().key_ups, std::sync::atomic::Ordering::Relaxed);
     None
 }
+
+/// Key-ups the sessions asked for: a hunt that never transmits finds nothing about transmitting.
+static KEY_UPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
 /// A failure's kind, to keep it while shrinking: its first line, numbers left out.
 fn kind(e: &str) -> String {
@@ -273,6 +291,10 @@ fn monkey(first: u64, count: u64) {
         let all = steps(seed, STEPS);
         if let Some((i, e)) = session(&all, only.is_some(), false) {
             // shrunk with every frame's repaint checked, so a repaint miss doesn't hide behind the sampling
+            if std::env::var_os("FERRITE_MONKEY_QUICK").is_some() {
+                failures.push(format!("seed {seed}, step {i}: {e}"));
+                continue;
+            }
             let short = match session(&all[..=i], false, true) {
                 Some((j, e2)) if kind(&e2) == kind(&e) => shrink(all[..=j].to_vec(), &kind(&e)),
                 _ => all[..=i].to_vec(),
@@ -286,6 +308,7 @@ fn monkey(first: u64, count: u64) {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
+    eprintln!("key-ups: {}", KEY_UPS.load(std::sync::atomic::Ordering::Relaxed));
 }
 
 // Four sessions a test (seeds first, first + 1000, ...), so the runner spreads them over its threads.

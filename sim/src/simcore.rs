@@ -13,7 +13,7 @@
 use crate::face::{Face, Part};
 use crate::fake::{self, FakeRadio};
 use ferrite_app::chan::ChannelStore;
-use ferrite_app::data::{Data, MsgState, Src};
+use ferrite_app::data::{Data, Src};
 use ferrite_app::ports::{Port, Ports, To};
 use ferrite_app::sample::Sample;
 use ferrite_app::settings::Settings;
@@ -426,7 +426,10 @@ impl SimCore {
 
     /// The records the flash doesn't hold: the sample's, or none beside a real radio.
     fn extra(twin: bool) -> Sample {
-        if twin { Sample::bare() } else { Sample::new() }
+        let s = if twin { Sample::bare() } else { Sample::new() };
+        #[cfg(feature = "ru")]
+        s.acars().into_iter().for_each(|a| a.clear()); // the page sends its own flights
+        s
     }
 
     /// The fake radio: with its stations, or silent beside a real one.
@@ -445,8 +448,14 @@ impl SimCore {
         let sample = matches!(&stored, Stored::Sample) || twin.is_none() && matches!(&stored, Stored::Image(img) if !img.is_empty() && img.len() != ferrite_store::sim::IMAGE_LEN);
         let stored = if sample { Stored::Sample } else { stored };
         // ACARS-6: the airline table's test fixture, as Console would write it (the kept image doesn't hold it)
-        let mut air = [0u8; ferrite_core::airlines::HEADER + ferrite_core::airlines::FIXTURE.len() * ferrite_core::airlines::ROW];
-        ferrite_core::airlines::fixture(&mut air);
+        #[cfg(not(feature = "ru"))]
+        let air = {
+            let mut air = [0u8; ferrite_core::airlines::HEADER + ferrite_core::airlines::FIXTURE.len() * ferrite_core::airlines::ROW];
+            ferrite_core::airlines::fixture(&mut air);
+            air
+        };
+        #[cfg(feature = "ru")]
+        let air = crate::parts::airlines(); // the whole table, as the .ffw has it
         let at = SimFlash::at(ferrite_core::layout::AIRLINES.start);
         nor.mem[at..at + air.len()].copy_from_slice(&air);
         let store = Box::new(FlashStore::mount(nor, Self::extra(twin.is_some())));
@@ -564,6 +573,11 @@ impl SimCore {
         let info = BootInfo { version: VERSION, callsign: set.boot_callsign(), line: set.boot_line(), owner: set.boot_owner(), checks: &CHECKS, note: None };
         boot::frame(&mut self.lcd, &info, t);
         self.boot_anim = t < boot::ANIM_MS;
+    }
+
+    /// The time of the last step (ms) and the status bar clock's (UTC seconds since 1970).
+    pub fn clock(&self) -> (u32, u64) {
+        (self.now, self.clock0 + self.now as u64 / 1000)
     }
 
     /// The status bar clock: `utc_secs` is UTC now (seconds since 1970).
@@ -726,11 +740,17 @@ impl SimCore {
                 let fix = set.fixed_on.then_some(ferrite_app::data::Fix { pos: set.fixed, three_d: false, alt_m: 0, speed_kmh: 0, heading: 0, hdop_x10: 0, used: 0, age_s: ferrite_app::gpsdata::FIXED_AGE, utc_s: 0, phone: false, phone_send: false });
                 if store.extra.fix.get() != fix {
                     store.extra.fix.set(fix);
+                    store.extra.gps_sentence(); // (as the radio's GPS data: the lists redraw)
                 }
                 self.gps_off = true;
             } else if self.gps_off {
                 store.extra.fix.set(Sample::sample_fix().filter(|_| self.twin.is_none()));
+                store.extra.gps_sentence();
                 self.gps_off = false;
+            }
+            // a host's clock ([`SimCore::set_clock`]): the sample's fix has its time
+            if let Some(f) = store.extra.fix.get().filter(|_| gps_on && !searching && secs >> 30 != 0) {
+                store.extra.fix.set(Some(ferrite_app::data::Fix { utc_s: (secs % 86_400) as _, ..f }));
             }
             // As the firmware's GPS task: local time by 0 6 3's zone, `Z` when that is UTC (SBAR-2, GPS-8).
             let (min, utc) = ferrite_app::gpsdata::local_clock(secs as u32, app.settings().tz);
@@ -785,7 +805,7 @@ impl SimCore {
                     (l.left)(&self.lcd.fb.px, app.history_rows());
                 }
             }
-            if self.repaint && !app.redraw_deferred() {
+            if self.repaint && !app.redraw_deferred() && !app.page_under_waits() {
                 // DISP-31: the same state drawn from scratch must give the same screen.
                 let before: Vec<u16> = (0..H).flat_map(|y| (0..W).map(move |x| (x, y))).map(|(x, y)| self.lcd.fb.at(x, y)).collect();
                 app.redraw_all();
@@ -1307,6 +1327,29 @@ impl SimCore {
     pub fn app(&self) -> &App {
         &self.app
     }
+    /// An ACARS frame heard now (its bytes after SOH, to the CRC), on the frequency the ACARS screen listens on.
+    pub fn acars_frame(&mut self, b: &[u8]) {
+        self.app.acars_heard(&*self.store, b);
+    }
+
+    /// Home, A active: on the first channel of zone 0, or as a VFO on frequency `vfo`.
+    pub fn home_on(&mut self, vfo: Option<u32>) {
+        self.jump(0);
+        self.app.select_slot(0);
+        match vfo {
+            None => self.app.set_channel(0, 0, 0, &*self.store),
+            Some(_) => {
+                let c = ferrite_app::slotctl::SlotChange { freq: vfo, vfo: true, ..Default::default() };
+                let _ = self.app.slot_apply(0, &c, &*self.store);
+            }
+        }
+    }
+
+    /// How many ACARS messages it has.
+    pub fn acars_len(&self) -> u16 {
+        self.store.data().acars().map_or(0, |a| a.len())
+    }
+
     pub fn app_mut(&mut self) -> &mut App {
         &mut self.app
     }
@@ -1490,6 +1533,39 @@ fn log_event(src: Src, slot: u8, freq: freq::Freq10, name: &[u8], text: &[u8]) -
 /// The look review's sample written to a blank flash: its zones, channels (with positions) and range presets,
 /// then the sample settings and slots (B on "Club repeater", C scanning airband, watch A+B+C).
 fn seed(store: &Store) {
+    #[cfg(feature = "ru")]
+    seed_ru(store);
+    #[cfg(not(feature = "ru"))]
+    seed_sample(store);
+    // Satellite mode's sample (SAT-2): data.ferritefw.dev's fixture as Console would write it, with the declination
+    // at the sample's fix.
+    store.request(ferrite_app::data::Op::ClearSats);
+    for (k, s) in ferrite_app::sat::sample().iter().enumerate() {
+        store.sat_stage(s);
+        store.request(ferrite_app::data::Op::PutSat(k as u8));
+    }
+    let info = ferrite_core::sat::wire::Info { decl: Some(ferrite_app::sat::SIM_DECL), stamp: 1_793_500_000, written: ferrite_app::sat::SIM_T0 };
+    store.request(ferrite_app::data::Op::SatInfo(Some(info)));
+}
+
+/// The Russian build's: a radio set up in Russia, A on LPD 1 and B on PMR 1.
+#[cfg(feature = "ru")]
+fn seed_ru(store: &Store) {
+    use ferrite_app::settings::{Settings, TZ_MOSCOW};
+    let set = Box::leak(Box::new(Settings { setup_done: true, tz: TZ_MOSCOW, ..Settings::DEFAULT }));
+    set.set_region(Some(ferrite_core::txplan::Region::Russia));
+    let alert = Box::leak(Box::new(ferrite_app::screens::alert::AlertInfo::NONE));
+    let mut app = App::new(set, alert);
+    store.save(&app); // the first save after setup writes the region's channels
+    app.set_channel(0, 0, 0, store);
+    app.set_channel(1, 1, 0, store);
+    app.set_watch(2);
+    store.save(&app);
+}
+
+#[cfg(not(feature = "ru"))]
+fn seed_sample(store: &Store) {
+    use ferrite_app::data::MsgState;
     let sample = Sample::new();
     for z in 0..sample.zones() {
         let name = sample.zone_name(z).unwrap_or_default();
@@ -1514,15 +1590,6 @@ fn seed(store: &Store) {
             }
         }
     }
-    // Satellite mode's sample (SAT-2): data.ferritefw.dev's fixture as Console would write it, with the declination
-    // at the sample's fix.
-    store.request(ferrite_app::data::Op::ClearSats);
-    for (k, s) in ferrite_app::sat::sample().iter().enumerate() {
-        store.sat_stage(s);
-        store.request(ferrite_app::data::Op::PutSat(k as u8));
-    }
-    let info = ferrite_core::sat::wire::Info { decl: Some(ferrite_app::sat::SIM_DECL), stamp: 1_793_500_000, written: ferrite_app::sat::SIM_T0 };
-    store.request(ferrite_app::data::Op::SatInfo(Some(info)));
     // The event log, messages and waypoints, oldest first, each as old as the sample says.
     for i in (0..sample.events()).rev() {
         if let Some(e) = sample.event(i) {
@@ -1681,6 +1748,30 @@ mod tests {
         let mut t = SimCore::with_flash(1, false, Stored::Image(img));
         run(&mut t, 0, 2500);
         assert_eq!(t.app.settings().layout, layout);
+    }
+
+    /// The ACARS messages with words are in the list again after the power switch, after the new ones, and open.
+    #[cfg(not(feature = "ru"))]
+    #[test]
+    fn acars_messages_outlast_the_power_switch() {
+        let mut s = SimCore::new(1, false);
+        run(&mut s, 0, 2500);
+        let (new, old) = (s.acars_len(), s.store.acars_stored());
+        assert!(old > 4, "the sample's: {old} of {new}");
+        s.event(Event::PowerSwitch);
+        run(&mut s, 2520, 4000);
+        s.event(Event::PowerSwitch);
+        run(&mut s, 4020, 6500);
+        s.app.open(ferrite_app::screens::nav::Dest::Acars);
+        run(&mut s, 6520, 6700);
+        assert_eq!(s.store.acars_stored(), 2 * old, "the sample's again");
+        assert!(s.readback().contains(&format!("n={}", new + old)), "{}", s.readback());
+        (1..new + old).for_each(|_| s.knob(1));
+        s.key(ferrite_core::keys::Key::Menu, true);
+        s.key(ferrite_core::keys::Key::Menu, false);
+        run(&mut s, 6720, 6900);
+        assert!(s.readback().contains("page=\"message\""), "{}", s.readback());
+        assert!(s.readback().contains("WS1702"), "the first with words: {}", s.readback());
     }
 
     #[test]

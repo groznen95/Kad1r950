@@ -15,7 +15,7 @@ use ferrite_ui::fb::FrameBuffer;
 use std::vec;
 use std::vec::Vec;
 
-const FOR: [TextFor; 17] = [
+const FOR: [TextFor; 18] = [
     TextFor::ChannelName,
     TextFor::Channel(0),
     TextFor::SaveName,
@@ -32,6 +32,7 @@ const FOR: [TextFor; 17] = [
     TextFor::ContactCall,
     TextFor::ContactName,
     TextFor::ReplyTo,
+    TextFor::Flight,
     TextFor::Callsign,
 ];
 

@@ -543,6 +543,7 @@ impl<'a> Board<'a> {
 
     fn paint(&mut self, k: usize) {
         use crate::theme::{ink_on, map, map_bg};
+        let _as_is = crate::tr::as_is(); // (each text was translated, or not, as it was recorded)
         let it = &self.items[k];
         let (bg, fg) = match it.op {
             Op::Text { fg, bg, .. } => (map_bg(bg), ink_on(map(fg), map_bg(bg))),

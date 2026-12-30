@@ -550,6 +550,7 @@ fn replay(rec: &[u8], p: &mut dyn Panel, bands: bool, at: &mut RleCache) {
     // width, a fill's theming). Most of a SLOT redraw's 35 ms of replay went on that (Oct 23, 2026).
     let (r0, r1) = p.rows();
     let out = |a: i32, b: i32| b <= r0 || a >= r1;
+    let _as_is = crate::tr::as_is(); // (each text was translated, or not, as it was recorded)
     let mut r = Rd(rec);
     while let Some(op) = r.op() {
         let skip = match op {
@@ -864,6 +865,7 @@ fn cover(lcd: &mut dyn Panel, rec: &[u8], x: i32, y: i32, w: i32, h: i32, bg: u1
     const WORDS: usize = (crate::panel::W as usize).div_ceil(32);
     let (x0, x1) = (x.max(0), (x + w).min(crate::panel::W));
     let (y0, y1) = (y.max(0), (y + h).min(crate::panel::H));
+    let _as_is = crate::tr::as_is(); // (as `replay` draws them)
     // runs not yet sent: (x, w) from row `since`, while every row since has had the same runs
     let mut open: [(i16, i16); 8] = [(0, 0); 8];
     let (mut nopen, mut since) = (0usize, y0);
@@ -1072,6 +1074,27 @@ mod tests {
 
     use crate::assets::{DIG_28, LOGO112_RING, LOGO112_WIND, NAME_22};
     use crate::fonts::BODY;
+
+    /// A person's own words stay as they are in a recorded drawing too, on a new screen and in a region.
+    #[cfg(feature = "ru")]
+    #[test]
+    fn recorded_words_stay_as_they_are() {
+        let draw = |b: &mut Band| {
+            b.text4(10, 60, b"No", &BODY, 0xFFFF, 0);
+            let _own = crate::tr::as_is();
+            b.text4(10, 90, b"No", &BODY, 0xFFFF, 0);
+        };
+        let mut want = noisy();
+        want.fill(0, 40, 240, 60, 0);
+        draw(&mut direct(&mut want));
+        assert!((0..60).any(|x| (0..12).any(|y| want.at(x, 50 + y) != want.at(x, 80 + y))), "one in Russian, one not");
+        let (mut page, mut region) = (noisy(), noisy());
+        assert!(fresh(&mut page, 0, 40, 240, 60, 0, &mut |b| draw(b)));
+        banded(&mut region, 0, 40, 240, 60, 0, draw);
+        for (x, y) in (0..240).flat_map(|x| (40..100).map(move |y| (x, y))) {
+            assert_eq!((page.at(x, y), region.at(x, y)), (want.at(x, y), want.at(x, y)), "{x},{y}");
+        }
+    }
 
     /// A screen of noise: what a region is drawn over.
     fn noisy() -> FrameBuffer {

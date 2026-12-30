@@ -159,7 +159,7 @@ fn squelch(app: &mut App, lcd: &mut impl Panel, cx: &Cx<impl ChannelStore>, v: i
             }
             b.fill(open, by - 2, 2, 14, BLUE);
         });
-        let mut t = Buf::<48>::new();
+        let mut t = Buf::<64>::new();
         t.set(b"Noise ");
         t.push(st.as_bytes());
         t.push(" \u{b7} audio opens past the blue line, live".as_bytes());

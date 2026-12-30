@@ -399,7 +399,7 @@ fn dial(lcd: &mut impl Panel, cx: i32, cy: i32, r: i32, course: Option<u16>, bea
         // N sits on the ring, like a compass bezel: a gap is cleared in the ring behind it
         let (nx, ny) = (cx + r * sin10(a) / 4096, cy - r * cos10(a) / 4096);
         lcd.fill(nx - 6, ny - 7, 13, 14, BG);
-        lcd.text4(nx - 3, ny + 5, b"N", &BODY_B, if course.is_some() { AMBER } else { SUB }, BG);
+        lcd.text4(nx - 3, ny + 5, ferrite_ui::tr::compass(b"N"), &BODY_B, if course.is_some() { AMBER } else { SUB }, BG);
         if course.is_some() {
             lcd.tri(cx - 4, cy - r - 9, 9, 1, TEXT); // ahead
         }

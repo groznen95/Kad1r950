@@ -108,7 +108,7 @@ if [ "$elf" = ferrite ]; then
         # its own boot logo (ferrite#672, UPD-37): the fatter ring with "XL" on it, only in this part
         python3 tools/xllogo.py part "$bid" "target/parts/$name/logo.bin"
     else
-        cargo run -q -p ferrite-sim --bin ferrite-mkparts -- --build "$bid" "target/parts/$name" > /dev/null
+        cargo run -q -p ferrite-sim --features ru --bin ferrite-mkparts -- --build "$bid" "target/parts/$name" > /dev/null
     fi
     kind=${name#ferrite}; kind=${kind#-xl}; kind=${kind#-}
     if [ -n "${xl:-}" ]; then

@@ -1426,7 +1426,7 @@ fn info<S: ChannelStore>(app: &App, st: &S, dev: &Device, o: &mut Out) -> Status
     o.put(&st.zones().to_le_bytes());
     o.put(&[st.data().presets()]);
     o.put(&(settings_record(app, &mut Window { b: &mut [], from: 0, n: 0 }) as u16).to_le_bytes());
-    o.put(&[app.set.region]);
+    o.put(&[told_region(app.set.region)]);
     o.text(app.set.callsign.as_bytes());
     o.put(&[build_byte(app, dev)]); // LINK-35, TX-48, SELF-5.1
     o.put(&ferrite_core::uid::bytes(dev.selftest.uid)); // LINK-35.1: the unique ID, zeros until read
@@ -1698,8 +1698,10 @@ impl Source for Rd<'_> {
 
 /// The settings record as the link reads it, into `w`: the PIN reads as zeros (LINK-7). Its whole length.
 fn settings_record(app: &App, w: &mut Window) -> usize {
-    let m = Settings { pin: 0, pin_misses: 0, pin_wait: 0, ..*app.set };
+    let mut m = Settings { pin: 0, pin_misses: 0, pin_wait: 0, lokt_pin: 0, region: told_region(app.set.region), ..*app.set };
+    told_texts(&mut m);
     m.save(w);
+    w.n -= crate::persist::OWN_BYTES;
     w.n
 }
 
@@ -1745,7 +1747,20 @@ fn keep_protected(new: &mut Settings, old: &Settings) {
     new.region = old.region;
     (new.extend_tx, new.extend_warned) = (old.extend_tx, old.extend_warned);
     (new.pin_mode, new.pin, new.pin_len, new.pin_misses, new.pin_wait) = (old.pin_mode, old.pin, old.pin_len, old.pin_misses, old.pin_wait);
+    (new.lokt, new.lokt_pin) = (old.lokt, old.lokt_pin);
+    (new.low_lpd, new.low_pmr) = (old.low_lpd, old.low_pmr);
     new.setup_done = old.setup_done;
+    // the texts that come back as the PC was told them
+    let mut told = *old;
+    told_texts(&mut told);
+    if new.pon_text == told.pon_text {
+        new.pon_text = old.pon_text;
+    }
+    for i in 0..old.owner.len() {
+        if new.owner[i] == told.owner[i] {
+            new.owner[i] = old.owner[i];
+        }
+    }
     new.cable_port = old.cable_port;
     new.kiss_port = old.kiss_port; // KISS-7: turning KISS on is the owner's consent, made on the radio
     #[cfg(not(feature = "bt-audio"))]
@@ -1761,20 +1776,39 @@ fn keep_protected(new: &mut Settings, old: &Settings) {
     new.spare_lock = 0;
 }
 
+/// A name as the PC is told it: its Russian letters in Latin ([`ferrite_core::name::latin`]).
+fn told<const N: usize>(name: &[u8]) -> Buf<N> {
+    let mut b = Buf::<N>::new();
+    ferrite_core::name::latin(name, &mut |s| b.push(s));
+    // (cut after a space: a channel's name may not end in one)
+    if b.len() == N { Buf::from(b.as_bytes().trim_ascii_end()) } else { b }
+}
+
+/// [`told`] in a record's field, 0-padded.
+fn told_field<const N: usize>(name: &[u8]) -> [u8; N] {
+    let (t, mut b) = (told::<N>(name), [0; N]);
+    b[..t.len()].copy_from_slice(t.as_bytes());
+    b
+}
+
+/// The name in a record the PC writes ([`name_of`]): the radio's `own` when that is how the PC was told it.
+fn taken<const N: usize>(b: &[u8], own: Option<&[u8]>) -> Option<Buf<N>> {
+    let nm = name_of::<N>(b)?;
+    Some(own.filter(|own| told::<N>(own) == nm).map_or(nm, Buf::from))
+}
+
 fn channel_save(c: &Channel, s: &mut dyn PSink) {
     c.num.save(s);
     c.zone.save(s);
     c.rx.save(s);
-    s.put(&c.name);
+    s.put(&told_field::<16>(c.name()));
     c.cfg.save(s);
     c.flags.save(s);
     c.tones.save(s); // decision 86: end tone and tail; a writer from before it leaves it off (Global)
 }
 
 fn zone_save(name: &[u8], c: &ZoneCfg, s: &mut dyn PSink) {
-    let mut n = [0u8; 16];
-    n[..name.len().min(16)].copy_from_slice(&name[..name.len().min(16)]);
-    s.put(&n);
+    s.put(&told_field::<16>(name));
     for v in [c.scan_all, c.shown, c.by_distance] {
         v.save(s);
     }
@@ -1785,10 +1819,7 @@ fn zone_save(name: &[u8], c: &ZoneCfg, s: &mut dyn PSink) {
 }
 
 fn preset_save(p: &RangePreset, s: &mut dyn PSink) {
-    let mut n = [0u8; 12];
-    let b = p.name.as_bytes();
-    n[..b.len().min(12)].copy_from_slice(&b[..b.len().min(12)]);
-    s.put(&n);
+    s.put(&told_field::<12>(p.name.as_bytes()));
     p.start.save(s);
     p.end.save(s);
     p.step.save(s);
@@ -1846,7 +1877,7 @@ fn record<S: ChannelStore>(st: &S, w: u8, idx: u16, win: &mut Window) -> Status 
             Some(c) => {
                 let mut b = [0u8; 23];
                 b[..c.call.len()].copy_from_slice(c.call.as_bytes());
-                b[10..10 + c.name.len()].copy_from_slice(c.name.as_bytes());
+                b[10..22].copy_from_slice(&told_field::<12>(c.name.as_bytes()));
                 win.put(&b);
             }
             None => return Status::NotFound,
@@ -2105,6 +2136,18 @@ fn write_room<S: ChannelStore>(app: &App, st: &S, what: u8) -> bool {
     !app.write_pending() && if matches!(what, what::CHANNEL | what::POSITION) { st.data().write_room() > 0 } else { !st.data().busy() }
 }
 
+/// The stored region as the PC is told it: Europe for Russia, which the official Console doesn't know. It took it for
+/// none set: APRS on 144.390, the channel sets of the US.
+fn told_region(r: u8) -> u8 {
+    if r == 12 { 4 } else { r }
+}
+
+/// The settings' texts a person types, as the PC is told them ([`told`]).
+fn told_texts(s: &mut Settings) {
+    s.pon_text.set(told::<16>(s.pon_text.as_bytes()).as_bytes());
+    s.owner.iter_mut().for_each(|t| t.set(told::<20>(t.as_bytes()).as_bytes()));
+}
+
 /// The settings a radio holding `old` keeps after a `WRITE` of record `rec` (LINK-3's what 1): the record loaded,
 /// sanitized, and the protected settings (LINK-5) kept as they were. The host tool that describes the record
 /// (`ferrite-settings-json`, LINK-85) asks it which values the link can write.
@@ -2193,7 +2236,8 @@ fn apply<S: ChannelStore>(app: &mut App, st: &S, w: u8, idx: u16, rec: &[u8], o:
             if r.n != rec.len() {
                 return Status::BadArg;
             }
-            let Some(nm) = name_of::<16>(&name) else { return o.invalid(txt!("name: printable ASCII only")) };
+            let own = st.get(idx);
+            let Some(nm) = taken::<16>(&name, own.as_ref().map(|c| c.name())) else { return o.invalid(txt!("name: printable ASCII only")) };
             c.set_name(nm.as_bytes());
             if c.zone != NO_ZONE && c.zone >= st.zones() {
                 return o.invalid(txt!("zone: no such zone"));
@@ -2253,7 +2297,8 @@ fn apply<S: ChannelStore>(app: &mut App, st: &S, w: u8, idx: u16, rec: &[u8], o:
             c.dwell.load(&mut r);
             0u8.load(&mut r); // reserved
             c.pri.load(&mut r);
-            let Some(nm) = name_of::<16>(&name).filter(|n| !n.as_bytes().is_empty()) else { return o.invalid(txt!("name: 1 to 16 printable characters")) };
+            let own = st.zone_name(idx);
+            let Some(nm) = taken::<16>(&name, own.as_ref().map(|n| n.as_bytes())).filter(|n| !n.as_bytes().is_empty()) else { return o.invalid(txt!("name: 1 to 16 printable characters")) };
             if c.resume > 12 {
                 return o.invalid(txt!("resume out of range"));
             }
@@ -2269,7 +2314,8 @@ fn apply<S: ChannelStore>(app: &mut App, st: &S, w: u8, idx: u16, rec: &[u8], o:
             if !r.take(&mut name) {
                 return Status::BadArg;
             }
-            let Some(nm) = name_of::<12>(&name) else { return o.invalid(txt!("name: printable ASCII only")) };
+            let own = st.data().preset(idx as u8);
+            let Some(nm) = taken::<12>(&name, own.as_ref().map(|p| p.name.as_bytes())) else { return o.invalid(txt!("name: printable ASCII only")) };
             let mut p = RangePreset { name: nm, start: 0, end: 0, step: 0, mode: 0, narrow: true, skips: 0, resume: 0 };
             p.start.load(&mut r);
             p.end.load(&mut r);
@@ -2308,6 +2354,9 @@ fn apply<S: ChannelStore>(app: &mut App, st: &S, w: u8, idx: u16, rec: &[u8], o:
             let mut name = Buf::<12>::new();
             for &c in rec[10..22].iter().take_while(|&&c| c != 0) {
                 name.push(&[ferrite_core::name::map_name(c)]); // CHAN-31's set (decision 221)
+            }
+            if let Some(own) = st.data().contact_of(call.as_bytes()).filter(|own| told::<12>(own.name.as_bytes()) == name) {
+                name = own.name;
             }
             let c = crate::data::Contact { call, name };
             if st.data().contact_of(call.as_bytes()) == Some(c) {

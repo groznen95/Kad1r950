@@ -28,7 +28,7 @@ pub(super) fn render(this: Text, app: &mut App, lcd: &mut impl Panel) {
         let _ = uwrite!(c, "{}/{}", t.len(), this.to.max());
         w::field(lcd, 8, 100, 78, 95, 91, c.as_bytes(), const { &w::st(&BODY, SUB, BG, Align::Left) });
         ferrite_ui::canvas::banded(lcd, W - 132, 78, 132, w::TAG_H + 1, BG, |lcd| {
-            w::tag(lcd, W - 8, 78, MODES[this.mode as usize % 4].as_bytes(), BLUE, BG);
+            w::tag(lcd, W - 8, 78, MODES[this.mode as usize % 6].as_bytes(), BLUE, BG);
         });
     }
     if app.dirty(R_HELP, Mix::new().h(&this.mode).h(&this.to).get()) {
@@ -46,7 +46,7 @@ pub(super) fn render(this: Text, app: &mut App, lcd: &mut impl Panel) {
                 if this.mode == 0 { b"ABC" } else { b"123" },
             )
         } else {
-            (b"space", MODES[this.mode as usize % 4].as_bytes())
+            (b"space", MODES[this.mode as usize % 6].as_bytes())
         };
         keypad(lcd, if const { W > H } { 100 } else { 104 }, |d| legend(m, d), star, hash_);
         let tip = if this.to == TextFor::Clock {
@@ -55,6 +55,8 @@ pub(super) fn render(this: Text, app: &mut App, lcd: &mut impl Panel) {
             txt!("The capcode's digits. Empty keeps every capcode.")
         } else if this.to == TextFor::ReplyTo {
             txt!("* alone: everyone. VE7*: every call starting VE7. Else one callsign-SSID.", rm08 = "* is everyone; VE7* every VE7 call; or one callsign-SSID.")
+        } else if this.to == TextFor::Flight {
+            txt!("A flight, SU123, or an aircraft, RA-73001. Empty follows none.")
         } else if this.to == TextFor::AprsPath {
             txt!("Like WIDE1-1,WIDE2-1: up to 2 entries, * between.")
         } else if this.to.callsign() {

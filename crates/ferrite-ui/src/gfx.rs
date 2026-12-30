@@ -66,13 +66,17 @@ pub fn blend(bg: u16, fg: u16, a: u8) -> u16 {
     ((r as u16 >> 3) << 11) | ((g as u16 >> 2) << 5) | (b as u16 >> 3)
 }
 
-/// UTF-8 to code points; a broken sequence gives '?'.
+/// UTF-8, and a name's one-byte Russian letters ([`ferrite_core::name`]), to code points; a broken sequence gives '?'.
 struct Chars<'a>(&'a [u8]);
 
 impl Iterator for Chars<'_> {
     type Item = u32;
     fn next(&mut self) -> Option<u32> {
         let (&c, rest) = self.0.split_first()?;
+        if let Some(u) = ferrite_core::name::russian(self.0) {
+            self.0 = rest;
+            return Some(u);
+        }
         let n = match c {
             0x00..=0x7F => 0,
             0xC0..=0xDF => 1,
@@ -117,12 +121,18 @@ fn nib(bits: &[u8], k: usize) -> u8 {
 }
 
 pub fn text4_width(s: &[u8], f: &Font4) -> i32 {
+    text4_width_as_is(crate::tr::tr(s, f), f)
+}
+
+/// [`text4_width`] of the very bytes given: for a cut's place in `s`, which a translation would move.
+pub fn text4_width_as_is(s: &[u8], f: &Font4) -> i32 {
     Chars(s).map(|c| glyph4(f, c).adv()).sum()
 }
 
 /// Where the drawn pixels of s start and end, from the pen position: centring on these puts the ink in the
 /// middle, where centring on advances leaves a label a pixel or two off (DISP-19).
 pub fn text4_ink(s: &[u8], f: &Font4) -> Option<(i32, i32)> {
+    let s = crate::tr::tr(s, f);
     let (mut pen, mut ink) = (0, None::<(i32, i32)>);
     for c in Chars(s) {
         let g = glyph4(f, c);
@@ -405,6 +415,7 @@ pub trait Gfx: Panel {
     #[cfg_attr(feature = "clipcheck", track_caller)]
     fn text4_rows_at(&mut self, x: i32, baseline: i32, s: &[u8], f: &'static Font4, fg: u16, bg: u16, y0: i32, y1: i32, at: &mut RleAt) -> i32 {
         let f = crate::names::usable(f); // UPD-31: a name font without its SPI part draws in UI_15B
+        let s = crate::tr::tr(s, f);
         let w = text4_width(s, f);
         #[cfg(feature = "clipcheck")]
         if !s.is_empty() && (x < 0 || x + w > W) {
@@ -817,7 +828,9 @@ mod tests {
     fn utf8_and_missing_characters_draw_as_question_marks() {
         let q = text4_width(b"?", &BODY);
         assert_eq!(Chars("é€😀".as_bytes()).collect::<std::vec::Vec<_>>(), ['é' as u32, '€' as u32, '😀' as u32]);
-        assert_eq!(Chars(&[0xFF, b'a', 0xE2, 0x82]).collect::<std::vec::Vec<_>>(), ['?' as u32, 'a' as u32, '?' as u32]);
+        assert_eq!(Chars(&[0x9F, b'a', 0xE2, 0x82]).collect::<std::vec::Vec<_>>(), ['?' as u32, 'a' as u32, '?' as u32]);
+        let name = [b"\xD0\xE5\xEA\xE0 5".as_slice(), " · Река".as_bytes()].concat();
+        assert_eq!(Chars(&name).filter_map(char::from_u32).collect::<std::string::String>(), "Река 5 · Река");
         assert_eq!(text4_width("😀".as_bytes(), &BODY), q);
     }
 

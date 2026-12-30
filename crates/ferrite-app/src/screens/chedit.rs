@@ -54,7 +54,9 @@ impl ChEdit {
     pub(crate) fn greyed(self, app: &App, it: Item, ch: &Channel) -> Option<&'static str> {
         match self.num {
             None => app.greyed(it),
-            Some(_) => (it == Item::Power && ch.flags & FLAG_RX_ONLY != 0).then_some(crate::chfield::Refusal::RxOnly.why()),
+            Some(_) if it != Item::Power => None,
+            Some(_) if ch.flags & FLAG_RX_ONLY != 0 => Some(crate::chfield::Refusal::RxOnly.why()),
+            Some(_) => crate::slot::power_fixed(ch.cfg.tx_of(ch.rx)),
         }
     }
 }

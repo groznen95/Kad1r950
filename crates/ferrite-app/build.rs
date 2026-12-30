@@ -303,21 +303,37 @@ fn texts() {
     std::fs::write(out.join("text_en.bin"), pack(&rt950)).unwrap();
     std::fs::write(out.join("text_en_rm08.bin"), pack(&rm08)).unwrap();
     std::fs::write(out.join("text_en_xl.bin"), pack(&xl)).unwrap();
+    // the Russian pack (feature `ru`): ru.tsv's wording of a text (its literal, a tab, the Russian), else the English
+    println!("cargo:rerun-if-changed=ru.tsv");
+    let tsv = std::fs::read_to_string("ru.tsv").unwrap();
+    let words: std::collections::HashMap<&str, &str> = tsv.lines().map(|l| l.split_once('\t').expect("ru.tsv: no tab")).collect();
+    for (en, ru) in &words {
+        assert!(lits.iter().any(|l| l.raw == *en), "ru.tsv: no such text: {en}");
+        assert!(ru.len() <= 255 && ru.matches("{}").count() == en.matches("{}").count(), "ru.tsv: {ru}");
+    }
+    let ru: Vec<&[u8]> = lits[..shared.unwrap_or(lits.len())].iter().map(|l| words.get(l.raw.as_str()).map_or(l.value.as_slice(), |w| w.as_bytes())).collect();
+    // both languages (0 7 3 6): each text's Russian entry, then its English one
+    let both: Vec<&[u8]> = ru.iter().zip(&rt950).flat_map(|(r, e)| [*r, *e]).collect();
+    let both = pack(&both);
+    assert!(both.len() <= 0x1_0000 - 32, "the two languages outgrew the text pack's 64 KB: {}", both.len());
+    std::fs::write(out.join("text_ru.bin"), both).unwrap();
 }
 
 /// A text pack's body: count u16, 0 u16, an entry per text (offset from the body's start, length in the top 8
-/// bits), the texts.
+/// bits), the texts (one equal to the text before it is stored once).
 fn pack(texts: &[&[u8]]) -> Vec<u8> {
     let n = texts.len();
     let mut body = Vec::new();
     body.extend_from_slice(&(n as u16).to_le_bytes());
     body.extend_from_slice(&[0, 0]);
     let mut at = 4 + 4 * n;
-    for t in texts {
-        body.extend_from_slice(&((at as u32) | (t.len() as u32) << 24).to_le_bytes());
-        at += t.len();
+    let again = |i: usize| i > 0 && texts[i] == texts[i - 1];
+    for (i, t) in texts.iter().enumerate() {
+        let from = if again(i) { at - t.len() } else { at };
+        body.extend_from_slice(&((from as u32) | (t.len() as u32) << 24).to_le_bytes());
+        at = from + t.len();
     }
-    for t in texts {
+    for (_, t) in texts.iter().enumerate().filter(|&(i, _)| !again(i)) {
         body.extend_from_slice(t);
     }
     body

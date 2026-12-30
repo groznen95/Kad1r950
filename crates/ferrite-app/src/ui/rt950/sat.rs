@@ -142,7 +142,7 @@ pub(super) fn list(app: &mut App, lcd: &mut impl Panel, s: SatScr) {
         if app.dirty(15, Mix::new().b(a).b(b).get()) {
             app.forget(2, 12);
             lcd.fill(0, 40, 240, 260, BG);
-            app.empty(lcd, a, b);
+            App::empty_now(lcd, a, b); // (the same words as before the list, too)
         }
         return;
     }
@@ -257,7 +257,7 @@ fn plot(app: &mut App, lcd: &mut impl Panel, p: &Pass, now: u32, g: (i32, i32, i
         crate::screens::lists::ring(lcd, cx, cy, r / 3, 1, rgb565(0x1F, 0x24, 0x2B));
         lcd.fill(cx - r, cy, 2 * r + 1, 1, rgb565(0x1F, 0x24, 0x2B));
         lcd.fill(cx, cy - r, 1, 2 * r + 1, rgb565(0x1F, 0x24, 0x2B));
-        lcd.text4(cx - 3, cy - r + 13, b"N", &UI_12, SUB, BG);
+        lcd.text4(cx - 3, cy - r + 13, ferrite_ui::tr::compass(b"N"), &UI_12, SUB, BG);
         const N: u32 = 24;
         let mut prev: Option<(i32, i32, u32)> = None;
         for k in 0..=N {
@@ -325,7 +325,7 @@ pub(super) fn pass_page(app: &mut App, lcd: &mut impl Panel, s: SatScr, live: &L
         (b"Rises in", p.aos - now, AMBER)
     } else {
         lines[0].set(b"Pass over");
-        (b"Set", 0, SUB)
+        (if cfg!(feature = "ru") { b"Has set" } else { b"Set" }, 0, SUB) // (OK's "Set" has another word)
     };
     if !app.sat.by_gps {
         lines[3].set(b"time \xc2\xb11 min"); // SAT-5
@@ -589,7 +589,7 @@ fn big_angle(lcd: &mut impl Panel, y: i32, label: &[u8], deg: u32, side: &[u8], 
         let wd = lcd.text4(14, y + 66, b.as_bytes(), &DIG_46, TEXT, BG);
         deg_ring(lcd, 15 + wd, y + 23, 5, TEXT);
         if !side.is_empty() {
-            lcd.text4(34 + wd, y + 64, side, &NAME_22, SUB, BG);
+            lcd.text4(34 + wd, y + 64, ferrite_ui::tr::tr(side, &UI_12), &NAME_22, SUB, BG);
         }
         lcd.text4(16, y + 82, under, &UI_12, GREEN, BG);
     });

@@ -8,6 +8,9 @@ use ferrite_core::keys::Key;
 use ferrite_sim::simcore::{jump_names, Event, SimCore, Stored, KEYMAP};
 use std::cell::RefCell;
 
+#[cfg(feature = "ru")]
+mod ru;
+
 struct Web {
     sim: SimCore,
     /// The last frame as RGBA8, `width() * height() * 4` bytes, reused.
@@ -180,6 +183,8 @@ pub extern "C" fn set_flash(on: u32) {
 #[no_mangle]
 pub extern "C" fn frame(now_ms: u32) -> usize {
     with(|w| {
+        #[cfg(feature = "ru")]
+        ru::flights(&mut w.sim, now_ms);
         w.sim.step(now_ms);
         let px = w.sim.compose(w.flash, None);
         w.rgba.resize(px.len() * 4, 0);
@@ -187,6 +192,15 @@ pub extern "C" fn frame(now_ms: u32) -> usize {
             o.copy_from_slice(&[(c >> 16) as u8, (c >> 8) as u8, c as u8, 255]);
         }
         w.rgba.as_ptr() as usize
+    })
+}
+
+/// Beeps so far: the count modulo 256 (bits 31-24), the last one's length in ms (23-16) and its tone in Hz (15-0).
+#[no_mangle]
+pub extern "C" fn beeps() -> u32 {
+    with(|w| {
+        let (n, (hz, ms)) = (w.sim.radio().beeps, w.sim.radio().last_beep);
+        n << 24 | u32::from(ms.min(255)) << 16 | u32::from(hz)
     })
 }
 

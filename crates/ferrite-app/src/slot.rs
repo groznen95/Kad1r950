@@ -5,6 +5,7 @@
 use ferrite_ui::text::{Buf, Zero};
 use ferrite_core::freq::{mhz, Freq10};
 use ferrite_core::msg::Param;
+use ferrite_core::{txcal, txplan};
 use ufmt::uwrite;
 
 /// One slot's settings: a VFO's, or a copy of the channel it is on.
@@ -348,10 +349,10 @@ pub const BAND_UHF: usize = 6;
 /// 1 MHz where the region's 6 m is 50-54 MHz and IARU Region 1's 600 kHz where it is 50-52 MHz (the UK, Europe,
 /// Other: TX-4); elsewhere the band's own (600 kHz on 2 m, 5 MHz on 70 cm).
 pub fn band_shift(b: usize, r: Option<ferrite_core::txplan::Region>) -> i32 {
-    use ferrite_core::txplan::Region::{Europe, Other, Uk};
+    use ferrite_core::txplan::Region::{Europe, Other, Russia, Uk};
     match b {
         BAND_UHF if r == Some(Europe) => 760_000,
-        BAND_6M if matches!(r, Some(Uk | Europe | Other)) => 60_000,
+        BAND_6M if matches!(r, Some(Uk | Europe | Russia | Other)) => 60_000,
         _ => BANDS[b].shift,
     }
 }
@@ -377,12 +378,12 @@ pub fn usual_shift(f: Freq10, r: Option<ferrite_core::txplan::Region>) -> i32 {
 }
 
 /// A band's default mode in a region (SETUP-7): its FM is wide FM in the Americas, Australia and New Zealand,
-/// NFM in the UK, Europe, Japan, China, the Philippines and Other; the airband is NAM everywhere (VFO-4.2), HF stays AM. No region
+/// NFM in the UK, Europe, Japan, China, the Philippines, Russia and Other; the airband is NAM everywhere (VFO-4.2), HF stays AM. No region
 /// chosen yet: wide.
 pub fn band_mode(b: usize, r: Option<ferrite_core::txplan::Region>) -> u8 {
-    use ferrite_core::txplan::Region::{China, Europe, Japan, Other, Philippines, Uk};
+    use ferrite_core::txplan::Region::{China, Europe, Japan, Other, Philippines, Russia, Uk};
     match BANDS[b].mode {
-        0 if matches!(r, Some(Uk | Europe | Japan | China | Philippines | Other)) => 1,
+        0 if matches!(r, Some(Uk | Europe | Japan | China | Philippines | Russia | Other)) => 1,
         _ if b == BAND_AIR => NAM,
         m => m,
     }
@@ -416,6 +417,16 @@ pub fn band_name(f: Freq10) -> &'static str {
         None if f < mhz(300) => "VHF",
         None => "UHF",
     }
+}
+
+/// [`band_name`], and under the Russian lock the channel a licence-free frequency is: "LPD 8", "PMR 1", "CB 15".
+pub fn band_label(f: Freq10) -> Buf<16> {
+    let mut b = Buf::new();
+    match ferrite_core::txplan::ru_channel(f).filter(|_| ferrite_core::txplan::RU_LOCK) {
+        Some((s, n)) => _ = uwrite!(b, "{} {}", s.name(), n),
+        None => b.set(band_name(f).as_bytes()),
+    }
+    b
 }
 
 /// What the knob can change, wherever it shows: the quick settings rows (MENU 1-9, 0) and the edit grid.
@@ -466,6 +477,27 @@ pub const GRID: [Item; 9] = [
     Item::Reverse,
 ];
 
+/// The power on TX frequency `f`: Low, Mid, High; with [`txplan::RU_LOCK`] what keys there ([`txcal::band_power`]), named
+/// by the rule on LPD and PMR.
+pub fn power_text(f: Freq10, power: u8, long: bool) -> &'static str {
+    let p = if txplan::RU_LOCK { txcal::band_power(f, power) } else { power } as usize % 3;
+    match (txplan::ru_two_powers(f), long) {
+        (false, _) => ["Low", "Mid", "High"][p],
+        (_, true) => if p == 2 { "Full" } else { "Limited" },
+        (_, false) => if p == 2 { "FULL" } else { "LIMIT" },
+    }
+}
+
+/// The power set to `v` by a turn of `d`: past Mid where there are two ([`txplan::ru_two_powers`]).
+pub fn power_step(f: Freq10, v: i32, d: i32) -> i32 {
+    if v.rem_euclid(3) == 1 && txplan::ru_two_powers(f) { v + d.signum() } else { v }
+}
+
+/// With [`txplan::RU_LOCK`], why the power on TX frequency `f` is no choice.
+pub fn power_fixed(f: Freq10) -> Option<&'static str> {
+    (txplan::RU_LOCK && !txplan::ru_two_powers(f)).then(|| if txplan::ru_band(f).is_some() { "always Low on CB" } else { "no transmit here" })
+}
+
 impl Item {
     /// The one English name (MENU-7).
     pub fn name(self) -> &'static str {
@@ -490,7 +522,7 @@ impl Item {
     pub fn label(self) -> &'static str {
         match self {
             Item::Power => "Power",
-            Item::Tones => "Tone",
+            Item::Tones => if cfg!(feature = "ru") { "TX tone" } else { "Tone" },
             _ => self.name(),
         }
     }

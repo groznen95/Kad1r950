@@ -1552,6 +1552,9 @@ impl App {
     /// tool open at the last power off (BOOT-19), once the PIN is right. The reset (BOOT-14) and first-run setup
     /// don't come here.
     pub fn power_on(&mut self, resume: bool) {
+        if ferrite_core::txplan::RU_LOCK && !self.set.setup_done && self.set.pin_len == 0 {
+            return self.first_boot(); // setup was left half way (the update from the official build, say): on with it
+        }
         self.resume_due = if resume { self.set.resume_tool } else { 0 };
         if self.set.pin_len > 0 && self.set.pin_mode > 0 {
             self.go_home();
@@ -1879,6 +1882,7 @@ impl App {
     /// Time passes: long presses and repeats, toasts, undo, timeouts; and the latest snapshot.
     pub fn tick(&mut self, now: u32, live: &LiveAll, store: &impl ChannelStore) {
         self.radio.refusals_seen = live.tx.refusals; // TX-50
+        self.set.tell_ru();
         self.tick_keys(now, store);
         if !self.picture_up() && core::mem::take(&mut self.pack_notice_due) {
             self.show_toast(b"No text pack", by_radio!(b"reinstall the .ffw", rm08 = b"reinstall .ffw"), false); // UPD-22
@@ -2039,6 +2043,7 @@ impl App {
         }
         screens::qmenu::expire(self); // HOME-17: 5 s idle, dark, locked or away from home
         self.acars_scan_tick(live, store); // ACARS-12
+        screens::acars::follow_tick(self, store);
         self.reconcile_mode(); // MODE-2: however the screen or a setting changed
         let home = matches!(self.screen, Screen::Home) && self.qmenu.is_none();
         self.keys.note_home(home, now); // the RM-08's EXIT on home
@@ -2776,6 +2781,7 @@ impl App {
             _ if self.aprs_slot(self.active) => Some(self.aprs_holds()),
             Item::Step if s.on_channel() => Some("VFO only"), // VFO-8
             Item::Power if self.rx_only(self.active) => Some(chfield::Refusal::RxOnly.why()), // CHAN-4, EDIT-7
+            Item::Power => crate::slot::power_fixed(screens::transmit::tx_freq(self, self.active)),
             _ => None,
         }
     }
@@ -2811,6 +2817,9 @@ impl App {
                 let mut v = item.get(self.slots[a as usize].cfg()).0 + d;
                 if item == Item::Mode && on_ch && d.abs() == 1 {
                     v = self.channel_mode_step(a, v, d); // CHAN-26.2: past the modes the channel's frequency lacks
+                }
+                if item == Item::Power {
+                    v = crate::slot::power_step(screens::transmit::tx_freq(self, a), v, d);
                 }
                 let c = self.slots[a as usize].cfg_mut();
                 if item == Item::Squelch && !on_ch && v.rem_euclid(11) == 0 {
@@ -3072,6 +3081,7 @@ impl App {
             Item::Channel => b.set(if s.on_channel() { b"Edit" } else { b"Save as channel" }),
             Item::Advanced => b.set(b">"),
             Item::Power if self.aprs_slot(self.active) => b.set(["Low", "Mid", "High"][self.aprs.power as usize % 3].as_bytes()),
+            Item::Power => b.set(crate::slot::power_text(screens::transmit::tx_freq(self, self.active), s.cfg().power, long).as_bytes()),
             // A channel on Global: the level in use; "Global (4)" where there is room.
             Item::Squelch if s.cfg().squelch >= SQ_GLOBAL => {
                 b.clear();

@@ -238,6 +238,42 @@ fn errors_are_answered() {
     assert_eq!((f.ty, f.seq, f.payload[0]), (msg::INFO | wire::ANSWER, 9, Status::BadFrame as u8));
 }
 
+/// Ferrite Console takes ASCII names only: a Russian one goes there in Latin, stays when it comes back as it went, and
+/// gives way to another.
+#[test]
+fn a_russian_name_goes_over_in_latin() {
+    let mut pc = Pc::new(true);
+    let one = |s: &str| ferrite_core::name::one_byte(s.as_bytes()).collect::<Vec<u8>>();
+    let n = pc.st.by_number(0).unwrap().num;
+    let mut rec = pc.read(what::CHANNEL, n).unwrap();
+    for (name, latin) in [("Дача", "Dacha"), ("Прослушивание", "Proslushivanie"), ("Чащинский щит 6", "Chaschinskiy sch"), ("Рыбалка", "Rybalka")] {
+        let mut c = pc.st.get(n).unwrap();
+        c.set_name(name.as_bytes());
+        assert_eq!(c.name(), one(name));
+        pc.st.apply(crate::chan::ChanWrite::Put { ch: c, from: None });
+        rec = pc.read(what::CHANNEL, n).unwrap();
+        assert_eq!(&rec[8..24], &told_field::<16>(latin.as_bytes()));
+        rec[5] ^= 1; // another frequency
+        assert_eq!(pc.write(what::CHANNEL, n, &rec, 240).0, 0);
+        assert_eq!(pc.st.get(n).unwrap().name(), one(name), "kept");
+    }
+    rec[8] = b'Z';
+    assert_eq!(pc.write(what::CHANNEL, n, &rec, 240).0, 0);
+    assert_eq!(pc.st.get(n).unwrap().name(), b"Zybalka");
+    // the settings' texts too: the owner's name and the power-on text
+    pc.app.set.set_owner_line(0, &one("Иван Петров"));
+    pc.app.set.pon_text.set(&one("Привет"));
+    let mut rec = pc.read(what::SETTINGS, 0).unwrap();
+    let at = |rec: &[u8], t: &[u8]| rec.windows(t.len()).position(|w| w == t);
+    let i = at(&rec, b"Ivan Petrov\0").unwrap();
+    assert!(at(&rec, b"Privet\0").is_some() && rec.iter().filter(|&&c| c >= 0xC0).count() < 40);
+    assert_eq!(pc.write(what::SETTINGS, 0, &rec, 100).0, 0);
+    assert_eq!((pc.app.set.owner_line(0).as_bytes().to_vec(), pc.app.set.pon_text.as_bytes().to_vec()), (one("Иван Петров"), one("Привет")));
+    rec[i] = b'E';
+    assert_eq!(pc.write(what::SETTINGS, 0, &rec, 100).0, 0);
+    assert_eq!((pc.app.set.owner_line(0).as_bytes().to_vec(), pc.app.set.pon_text.as_bytes().to_vec()), (b"Evan Petrov".to_vec(), one("Привет")));
+}
+
 /// LINK-2, LINK-5, CHAN-31: a channel reads, writes back changed (a name mapped to the name set), and a bad one is
 /// refused with the reason.
 #[test]
@@ -301,11 +337,18 @@ fn settings_round_trip_keeps_protected() {
     let mut pc = Pc::new(true);
     pc.app.set.pin = 1234;
     pc.app.set.pin_len = 4;
+    (pc.app.set.lokt, pc.app.set.lokt_pin) = (true, 4321);
+    pc.app.set.set_region(Some(ferrite_core::txplan::Region::Russia));
     let rec = pc.read(what::SETTINGS, 0).unwrap();
-    assert!(rec.len() <= RECORD_MAX, "{} bytes", rec.len());
+    assert_eq!(rec.len(), 484, "as in the official 0.9.20: its Console writes no other");
+    pc.app.set.english = true;
+    assert_eq!(pc.read(what::SETTINGS, 0).unwrap(), rec, "this build's own aren't in it");
     let mut s = Settings::DEFAULT;
     s.load(&mut Rd { b: &rec, n: 0 });
-    assert_eq!(s.pin, 0, "masked");
+    assert_eq!((s.pin, s.lokt_pin), (0, 0), "masked");
+    assert_eq!(s.region(), Some(ferrite_core::txplan::Region::Europe), "the nearest the Console knows");
+    s.lokt = false;
+    (s.low_lpd, s.low_pmr) = (90, 90);
     s.theme = 2;
     s.region = 3;
     s.extend_tx = true;
@@ -324,6 +367,11 @@ fn settings_round_trip_keeps_protected() {
     assert_eq!(pc.app.set.callsign.as_bytes(), b"VA7FER", "the callsign is written, in capitals (LINK-26)");
     assert_eq!((pc.app.set.region, pc.app.set.extend_tx, pc.app.set.cable_port), (region, false, 0), "kept");
     assert_eq!(pc.app.set.pin, 1234, "kept, not zeroed by the masked read");
+    assert_eq!((pc.app.set.lokt, pc.app.set.lokt_pin), (true, 4321), "kept");
+    pc.app.set.english = true;
+    assert_eq!(pc.write(what::SETTINGS, 0, &rec, 100).0, 0);
+    assert!(pc.app.set.english && pc.app.set.lokt, "a record without them leaves them");
+    assert_eq!([pc.app.set.low_lpd, pc.app.set.low_pmr], ferrite_core::txplan::RU_LOW, "kept");
 }
 
 /// SETUP-11, ferrite#378: a 40-character e-mail written over the link reaches the radio whole and reads back

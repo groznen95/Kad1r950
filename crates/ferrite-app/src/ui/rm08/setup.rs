@@ -112,9 +112,9 @@ pub(super) fn render(this: Setup, app: &mut App, lcd: &mut impl Panel, cx: &Cx<i
                     text_box(lcd, 112 + 42 * i as i32, 38, name.as_bytes(), v.as_bytes(), f, false);
                 }
             }
-            let mode = this.flags & (LOWER | DIGITS);
+            let mode = this.flags & TYPING;
             if app.dirty(R_ROW + 3, Mix::new().h(&mode).get()) {
-                let m = ["ABC", "abc", "123"][(mode / 4) as usize];
+                let m = crate::screens::text::MODES[(mode / 4) as usize % 6];
                 let mut t = Buf::<48>::new();
                 let _ = uwrite!(t, "{} \u{b7} # changes", m);
                 w::field(lcd, 10, W - 20, 240, 258, 254, t.as_bytes(), const { &w::st(&BODY, SUB, BG, Align::Left) });
@@ -358,10 +358,10 @@ impl Setup {
                     }
                 }
                 // the letters' mode as the text entry shows it (# changes it: the hint bar says so)
-                let mode = self.flags & (LOWER | DIGITS);
+                let mode = self.flags & TYPING;
                 if app.dirty(R_ROW + 3, Mix::new().h(&mode).get()) {
                     ferrite_ui::canvas::banded(lcd, RX, TOP + 132, RW, w::TAG_H + 2, BG, |lcd| {
-                        w::tag(lcd, RX + RW, TOP + 133, crate::screens::text::MODES[(mode / 4) as usize % 3].as_bytes(), BLUE, BG);
+                        w::tag(lcd, RX + RW, TOP + 133, crate::screens::text::MODES[(mode / 4) as usize % 6].as_bytes(), BLUE, BG);
                     });
                 }
             }

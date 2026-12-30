@@ -160,7 +160,7 @@ fn rename_a_channel_on_a_slot() {
 /// channel name's stopped at "* is a").
 #[test]
 fn the_help_fits() {
-    for to in [TextFor::PowerOn, TextFor::Callsign, TextFor::Clock, TextFor::Capcode, TextFor::ReplyTo, TextFor::AprsPath] {
+    for to in [TextFor::PowerOn, TextFor::Callsign, TextFor::Clock, TextFor::Capcode, TextFor::ReplyTo, TextFor::AprsPath, TextFor::Flight] {
         let mut t = T::new();
         open(&mut t, to);
     }

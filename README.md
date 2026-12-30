@@ -1,70 +1,45 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/ferrite-lockup-dark.svg">
-    <img alt="Ferrite" src="assets/logo/ferrite-lockup-light.svg" width="420">
-  </picture>
-</p>
+# Kad1r950
 
-<p align="center"><a href="https://discord.gg/fYygBVD2Kx"><img alt="Discord: chat with us" src="https://img.shields.io/badge/Discord-chat%20with%20us-5865F2?logo=discord&logoColor=white"></a> <a href="https://buymeacoffee.com/infamy"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black"></a></p>
+Неофициальная прошивка для рации **Radtel RT-950 Pro**: на русском языке и с жёстким запретом передачи там, где в России нужны лицензия или регистрация. Сделана на основе [Ferrite](https://github.com/FerriteFW/ferrite) 0.9.20 (коммит `ea76360`).
 
-<p align="center"><b>Free firmware for the Radtel RT-950 Pro</b>, source public.</p>
-<p align="center"><a href="https://www.radtels.com/products/radtel-rt-950-pro-27mhz-tx-rx-10w-walkie-talkie-am-fm-usb-lsb-cw-receive-gps-aprs-wireless-bluetooth-phone-programming-noaa-two-way-radio?ref=FERRITEFW&variant=44669996794064">Get the RT-950 Pro from Radtel</a> · <a href="https://discord.gg/fYygBVD2Kx">Discord</a></p>
+> **Не проверено на живой рации.** Сборка работала только в симуляторе и тестах. Ставите на свой страх и риск, сначала сделайте резервную копию.
+>
+> Авторы Ferrite эту сборку не выпускают и не поддерживают. Об её ошибках пишите сюда, а не им.
 
-> **Status: 0.9, the first public release.** Ferrite runs every day on our own radios, transmit included. Expect
-> rough edges, and keep your backup.
+*In English: an unofficial Russian build made from Ferrite, for the RT-950 Pro only. Transmit is hard-limited to Russia's licence-free channels. Never run on a real radio yet. Not supported by the Ferrite project.*
 
-## Start here: use Ferrite on your radio
+## Для чего она
 
-1. **Get Ferrite Console**, the companion app, from its [Releases page](https://github.com/FerriteFW/console/releases): the macOS `.dmg`, the Linux `.AppImage` or the Windows portable `.exe`.
-2. **Connect the radio** with its programming cable.
-3. **Open Install.** Console backs up the whole radio first and won't go on until you've saved that file. Then it installs Ferrite.
-4. **Read the user guide** for first-run setup, the keys and every feature.
+Для тех, кто в России пользуется RT-950 Pro без позывного: говорит на LPD, PMR и Си-Би, а остальное только слушает. Радиолюбителю с лицензией она не подойдёт: на любительских диапазонах передача закрыта, и в меню это не отключается.
 
-Going back to stock: Console's Back to stock page puts your backup and the stock firmware back.
+Поддерживается только RT-950 Pro. Для других раций сборка не делалась.
 
-Help: the [Ferrite Discord](https://discord.gg/fYygBVD2Kx). Bugs: [GitHub issues](https://github.com/FerriteFW/ferrite/issues) (see CONTRIBUTING.md for what to send).
+## Что изменено
 
-Donations aren't expected, and Ferrite stays free either way. If you want to [buy a coffee](https://buymeacoffee.com/infamy) anyway, thank you.
+**Передача**
+- Открыта только на каналах LPD (433,075–434,750 МГц), PMR (446,00625–446,09375 МГц) и Си-Би (26,965–27,405 МГц). Запрет зашит в прошивку и не зависит от региона в меню.
+- На LPD и PMR мощность бывает «Разрешенная» и «Полная». «Разрешенная» (1 % и 50 %) рассчитана, а не измерена, её надо подстроить по прибору в `MENU 0 8 9`. «Полная» превышает пределы из [постановления № 1800](https://legalacts.ru/doc/postanovlenie-pravitelstva-rf-ot-20102021-n-1800-o-porjadke/).
+- Режим «Локтионов» (`MENU 0 9 3 4`): передача только на LPD, выход по коду из 4 цифр.
 
-## What it does
+**Русский язык**
+- Переведены экраны, меню и справка, есть переключение на английский. Имена каналов можно набирать русскими буквами.
+- Добавлен регион «Россия». При первой настройке записываются 124 канала (LPD, PMR, Си-Би и восемь только для прослушивания) и участки для скана.
+- Рядом с тоном CTCSS показан номер 1–38, как на бытовых рациях.
 
-- Three slots, A, B and C: receive on two or three at once, each with its own frequency or channel.
-- Transmit on the tested bands: repeater offsets, tones, a crossband repeater, a timeout warning.
-- Channels and zones, scanning and a band scope.
-- APRS on the radio: beacons, messages with acks, stations heard, digipeating, FX.25, KISS over Bluetooth or the cable.
-- FM broadcast on any slot, HF receive (AM, SSB and CW), weather alerts (US and Canada), GPS.
-- Battery: the processor slows down when nothing needs it (idle current about 19 mA, down from 64).
+**ACARS**
+- Российский список частот, исправление ошибок в 1–2 бита, слежение за рейсом.
+- Координаты самолётов из сообщений и сами самолёты на карте. Сообщения сохраняются после выключения.
 
-## Releases
+## Установка
 
-Each release is one update file, `ferrite-VERSION.ffw`: the firmware and its data, signed. Console checks the signature before installing anything.
+Готовых файлов здесь нет, сборка из исходников: `tools/mkbtf.sh tx`, файл появится в `target/ferrite-tx.ffw`. Что нужно установить, описано в [DEVELOPING.md](DEVELOPING.md).
 
-Releases also carry the build report (`build-report.html`: tests, flash and memory use), `SHA256SUMS` and its signature. To check by hand:
+Порядок установки через официальную Ferrite Console с картинками: [руководство](sim-web/guide.html), собирается командой `python3 sim-web/mkguide.py guide-ru.html`. Не ставьте поверх официальные обновления: пропадут и русский язык, и запрет передачи.
 
-```sh
-minisign -Vm SHA256SUMS -P RWQbhRdY9EcsW+Has6GdiIJMPCVPZltho1Lv4lkOpBYls0fxgxZ6Tvai
-```
+## Лицензия
 
-Ferrite's public key (ID `5B2C47F45817851B`) is also in [`minisign.pub`](minisign.pub).
+Copyright 2026 Alex Harvey (https://ferritefw.dev). [PolyForm Noncommercial 1.0.0](LICENSE.md): пользоваться и менять можно, продавать нельзя. Изменения этой сборки распространяются на тех же условиях. Лицензии сторонних частей: [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
 
-## Safety
+Ferrite, Ferrite Console и их логотип принадлежат проекту Ferrite ([TRADEMARKS.md](TRADEMARKS.md)). Имя Ferrite осталось в исходном коде и в названиях файлов как указание на происхождение.
 
-- At power-on the transmitter is held off before anything else runs. A fault returns the radio to that safe state.
-- Factory calibration and the bootloader's update area are never written.
-- Transmit limits (bands, power, timeout, battery) are checked in the firmware itself.
-
-## For developers
-
-Building, testing, the code's layout and how to put your own build on a radio: [DEVELOPING.md](DEVELOPING.md). The commands: `just --list`; first time: `just setup`.
-
-## Contributing
-
-Issues are what help most: bugs, ideas, design suggestions and fixes. We'd rather have an issue than an AI-generated pull request: [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Licence
-
-[PolyForm Noncommercial 1.0.0](LICENSE.md): free for any noncommercial use. Selling Ferrite, shipping it on radios for sale or selling a service built on it needs a commercial licence. Copyright 2026 Alex Harvey.
-
-The firmware includes others' work under their own licences (Rust crates, fonts): [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
-
-The names "Ferrite", "Ferrite Console" and "Ferrite Pocket" and the logo are for FerriteFW's own releases: a changed build takes another name ([TRADEMARKS.md](TRADEMARKS.md)).
+Изменения сделаны с помощью Claude Code.

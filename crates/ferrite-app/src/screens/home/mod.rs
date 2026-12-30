@@ -513,7 +513,8 @@ impl Home {
         let group = if app.slots[app.active as usize].on_channel() { "Zone" } else { "Band" };
         // MODE-5.1: in single + scope # is the strip's pause and says which way it goes
         let mid = if app.strip_pausable() && !(app.strip_paused && app.watched_rx()) {
-            ("#", if app.strip_paused { "Scope" } else { "Pause" })
+            // (in Russian "Scope" doesn't fit: "Go on")
+            ("#", if !app.strip_paused { "Pause" } else if cfg!(feature = "ru") { "Go on" } else { "Scope" })
         } else if app.watched_rx() {
             ("#", "Pause")
         } else {

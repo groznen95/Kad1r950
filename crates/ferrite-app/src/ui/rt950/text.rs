@@ -20,6 +20,7 @@ pub(super) fn render(this: Text, app: &mut App, lcd: &mut impl Panel) {
             if this.tail > 0 {
                 // TEXT-12: the cursor inside the text, where field_box draws it (8 px in, baseline 64)
                 let k = t.len() - (this.tail as usize).min(t.len());
+                let _own = ferrite_ui::tr::as_is();
                 let x = 16 + text4_width(&t.as_bytes()[..k], &UI_12B);
                 lcd.fill(x - 1, 64 - 12, 2, 15, TEXT); // between the letters: the next one starts at x + 1
             }
@@ -28,7 +29,7 @@ pub(super) fn render(this: Text, app: &mut App, lcd: &mut impl Panel) {
         let _ = uwrite!(c, "{}/{}", t.len(), this.to.max());
         w::field(lcd, 8, 100, 78, 95, 91, c.as_bytes(), const { &w::st(&UI_12, SUB, BG, Align::Left) });
         ferrite_ui::canvas::banded(lcd, 108, 78, 132, 17, BG, move |lcd| {
-            w::tag(lcd, 232, 78, MODES[this.mode as usize % 4].as_bytes(), BLUE, BG);
+            w::tag(lcd, 232, 78, MODES[this.mode as usize % 6].as_bytes(), BLUE, BG);
         });
     }
     if app.dirty(R_HELP, Mix::new().h(&this.mode).h(&this.to).get()) {
@@ -46,7 +47,7 @@ pub(super) fn render(this: Text, app: &mut App, lcd: &mut impl Panel) {
                 if this.mode == 0 { b"letters" } else { b"digits" },
             )
         } else {
-            (b"space", MODES[this.mode as usize % 4].as_bytes())
+            (b"space", MODES[this.mode as usize % 6].as_bytes())
         };
         keypad(lcd, 104, |d| legend(m, d), star, hash_);
         let tip = if this.to == TextFor::Clock {
@@ -55,6 +56,8 @@ pub(super) fn render(this: Text, app: &mut App, lcd: &mut impl Panel) {
             txt!("The capcode's digits. Empty keeps every capcode.")
         } else if this.to == TextFor::ReplyTo {
             txt!("* alone: everyone. VE7*: every call starting VE7. Else one callsign-SSID.", rm08 = "* is everyone; VE7* every VE7 call; or one callsign-SSID.")
+        } else if this.to == TextFor::Flight {
+            txt!("A flight, SU123, or an aircraft, RA-73001. Empty follows none.")
         } else if this.to == TextFor::AprsPath {
             txt!("Like WIDE1-1,WIDE2-1: up to 2 entries, * between.")
         } else if this.to.callsign() {

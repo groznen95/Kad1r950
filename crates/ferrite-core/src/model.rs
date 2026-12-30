@@ -124,8 +124,8 @@ pub const BOTH_BANDS: bool = MODEL.id == 1;
 pub const BT_ONE_RATE: bool = MODEL.id == 2;
 
 /// The crossband repeater's highest power (XB-3; 0 Low, 1 Mid): Mid on the RT-950 Pro, as stock; the RM-08 repeats on
-/// Low only (Alex, Dec 23, 2026).
-pub const XB_TOP_POWER: u8 = if MODEL.id == 2 { 0 } else { 1 };
+/// Low only (Alex, Dec 23, 2026). Russia (`txplan::RU_LOCK`) has nothing between the permitted power and the full one.
+pub const XB_TOP_POWER: u8 = if MODEL.id == 2 || crate::txplan::RU_LOCK { 0 } else { 1 };
 
 /// UART4 is the hand mic's line (3-byte replies), not the programming cable: its receive ring stays small.
 pub const MIC_ON_UART4: bool = MODEL.id == 2;

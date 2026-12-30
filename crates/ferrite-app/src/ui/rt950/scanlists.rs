@@ -104,7 +104,7 @@ pub(super) fn render(this: ScanLists, app: &mut App, lcd: &mut impl Panel, cx: &
                             let _ = uwrite!(sub, "{} \u{b7} ", Txt(l.as_bytes()));
                             sub.push(c.name());
                         }
-                        None => sub.set(crate::slot::band_name(f).as_bytes()),
+                        None => sub.set(crate::slot::band_label(f).as_bytes()),
                     }
                     let r2 = Row2 { title: t.as_bytes(), right: b"MHz", sub: sub.as_bytes(), selected: i == this.cur.sel, ..Row2::default() };
                     app.row2(lcd, row, &r2);

@@ -22,11 +22,12 @@ WORD = "BarlowSemiCondensed-SemiBold.ttf"
 # Character sets: English only, and only what the UI draws. A string with a character outside its font's set
 # fails ferrite-ui's and ferrite-app's tests (they check every string literal), so add it here and regenerate.
 ASCII = "".join(chr(c) for c in range(0x20, 0x7F))
-TEXT = ASCII + "\u00b7\u00b0\u00b1"  # the middle dot separates values ("VFO · VHF"), the degree sign bearings ("NE 48°"), plus-minus GPS accuracy ("±5 m"); arrows and marks are drawn shapes
+CYRILLIC = "".join(chr(c) for c in range(0x410, 0x450))  # А-Я, а-я: the Russian UI (ferrite-ui tr.rs), which writes е for ё
+TEXT = ASCII + CYRILLIC + "\u00b7\u00b0\u00b1"  # the middle dot separates values ("VFO · VHF"), the degree sign bearings ("NE 48°"), plus-minus GPS accuracy ("±5 m"); arrows and marks are drawn shapes
 # Channel names (CHAN-31, decision 221): letters, digits, space and a few symbols; every way a name gets in maps
 # to it (ferrite_core::name). The name fonts are cut to it: name_22 also draws the GPS screen's coordinates
 # (GPS-15), so it keeps the degree sign and the seconds' double quote.
-NAME = "".join(sorted(set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -./_#+&()'!")))
+NAME = "".join(sorted(set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -./_#+&()'!" + CYRILLIC)))
 NAME_GPS = NAME + '"\u00b0'
 DIG = " -.0123456789"  # frequencies
 # The RM-08's 58 px home digits: only a frequency's MHz to the kHz (and its 100 Hz digit) or a broadcast's MHz, so

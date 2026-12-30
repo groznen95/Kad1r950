@@ -281,7 +281,12 @@ fn glyph(c: u8) -> [u8; 7] {
 /// The test card's tables: named statics, as the DSP task reads them for every sample (slowcheck).
 static BARS: [(u8, u8, u8); 8] = [(255, 255, 255), (255, 255, 0), (0, 255, 255), (0, 255, 0), (255, 0, 255), (255, 0, 0), (0, 0, 255), (0, 0, 0)];
 static NO_CALL: [u8; 7] = *b"NO CALL";
-static FERRITE: [u8; 7] = *b"FERRITE";
+static FERRITE: [u8; if crate::txplan::RU_LOCK { 8 } else { 7 }] = {
+    let mut b = [0; _];
+    let name: &[u8] = if crate::txplan::RU_LOCK { b"KAD1R950" } else { b"FERRITE" };
+    b.copy_from_slice(name);
+    b
+};
 
 /// One row of the test card, worked out once: its text's dots here, so a pixel is only a look-up.
 #[derive(Clone, Copy)]

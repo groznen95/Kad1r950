@@ -33,7 +33,7 @@ use ferrite_app::persist::{Persist, Sink, Source};
 use ferrite_app::settings::Settings;
 use ferrite_app::App;
 use ferrite_core::freq::{mhz, Freq10};
-use ferrite_core::layout::{APRS, CHANNELS, CONTACTS, EVENT_LOG, HEARD, LAYOUT_HEADER, LAYOUT_MOVING, MESSAGES, MIGRATE_MARK, PAGER_NAMES, PRESETS, SATELLITES, SETTINGS, TRIMS, V2_HEADER, WAYPOINTS, ZONES};
+use ferrite_core::layout::{ACARS_LOG, APRS, CHANNELS, CONTACTS, EVENT_LOG, HEARD, LAYOUT_HEADER, LAYOUT_MOVING, MESSAGES, MIGRATE_MARK, PAGER_NAMES, PRESETS, SATELLITES, SETTINGS, TRIMS, V2_HEADER, WAYPOINTS, ZONES};
 use ferrite_core::txplan::Region;
 use ferrite_ui::text::Buf;
 
@@ -120,6 +120,8 @@ pub enum Job {
     DeleteContact(Buf<10>),
     /// The APRS settings (kept in RAM since their last change) and the quick messages.
     AprsSave,
+    /// The next ACARS message in RAM to keep ([`crate::acars`]).
+    Acars,
     /// CHAN-36: the zone records whose channel count changed get it written.
     Counts,
     /// LINK-60 (decision 333): a raw write of the data range, Console's.
@@ -215,6 +217,8 @@ pub struct FlashStore<N: Nor, D: Data> {
     saved: Cell<u32>,
     seen: Cell<u32>,
     changed_at: Cell<u32>,
+    /// The region and whether setup was done, as last saved.
+    setup: Cell<(u8, bool)>,
     /// When the state was last looked at (PWR-26.14); None: at the next call.
     checked_at: Cell<Option<u32>>,
     /// Writes are queued for the store writer (the radio) instead of done at once.
@@ -251,6 +255,8 @@ pub struct FlashStore<N: Nor, D: Data> {
     last_out: Cell<Option<u8>>,
     /// The heard list's rows (APRS-4).
     heard: Ring,
+    /// The ACARS messages kept.
+    acars: crate::acars::Kept,
     wps: Waypoints,
     contacts: Contacts,
     /// The APRS settings, and when they last changed while not yet written (saved like the settings).
@@ -314,6 +320,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
                 saved: Cell::new(0),
                 seen: Cell::new(0),
                 changed_at: Cell::new(0),
+                setup: Cell::new((0, false)),
                 checked_at: Cell::new(None),
                 deferred: Cell::new(false),
                 write_err: Cell::new(false),
@@ -335,6 +342,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
                 msgs_ver: Cell::new(0),
                 last_out: Cell::new(None),
                 heard: Ring::new(HEARD.start, HEARD.end, logs::HEARD_END),
+                acars: crate::acars::Kept::new(),
                 wps: Waypoints::new(WAYPOINTS.start),
                 contacts: Contacts::new(CONTACTS.start),
                 aprs: Cell::new(AprsCfg::DEFAULT),
@@ -428,10 +436,11 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             }
         }
         self.heard.mount(&self.f)?;
+        self.acars.mount(&self.f)?;
         self.wps.mount(&self.f)?;
         self.sat_mount()?;
         self.contacts.0.mount(&self.f)?;
-        let t = [self.events.newest_time(&self.f), self.msgs.newest_time(&self.f), self.heard.newest_time(&self.f)].into_iter().flatten().max();
+        let t = [self.events.newest_time(&self.f), self.msgs.newest_time(&self.f), self.heard.newest_time(&self.f), self.acars.newest_time(&self.f)].into_iter().flatten().max();
         self.time0.set(t.map_or(TIME0, |t| t.saturating_add(1)).max(TIME0));
         self.boot0.set(self.time0.get());
         if let Some(c) = settings::latest_of(&self.f, APRS_COPIES, APRS_PAYLOAD)? {
@@ -1011,6 +1020,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             | Job::Contact(_)
             | Job::DeleteContact(_) => self.ring_job(job),
             Job::AprsSave => self.aprs_save(None).is_ok(),
+            Job::Acars => self.acars_put(),
             Job::Counts => self.write_counts().is_ok(),
             Job::Data(_) | Job::DataBegin(_) => false, // above
             Job::Pic(w) => {
@@ -1089,6 +1099,22 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             Job::Contact(c) => self.contacts.put(&self.f, &c).unwrap_or(false),
             Job::DeleteContact(c) => self.contacts.delete(&self.f, c.as_bytes()).unwrap_or(false),
             _ => false, // run_job's other arms
+        }
+    }
+
+    #[inline(never)]
+    fn acars_put(&self) -> bool {
+        let ok = self.extra.acars().is_none_or(|a| self.acars.put(&self.f, a, self.now_s(), self.utc.get()).is_ok());
+        self.acars.busy.set(!ok);
+        ok
+    }
+
+    /// An ACARS message to keep, queued: one at a time.
+    fn acars_due(&self) {
+        let due = || self.extra.acars().is_some_and(|a| a.log().to_store().is_some());
+        if !self.acars.busy.get() && self.ok() && !self.queue_full() && due() {
+            self.acars.busy.set(true);
+            self.submit(Job::Acars);
         }
     }
 
@@ -1181,6 +1207,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
         let c = state_crc(app);
         self.saved.set(c);
         self.seen.set(c);
+        self.setup.set((app.settings().region, app.settings().setup_done));
     }
 
     /// Call often (every UI loop): saves the settings and slots once they have stayed unchanged for
@@ -1201,6 +1228,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             self.aprs_changed.set(None);
         }
         self.sat_prefs_due(Some(now));
+        self.acars_due();
         if self.checked_at.get().is_none_or(|t| now.wrapping_sub(t) >= SAVE_CHECK_MS) {
             self.checked_at.set(Some(now));
             let c = state_crc(app);
@@ -1227,6 +1255,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             self.aprs_changed.set(None);
         }
         self.sat_prefs_due(None);
+        self.acars_due();
         let c = state_crc(app);
         self.seen.set(c);
         c != self.saved.get() && self.save(app)
@@ -1254,10 +1283,16 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             sink.len
         };
         let set = app.settings();
-        let seed = (self.first_boot() && set.setup_done).then(|| set.region().unwrap_or(Region::Other));
+        let region = set.region().unwrap_or(Region::Other);
+        // Russia with no channels yet gets them later too: picked on a radio set up by the official build, which hasn't
+        // got it, or setup done on a later power-on.
+        let later = region == Region::Russia && self.setup.get() != (set.region, true) && self.count() == 0;
+        let seed = (set.setup_done && (self.first_boot() || later)).then_some(region);
         self.saving.set(true);
         let ok = self.submit(Job::Save { crc: state_crc(app), len: len as u16, seed });
-        if !ok {
+        if ok {
+            self.setup.set((set.region, set.setup_done));
+        } else {
             self.saving.set(false);
         }
         ok
@@ -1275,15 +1310,23 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
         };
         if ok {
             self.saved.set(crc);
-            if let Some(r) = seed.filter(|_| self.first_boot()) {
-                // After setup: the region's range presets, unless some are there already (the sample radio).
-                if self.presets() == 0 {
-                    for (k, p) in default_presets(r).enumerate() {
-                        let _ = self.put_rec(preset_addr(k as u8), &preset_encode(&p));
+            if let Some(r) = seed.filter(|&r| self.first_boot() || r == Region::Russia) {
+                // After setup: the region's range presets, unless some are there already (the sample radio). Russia with
+                // no channels: the ones not there (another region's are).
+                let had = self.presets();
+                if had == 0 || r == Region::Russia && self.count() == 0 {
+                    for p in default_presets(r) {
+                        let free = (0..MAX_PRESETS).find(|&k| self.read_preset(k).is_none());
+                        if let Some(k) = free.filter(|_| !(0..had).any(|i| self.preset(i).is_some_and(|q| q.start == p.start))) {
+                            let _ = self.put_rec(preset_addr(k), &preset_encode(&p));
+                        }
                     }
                 }
                 if r.has_weather() && self.count() == 0 {
                     let _ = self.seed_wx(); // WX-1, at setup in the US and Canada
+                }
+                if r == Region::Russia && self.count() == 0 {
+                    let _ = self.seed_ru();
                 }
                 self.mounted.set(Mounted::Ok);
             }
@@ -1766,7 +1809,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
     /// zone as on a new radio.
     fn wipe(&self) -> Result {
         self.zones.set(0);
-        for r in [CHANNELS, ZONES, PRESETS, APRS, EVENT_LOG, TRIMS, WAYPOINTS, CONTACTS, HEARD, MESSAGES, SATELLITES, PAGER_NAMES] {
+        for r in [CHANNELS, ZONES, PRESETS, APRS, EVENT_LOG, TRIMS, WAYPOINTS, CONTACTS, HEARD, MESSAGES, SATELLITES, PAGER_NAMES, ACARS_LOG] {
             for s in r.step_by(SECTOR as usize) {
                 if !self.f.blank(s, SECTOR)? {
                     self.f.erase_blanked(s)?;
@@ -1779,6 +1822,10 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
         self.msgs_gone.set([0; MSGS_GONE_WORDS]);
         self.msgs_moved();
         self.heard.forget();
+        self.acars.forget();
+        if let Some(a) = self.extra.acars() {
+            a.clear();
+        }
         self.wps.forget();
         self.contacts.0.forget();
         self.sats.held.set(0);
@@ -1833,6 +1880,47 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
                 ch_encode(&c, &[0xFF; CH_LEN])
             };
             self.write_ch(num, &rec)?;
+        }
+        Ok(())
+    }
+
+    /// Russia: its licence-free channels by their numbers, LPD 1-68 on channels 1-68, PMR 1-8 on 101-108 and CB 1-40 on
+    /// 201-240, then a few places on the air to listen to, receive only, on 301-308: a zone each.
+    fn seed_ru(&self) -> Result {
+        use ferrite_app::slot::{SlotCfg, DEFAULT_CFG};
+        use ferrite_core::txplan::{ru_freq, RuBand};
+        /// Name, frequency, mode (`slot::MODES`).
+        const LISTEN: [(&[u8], Freq10, u8); 8] = [
+            (b"Air rescue", mhz(121) + 50_000, 2),
+            (b"Truckers", mhz(27) + 13_500, 2), // CB 15, in AM
+            (b"River 5", mhz(300) + 20_000, 0), // calling and safety
+            (b"Marine 16", mhz(156) + 80_000, 0),
+            (b"Calling 2 m", mhz(145) + 50_000, 1),
+            (b"Calling 70 cm", mhz(433) + 50_000, 1),
+            (b"APRS", mhz(144) + 80_000, 0),
+            (b"ISS", mhz(145) + 80_000, 0),
+        ];
+        let zones: [(&[u8], u16, u16, Option<RuBand>); 4] =
+            [(b"LPD", 0, 68, Some(RuBand::Lpd)), (b"PMR", 100, 8, Some(RuBand::Pmr)), (b"CB", 200, 40, Some(RuBand::Cb)), (b"Listening", 300, LISTEN.len() as u16, None)];
+        for (name, first, n, band) in zones {
+            let z = self.zones.get();
+            self.new_zone(own_name::<16>(name).as_bytes(), &ZoneCfg { shown: true, dwell: 255, ..ZoneCfg::default() })?;
+            for k in 0..n {
+                let mut c = ferrite_app::chan::channel(first + k, z, 0, "", DEFAULT_CFG);
+                if let Some(b) = band {
+                    c.rx = ru_freq(b, k as u8 + 1).unwrap_or(0);
+                    let mut b = Name::new();
+                    numbered(&mut b, name, k as u32 + 1);
+                    c.set_name(own_name::<16>(b.as_bytes()).as_bytes());
+                } else {
+                    let (name, rx, mode) = LISTEN[k as usize];
+                    c.rx = rx;
+                    c.set_name(own_name::<16>(name).as_bytes());
+                    c.cfg = SlotCfg { mode, narrow: ferrite_app::slot::mode_narrow(mode), ..DEFAULT_CFG };
+                    c.flags |= ferrite_app::chan::FLAG_RX_ONLY;
+                }
+                self.write_ch(c.num, &ch_encode(&c, &[0xFF; CH_LEN]))?;
+            }
         }
         Ok(())
     }
@@ -1928,7 +2016,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             Op::Dtmf(i, _) | Op::DtmfName(i, _) => i < DTMF_MEMS,
             Op::AcarsOwn(_) => true,
             Op::PagerName(i, _) => i < ferrite_app::pager::NAMES,
-            Op::Wipe | Op::ReadAll | Op::ClearLog | Op::MessagesReadAll | Op::MessagesReadFrom(_) | Op::ClearMessages | Op::ClearHeard | Op::AcceptCal => true,
+            Op::Wipe | Op::ReadAll | Op::ClearLog | Op::MessagesReadAll | Op::MessagesReadFrom(_) | Op::ClearMessages | Op::ClearHeard | Op::ClearAcars | Op::AcceptCal => true,
             Op::Quick(i, _) => (i as usize) < ferrite_app::words::QUICK,
             Op::DeleteMany { contacts, n, at } => {
                 let len = if contacts { self.contacts.0.len() } else { self.wps.len() };
@@ -1979,7 +2067,7 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             }
             Op::Preset(..) => self.preset_rewrite(op),
             Op::NewPreset => {
-                self.new_preset(&RangePreset { name: Buf::from(b"New range"), start: mhz(144), end: mhz(148), step: 10, mode: 0, narrow: true, skips: 0, resume: 0 })
+                self.new_preset(&RangePreset { name: own_name(b"New range"), start: mhz(144), end: mhz(148), step: 10, mode: 0, narrow: true, skips: 0, resume: 0 })
             }
             Op::DeletePreset(i) => match self.preset_slot(i) {
                 Some(k) => self.clear(preset_addr(k), PRESET_LEN as u32),
@@ -2021,6 +2109,13 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             }
             Op::ClearLog => self.events.clear(&self.f),
             Op::ClearHeard => self.heard.clear(&self.f), // APRS-4: the stored rows too
+            Op::ClearAcars => {
+                let r = self.acars.clear(&self.f);
+                if let Some(a) = self.extra.acars() {
+                    a.clear(); // (with the flash's: those in RAM are marked as there)
+                }
+                r
+            }
             // APRS-46, INBOX-7.1: each unread message to us read, and its log entry (among the last 64) with it.
             Op::MessagesReadAll => {
                 self.messages_read(None)?;
@@ -2498,15 +2593,16 @@ fn key(b: &[u8; CH_LEN]) -> ZoneId {
 }
 
 /// The range presets a first boot gets after setup, by region (`0 1 4`'s default: 2 m, 70 cm, airband, marine,
-/// plus what the region has: weather, GMRS/FRS, 1.25 m, PMR446). Steps index `slot::STEPS`, modes `slot::MODES`.
+/// plus what the region has: weather, GMRS/FRS, 1.25 m, PMR446; Russia's LPD, railways (151.725-156 MHz) and river boats
+/// (300 MHz, shore stations 36 MHz higher)). Steps index `slot::STEPS`, modes `slot::MODES`.
 pub fn default_presets(r: Region) -> impl Iterator<Item = RangePreset> {
     use Region::*;
     let na = matches!(r, Us | Canada);
     let wide2m = matches!(r, Us | Canada | LatinAmerica | Australia | NewZealand | China);
     let wide70 = matches!(r, Us | Canada | Australia);
-    let eu = matches!(r, Uk | Europe);
+    let eu = matches!(r, Uk | Europe | Russia);
     // name, start, end (10 Hz), step, mode, narrow
-    let all: [(bool, &str, Freq10, Freq10, u8, u8, bool); 9] = [
+    let all: [(bool, &str, Freq10, Freq10, u8, u8, bool); 12] = [
         (true, "2 m", mhz(144), if wide2m { mhz(148) } else { mhz(146) }, 10, 0, true),
         (true, "70 cm", if wide70 { mhz(420) } else { mhz(430) }, if wide70 { mhz(450) } else { mhz(440) }, 10, 0, true),
         (r == Us, "1.25 m", mhz(222), mhz(225), 6, 0, true),
@@ -2514,11 +2610,14 @@ pub fn default_presets(r: Region) -> impl Iterator<Item = RangePreset> {
         (true, "Marine", mhz(156), mhz(162) + 2_500, 11, 0, false),
         (na, "Weather", mhz(162) + 40_000, mhz(162) + 55_000, 11, 0, false),
         (na, "GMRS/FRS", mhz(462) + 55_000, mhz(467) + 72_500, 10, 0, true),
-        (eu, "PMR446", mhz(446) + 625, mhz(446) + 19_375, 7, 0, true),
-        (false, "", 0, 0, 0, 0, false),
+        (eu, "PMR446", mhz(446) + 625, if r == Russia { mhz(446) + 9_375 } else { mhz(446) + 19_375 }, 7, 0, true),
+        (r == Russia, "LPD", mhz(433) + 7_500, mhz(434) + 75_000, 11, 0, true),
+        (r == Russia, "Railway", mhz(151) + 72_500, mhz(156), 11, 0, false),
+        (r == Russia, "River boats", mhz(300) + 2_500, mhz(300) + 50_000, 11, 0, false),
+        (r == Russia, "River shore", mhz(336) + 2_500, mhz(336) + 50_000, 11, 0, false),
     ];
     all.into_iter().filter(|p| p.0).map(|(_, n, start, end, step, mode, narrow)| RangePreset {
-        name: Buf::from(n.as_bytes()),
+        name: own_name(n.as_bytes()),
         start,
         end,
         step,
@@ -2773,6 +2872,12 @@ impl<N: Nor, D: Data> Data for FlashStore<N, D> {
     }
     fn acars(&self) -> Option<&ferrite_app::acars::AcarsLive> {
         self.extra.acars()
+    }
+    fn acars_stored(&self) -> u16 {
+        self.acars.len(&self.f)
+    }
+    fn acars_old(&self, i: u16, text: &mut [u8]) -> Option<(ferrite_core::acars::Msg, usize, u32, u32)> {
+        self.acars.get(&self.f, i, text, self.clock())
     }
     fn stations(&self) -> u16 {
         self.extra.stations()
@@ -3126,8 +3231,14 @@ impl<N: Nor, D: Data> Data for FlashStore<N, D> {
 
 /// "Zone 7" for zone number 6.
 fn zone_name(b: &mut Buf<16>, z: ZoneId) {
-    b.set(b"Zone ");
-    let n = z as u32 + 1;
+    numbered(b, b"Zone", z as u32 + 1);
+    *b = own_name(b.as_bytes());
+}
+
+/// `what` and a number up to 999.
+fn numbered(b: &mut Buf<16>, what: &[u8], n: u32) {
+    b.set(what);
+    b.push(b" ");
     if n >= 100 {
         b.push(&[b'0' + (n / 100) as u8]);
     }

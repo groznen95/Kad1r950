@@ -450,6 +450,7 @@ pub async fn task() {
     let gauge = read_calibration(store, flash.is_some(), cal_ok, mcu_ok, cal_crc);
     let set = store::settings();
     store.load_settings(set);
+    set.tell_ru(); // before the first key; the app keeps it from here on
     let level = ferrite_app::lights::BRIGHTNESS[set.brightness() as usize - 1]; // 0 7 4 2 from here on
     backlight::set(level);
     backlight::keypad(level);

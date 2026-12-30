@@ -525,7 +525,8 @@ impl View for Info {
 
     fn hints(self, app: &App) -> Hints {
         if self.page == Page::About && app.cal_changed {
-            return hints!("OK" "Calibration", LR "System", "BACK" "Back"); // CAL-20
+            // CAL-20 (its Russian word is a letter too long)
+            return if cfg!(feature = "ru") { hints!("OK" "Cal", LR "System", "BACK" "Back") } else { hints!("OK" "Calibration", LR "System", "BACK" "Back") };
         }
         // a card's parts before its last (help::SPLIT): # goes to its next part
         if let (true, Page::Help(h)) = (super::help::SPLIT, self.page) {

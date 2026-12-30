@@ -151,7 +151,7 @@ pub(crate) fn satellites(app: &mut App, lcd: &mut impl Panel, data: &dyn Data, f
             lcd.fill(cx - rr, cy, 2 * rr + 1, 1, LINE);
             lcd.fill(cx, cy - rr, 1, 2 * rr + 1, LINE);
             for (t, x, y) in [(b"N", cx - 3, cy - rr + 14), (b"S", cx - 3, cy + rr - 4), (b"E", cx + rr - 11, cy + 5), (b"W", cx - rr + 4, cy + 5)] {
-                lcd.text4(x, y, t, &UI_12, SUB, BG);
+                lcd.text4(x, y, ferrite_ui::tr::compass(t), &UI_12, SUB, BG);
             }
             for i in 0..n {
                 let Some(s) = data.sat(i) else { continue };

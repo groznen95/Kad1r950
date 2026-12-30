@@ -344,7 +344,7 @@ impl View for Msgs {
             _ => Mix::new().n(3 + (app.chat.n == 0) as u32).b(app.chat.peer.as_bytes()),
         };
         app.new_page(lcd, page.get());
-        if !app.gate((s, data.version(), cx.dev.clock_min)) {
+        if !app.gate((s, data.version(), cx.dev.clock_min, ages(0..1, |_| note.as_ref().map(|n| n.ago_s)))) {
             return;
         }
         if s.notice() {
@@ -478,7 +478,7 @@ pub(crate) fn list_row(app: &App, i: u16, unread: u16, d: &dyn crate::data::Data
                 }
             }
             if !m.inbound {
-                t.sub.push(b"You: ");
+                t.sub.push(ferrite_ui::tr::tr(b"You: ", &BODY));
             }
             t.sub.push(m.text.as_bytes());
             t.new = unread > 0;
@@ -512,6 +512,7 @@ struct Talk {
 /// A message's lines and its width, and whether its time and state need a line of their own.
 fn talk_lines(m: &Message, meta: i32) -> (i32, i32, bool) {
     let w = W - 16 - if m.inbound { 0 } else { INDENT };
+    let _own = ferrite_ui::tr::as_is();
     let (mut rest, mut lines, mut last) = (m.text.as_bytes(), 0, 0);
     while !rest.is_empty() {
         let cut = wrap_cut(rest, w);
@@ -693,6 +694,7 @@ fn talk_msg_now(lcd: &mut impl Panel, y: i32, h: i32, m: &Message, (meta, at, c)
     }
     let (y0, y1) = (y + 1, y + h - 1);
     let base = |line: i32| y + PAD + LS.1 - 1 + line * LS.0;
+    let own_words = ferrite_ui::tr::as_is();
     let mut rest = m.text.as_bytes();
     for line in 0..lines - own as i32 {
         let cut = wrap_cut(rest, w_);
@@ -701,6 +703,7 @@ fn talk_msg_now(lcd: &mut impl Panel, y: i32, h: i32, m: &Message, (meta, at, c)
         lcd.text4_rows(x, base(line), &rest[..cut], &BODY, TEXT, bg, top, y1);
         rest = rest[cut..].strip_prefix(b" ").unwrap_or(&rest[cut..]);
     }
+    drop(own_words);
     let (time, state) = meta.as_bytes().split_at(at);
     let tx = W - 8 - mw;
     let top = if lines > 1 { base(lines - 2) + BODY_LINE - BODY_ASC } else { y0 };
@@ -1451,6 +1454,7 @@ fn quick_rows(app: &mut App, store: &impl ChannelStore, lcd: &mut impl Panel, y:
             let mut n = Buf::<4>::new();
             let _ = uwrite!(n, "{}", i + 1);
             lcd.text4(16, ry + 14, n.as_bytes(), &BODY, if on { BLUE_FG } else { SUB }, rb);
+            let _own = ferrite_ui::tr::as_is();
             lcd.text4(32, ry + 14, w::fit_name(quick_text(store, i).as_bytes(), &BODY, W - 48), &BODY, fg, rb);
         });
     }
@@ -1514,6 +1518,7 @@ fn pop<const N: usize>(b: &mut Buf<N>) {
 
 /// Wrapped text on a box's colour; returns the lines used.
 fn wrap_in(lcd: &mut impl Panel, x: i32, y: i32, w_: i32, y_end: i32, text: &[u8], bg: u16) -> i32 {
+    let _own = ferrite_ui::tr::as_is();
     let mut rest = text;
     let mut line = 0;
     while !rest.is_empty() && y + (line + 1) * 17 <= y_end {
@@ -1535,7 +1540,7 @@ fn cut_line(s: &[u8], w_: i32) -> usize {
     if text4_width(s, &BODY) <= w_ {
         return s.len();
     }
-    let fit = w::fit(s, &BODY, w_).len().max(1);
+    let fit = w::start_of(s, &BODY, w_).len().max(1);
     match s[..fit].iter().rposition(|&c| c == b' ') {
         Some(p) if p > 0 => p + 1,
         _ => fit,
@@ -1545,6 +1550,7 @@ fn cut_line(s: &[u8], w_: i32) -> usize {
 /// The caret at `at` in the wrapped text (TEXT-12; the end when nothing is after the cursor): an underline under
 /// the `under` pixels before it (a letter still being tapped, or the predicted word in progress), else a bar.
 fn caret(lcd: &mut impl Panel, text: &[u8], at: usize, x: i32, y: i32, w_: i32, under: i32, c: u16) {
+    let _own = ferrite_ui::tr::as_is();
     // the line the cursor is on, and its text up to the cursor
     let (mut rest, mut start, mut line) = (text, 0, 0);
     let mut last: &[u8] = b"";
@@ -1619,10 +1625,12 @@ impl View for QuickMsgs {
             let _ = uwrite!(n, "{}", i + 1);
             let own = cx.store.data().quick(i as usize).is_some();
             let q = quick_text(cx.store, i as usize);
+            let sub = ferrite_ui::tr::tr(if own { b"yours" } else { b"factory" }, &BODY);
+            let _own = ferrite_ui::tr::as_is(); // a message goes out as it reads here
             let r2 = Row2 {
                 tag: n.as_bytes(),
                 title: q.as_bytes(),
-                sub: if own { b"yours" } else { b"factory" },
+                sub,
                 selected: i == self.cur.sel,
                 ..Row2::default()
             };

@@ -1,5 +1,6 @@
-//! ACARS's lists (chapter 27b): the messages heard since power-on, joined and kept by [`ferrite_core::acars::Log`] and
-//! kept in RAM only ([`AcarsLive`], held beside the APRS task's lists in the store's `extra`, [`crate::data::Data`]),
+//! ACARS's lists (chapter 27b): the newest messages heard since power-on, joined and kept in RAM by
+//! [`ferrite_core::acars::Log`] ([`AcarsLive`], held beside the APRS task's lists in the store's `extra`,
+//! [`crate::data::Data`]; the store keeps those with words in flash, [`crate::data::Data::acars_old`]),
 //! the frequencies the screen offers, and the sample traffic the simulator and the bench builds' `acars feed` give
 //! (ACARS-8).
 //!
@@ -11,6 +12,7 @@
 use core::cell::RefCell;
 use ferrite_core::acars::{self, Frame, Log, Msg};
 use ferrite_core::freq::Freq10;
+use ferrite_core::txplan::Region;
 
 /// Messages kept (newest first) and the bytes of text they share, the two messages being joined's text too
 /// (ACARS-2.4): one joined message of eight blocks ([`ferrite_core::acars::JOIN_MAX`], 1760 characters) with a few
@@ -90,10 +92,17 @@ fn stops(own: &[u32; OWN], f: &mut dyn FnMut(u8)) {
     f(SLOT);
 }
 
-/// ACARS-12: the scan's frequency `k` (None past the end): your own when two or more are set, else the fixed list.
-pub fn scan_set(own: &[Freq10; OWN], k: usize) -> Option<Freq10> {
+/// The ones of [`FREQS`] a scan walks with the region Russia: the worldwide one and Europe's (the others are North
+/// America's and Japan's).
+const FREQS_RU: [Freq10; 4] = [13_155_000, 13_172_500, 13_152_500, 13_182_500];
+
+/// ACARS-12: the scan's frequency `k` (None past the end): your own when two or more are set, else the fixed list
+/// (in Russia [`FREQS_RU`]).
+pub fn scan_set(own: &[Freq10; OWN], region: Region, k: usize) -> Option<Freq10> {
     if own.iter().filter(|&&f| f != 0).count() >= 2 {
         own.iter().copied().filter(|&f| f != 0).nth(k)
+    } else if region == Region::Russia {
+        FREQS_RU.get(k).copied()
     } else {
         FREQS.get(k).copied()
     }
@@ -111,9 +120,41 @@ pub fn step(own: &[u32; OWN], cur: u8, d: i32) -> u8 {
     list[(at + d).rem_euclid(n as i32) as usize]
 }
 
+/// A flight or an aircraft as compared: no hyphens (the aircraft's own address has none), nor zeros before the number
+/// (SU0123 is SU123).
+fn bare(s: &[u8]) -> impl Iterator<Item = u8> + '_ {
+    let mut n = 0;
+    s.iter().copied().filter(move |&c| {
+        let keep = c != b'-' && !(c == b'0' && n == 2);
+        n += keep as usize;
+        keep
+    })
+}
+
+/// Where an aircraft last said it was, for the map.
+#[derive(Clone, Copy)]
+pub struct Plane {
+    /// Its registration as the map knows it (0: none here).
+    pub key: u16,
+    /// Its flight, else its registration.
+    name: [u8; 7],
+    pub pos: crate::data::Pos,
+    pub at_s: u32,
+}
+
+impl Plane {
+    pub fn name(&self) -> &[u8] {
+        acars::field(&self.name)
+    }
+}
+
+/// The aircraft kept: a new one takes the place of the one heard longest ago.
+pub const PLANES: usize = 20;
+
 /// The messages heard since power-on.
 pub struct AcarsLive {
     log: RefCell<AcarsLog>,
+    planes: RefCell<[Plane; PLANES]>,
 }
 
 impl Default for AcarsLive {
@@ -124,13 +165,30 @@ impl Default for AcarsLive {
 
 impl AcarsLive {
     pub const fn new() -> Self {
-        AcarsLive { log: RefCell::new(Log::new()) }
+        const NONE: Plane = Plane { key: 0, name: [0; 7], pos: crate::data::Pos { lat: 0, lon: 0 }, at_s: 0 };
+        AcarsLive { log: RefCell::new(Log::new()), planes: RefCell::new([NONE; PLANES]) }
     }
 
     /// A frame's bytes after SOH, heard at `now_s` on `freq` (ACARS-2.1). A frame that doesn't parse is
-    /// dropped; a bad CRC is kept, marked.
+    /// dropped; one with a bad CRC is mended where one or two bits are wrong ([`acars::mend`]; the characters' wrong
+    /// parity stays counted), else kept, marked.
     pub fn frame(&self, bytes: &[u8], freq: Freq10, now_s: u32) -> Result<(), acars::Error> {
-        let f = acars::parse(bytes)?;
+        let mut f = acars::parse(bytes)?;
+        if !f.crc_ok {
+            let mut b = [0u8; ferrite_core::acarsrx::FRAME_MAX];
+            let n = bytes.len().min(b.len());
+            b[..n].copy_from_slice(&bytes[..n]);
+            if acars::mend(&mut b[..n]) {
+                match acars::parse(&b[..n]) {
+                    Ok(m) if m.crc_ok => {
+                        let parity = f.parity;
+                        f = m;
+                        f.parity = parity;
+                    }
+                    _ => {}
+                }
+            }
+        }
         self.push(&f, freq, now_s);
         Ok(())
     }
@@ -138,6 +196,30 @@ impl AcarsLive {
     #[inline(never)]
     fn push(&self, f: &Frame, freq: Freq10, now_s: u32) {
         self.log.borrow_mut().push(f, freq, now_s);
+        self.place(f, now_s);
+    }
+
+    /// The aircraft's place, if it says so here: from its message's first block (the later ones of a route hold
+    /// waypoints, without the word that says so).
+    fn place(&self, f: &Frame, now_s: u32) {
+        if !f.crc_ok || f.up() || f.msgno[3] != b'A' {
+            return;
+        }
+        let Some((lat, lon)) = acars::position(f.text()) else { return };
+        let key = crate::screens::aprs::call_key(f.reg());
+        let flight = acars::field(&f.flight).trim_ascii();
+        let by = if flight.is_empty() { f.reg() } else { flight };
+        let mut name = [0; 7];
+        name[..by.len()].copy_from_slice(by);
+        let mut l = self.planes.borrow_mut();
+        // its own place, else a free one, else the oldest's
+        if let Some(p) = l.iter_mut().min_by_key(|p| (p.key != key, p.key != 0, p.at_s)) {
+            *p = Plane { key, name, pos: crate::data::Pos { lat, lon }, at_s: now_s };
+        }
+    }
+
+    pub fn planes(&self) -> impl Iterator<Item = Plane> + '_ {
+        (0..PLANES).map(|i| self.planes.borrow()[i]).filter(|p| p.key != 0)
     }
 
     /// Time passes: a message whose last block is overdue is kept as it is (ACARS-2.4).
@@ -151,6 +233,16 @@ impl AcarsLive {
 
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+
+    /// How many of those here the store has in flash too: its newest.
+    pub fn stored(&self) -> u16 {
+        self.log.borrow().stored()
+    }
+
+    /// Message `seq` is in the flash now.
+    pub fn set_stored(&self, seq: u16) {
+        self.log.borrow_mut().set_stored(seq);
     }
 
     pub fn version(&self) -> u32 {
@@ -172,6 +264,13 @@ impl AcarsLive {
         Some((m, n))
     }
 
+    /// Where message `i`'s aircraft says it is ([`acars::position`]): only from the aircraft itself and with its CRC good.
+    pub fn pos(&self, i: u16) -> Option<crate::data::Pos> {
+        let l = self.log.borrow();
+        let (_, t) = l.get(i).filter(|(m, _)| m.crc_ok() && !m.up())?;
+        acars::position(t).map(|(lat, lon)| crate::data::Pos { lat, lon })
+    }
+
     /// The log itself, to read a message's text where it is (up to [`ferrite_core::acars::JOIN_MAX`]: too long to
     /// copy onto the stack). Nothing may be heard while it is held.
     pub fn log(&self) -> core::cell::Ref<'_, AcarsLog> {
@@ -180,6 +279,7 @@ impl AcarsLive {
 
     pub fn clear(&self) {
         self.log.borrow_mut().clear();
+        self.planes.borrow_mut().iter_mut().for_each(|p| p.key = 0);
     }
 }
 
@@ -236,7 +336,7 @@ impl crate::App {
         self.radio.acars_scan = match self.radio.acars_scan {
             Some(_) => None,
             None => {
-                let freq = scan_set(&st.data().acars_own(), 0).unwrap_or(FREQS[0]);
+                let freq = scan_set(&st.data().acars_own(), self.set.tx_region(), 0).unwrap_or(FREQS[0]);
                 Some(Scan { pos: 0, freq, held: false, frames: u16::MAX, at: self.now, base: 0, mark: 0 })
             }
         };
@@ -277,13 +377,33 @@ impl crate::App {
         };
         if next {
             let own = st.data().acars_own();
-            let (pos, freq) = match scan_set(&own, s.pos as usize + 1) {
+            let (pos, freq) = match scan_set(&own, self.set.tx_region(), s.pos as usize + 1) {
                 Some(f) => (s.pos + 1, f),
-                None => (0, scan_set(&own, 0).unwrap_or(FREQS[0])),
+                None => (0, scan_set(&own, self.set.tx_region(), 0).unwrap_or(FREQS[0])),
             };
             s = Scan { pos, freq, held: false, frames, at: now, base: 0, mark: 0 };
         }
         self.radio.acars_scan = Some(s);
+    }
+
+    /// Follows a flight or an aircraft from now on (empty: none): its messages get a dot in the list, a toast and the
+    /// alert tone ([`crate::screens::acars::follow_tick`]); those listed already don't sound.
+    pub(crate) fn acars_follow(&mut self, who: &[u8], st: &impl crate::chan::ChannelStore) {
+        self.set.acars_track.set(who);
+        self.radio.acars_hit = self.acars_followed(st).map_or(0, |(_, m)| m.seq);
+        self.show_toast(b"Following", if who.is_empty() { b"off" } else { who }, false);
+    }
+
+    /// Whether a message is the flight's or aircraft's followed (its CRC good: the letters are as sent).
+    pub(crate) fn acars_follows(&self, m: &Msg) -> bool {
+        let who = || bare(self.set.acars_track.as_bytes());
+        m.crc_ok() && who().next().is_some() && [m.flight(), m.reg()].iter().any(|s| bare(s).eq(who()))
+    }
+
+    /// The newest message listed of the one followed.
+    pub(crate) fn acars_followed(&self, st: &impl crate::chan::ChannelStore) -> Option<(u16, Msg)> {
+        let l = st.data().acars().filter(|_| !self.set.acars_track.is_empty())?;
+        (0..l.len()).find_map(|i| l.get(i, &mut []).map(|(m, _)| (i, m)).filter(|(_, m)| self.acars_follows(m)))
     }
 
     /// ACARS-11: a frame heard (its bytes after SOH, to the CRC), into the list as heard now on the frequency the
@@ -383,6 +503,10 @@ mod tests {
         let n = ferrite_core::acars::encode(&sample::FRAMES[k].1, &mut b);
         live.frame(&b[..n], FREQS[0], 1001).unwrap();
         assert_eq!((live.len(), live.counts()), (11, (13, 1, 1)));
+        // one bit wrong in its registration: mended, so the same copy again, not a bad message
+        b[3] ^= 4;
+        live.frame(&b[..n], FREQS[0], 1002).unwrap();
+        assert_eq!((live.len(), live.counts()), (11, (14, 1, 2)));
     }
 
     /// ACARS-2.4: joining eight blocks costs no RAM: the joined text is in the pool, and the log is no bigger than

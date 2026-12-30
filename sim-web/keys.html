@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>RT-950 Pro: кнопки и меню</title>
+<style>
+@page { size: A4 portrait; margin: 11mm 12mm; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 9.6pt/1.28 "Helvetica Neue", Arial, sans-serif; color: #111; background: #fff; width: 186mm; }
+h1 { font-size: 17pt; line-height: 1.1; letter-spacing: -.01em; }
+.sub { color: #444; margin: 1mm 0 4mm; }
+h2 { font-size: 11pt; margin: 5mm 0 1.6mm; }
+.radio { display: grid; grid-template-columns: 39mm 1fr; gap: 2.4mm; }
+.side, .front { display: grid; gap: 1.6mm; align-content: start; }
+.front { grid-template-columns: repeat(3, 1fr); }
+.k { border: .35mm solid #333; border-radius: 1.6mm; padding: 1.3mm 2mm; min-height: 13.2mm; }
+.k b { display: block; font-size: 11pt; line-height: 1.15; }
+.k i { font-style: normal; font-weight: 700; color: #0b57a4; }
+.k p { line-height: 1.22; }
+.wide { grid-column: span 3; }
+.arrows { text-align: center; align-self: stretch; display: grid; align-content: center; }
+.cols { columns: 3; column-gap: 6mm; }
+.cols p { display: grid; grid-template-columns: 13.5mm 1fr; break-inside: avoid; padding: .42mm 0; }
+.cols p b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+table { border-collapse: collapse; width: 100%; }
+td { padding: .7mm 2mm .7mm 0; border-bottom: .2mm solid #bbb; vertical-align: top; }
+.foot { color: #444; font-size: 8.4pt; margin-top: 3.5mm; }
+</style>
+</head>
+<body>
+<h1>RT-950 Pro: кнопки и меню</h1>
+<p class="sub">Сначала то, что делает короткое нажатие, после <i style="font-style:normal;font-weight:700;color:#0b57a4">держать</i> то, что делает удержание около секунды.</p>
+
+<div class="radio">
+<div class="side">
+  <div class="k"><b>Левая ручка</b><p>Громкость, выключатель</p></div>
+  <div class="k"><b>PTT A</b><p>Передача на большом слоте</p></div>
+  <div class="k"><b>PTT B</b><p>Передача на слоте B</p></div>
+  <div class="k"><b>SIDE1</b><p>Слушать без шумодава<br><i>держать:</i> то же, пока держите<br><i>+ ручка:</i> шумодав</p></div>
+  <div class="k"><b>SIDE2</b><p>Скан: пуск и стоп<br><i>держать:</i> частотомер<br><i>+ ручка:</i> по 1 МГц или по 10 каналов</p></div>
+</div>
+<div class="front">
+  <div class="k wide" style="min-height:0"><b style="display:inline">Правая ручка</b> частота или канал, в меню выбор значения</div>
+  <div class="k"><b>OK MENU</b><p>Быстрые настройки<br><i>держать:</i> всё меню</p></div>
+  <div class="k arrows"><p><b>▲ ▼</b>частота или канал</p></div>
+  <div class="k"><b>BACK</b><p>Назад<br><i>держать:</i> главный экран</p></div>
+  <div class="k"><b>A·B·C</b><p>Следующий слот<br><i>держать:</i> правка слота</p></div>
+  <div class="k arrows"><p><b>◀ ▶</b>диапазон или зона</p></div>
+  <div class="k"><b>V/M</b><p>Частота или канал<br><i>держать:</i> список зон</p></div>
+  <div class="k"><b>1</b><p><i>держать:</i> панорама</p></div>
+  <div class="k"><b>2</b><p><i>держать:</i> мощность</p></div>
+  <div class="k"><b>3</b><p><i>держать:</i> шумодав</p></div>
+  <div class="k"><b>4</b><p><i>держать:</i> дежурство</p></div>
+  <div class="k"><b>5</b><p><i>держать:</i> тоны</p></div>
+  <div class="k"><b>6</b><p><i>держать:</i> шаг</p></div>
+  <div class="k"><b>7</b><p><i>держать:</i> разнос +, − или без него</p></div>
+  <div class="k"><b>8</b><p><i>держать:</i> разнос, МГц</p></div>
+  <div class="k"><b>9</b><p><i>держать:</i> записать канал</p></div>
+  <div class="k"><b>*</b><p>Без звука, дважды: слот выкл<br><i>держать:</i> яркость, красный экран, GPS, Bluetooth</p></div>
+  <div class="k"><b>0</b><p><i>держать:</i> домашний канал</p></div>
+  <div class="k"><b>#</b><p>Справка по кнопкам<br><i>держать:</i> закрыть и открыть кнопки</p></div>
+</div>
+</div>
+
+<h2>Меню: нажать MENU, затем цифры</h2>
+<div class="cols">
+<p><b>1</b>Шумодав</p>
+<p><b>2</b>Мощность</p>
+<p><b>3</b>Режим: FM, AM</p>
+<p><b>4</b>Тоны</p>
+<p><b>7</b>Дежурство по слотам</p>
+<p><b>9</b>Экономия батареи</p>
+<p><b>0 0</b>Состояние рации</p>
+<p><b>0 1 4</b>Участки для скана</p>
+<p><b>0 2 1</b>Все каналы</p>
+<p><b>0 2 3</b>Зоны</p>
+<p><b>0 3 3</b>Короткие волны</p>
+<p><b>0 3 5</b>Поиск тона</p>
+<p><b>0 3 6</b>Спутники</p>
+<p><b>0 3 7</b>Картинки SSTV</p>
+<p><b>0 3 8</b>Самолёты, ACARS</p>
+<p><b>0 4 1</b>Журнал событий</p>
+<p><b>0 4 7</b>Охота на лис</p>
+<p><b>0 5 1</b>APRS: кого слышно</p>
+<p><b>0 6 1</b>GPS вкл и выкл</p>
+<p><b>0 6 2</b>Координаты</p>
+<p><b>0 6 5</b>Часовой пояс</p>
+<p><b>0 6 7</b>Записанные места</p>
+<p><b>0 7 1</b>Тема экрана</p>
+<p><b>0 7 2</b>Вид главного экрана</p>
+<p><b>0 7 3 6</b>Язык</p>
+<p><b>0 7 4</b>Подсветка</p>
+<p><b>0 7 5</b>Звуки</p>
+<p><b>0 7 7 2</b>Режим экономии</p>
+<p><b>0 8 1</b>Предел передачи</p>
+<p><b>0 8 9</b>Подстройка мощности</p>
+<p><b>0 9 2 1</b>Bluetooth</p>
+<p><b>0 9 3 1</b>PIN при включении</p>
+<p><b>0 9 3 4</b>Режим «Локтионов»</p>
+<p><b>0 9 4</b>Регион</p>
+<p><b>0 9 7 2</b>Полный сброс</p>
+<p><b>0 9 8</b>О рации</p>
+</div>
+
+<div class="two">
+<div>
+<h2>Где можно говорить</h2>
+<table>
+<tr><td><b>LPD</b></td><td>каналы 001–068</td><td>до 10 мВт</td></tr>
+<tr><td><b>PMR</b></td><td>каналы 101–108</td><td>до 0,5 Вт</td></tr>
+<tr><td><b>Си-Би</b></td><td>каналы 201–240</td><td>до 4 Вт</td></tr>
+</table>
+<p style="margin-top:1.4mm">Канал по номеру: набрать цифры и нажать OK.</p>
+</div>
+<div>
+<h2>Огонёк сверху</h2>
+<table>
+<tr><td><b>Красный</b></td><td>передача</td></tr>
+<tr><td><b>Зелёный</b></td><td>приём</td></tr>
+<tr><td><b>Вспышка раз в 5 секунд</b></td><td>экран погас, рация работает. Зелёная: заряд выше 80 %, жёлтая: 31–80 %, красная: 30 % и ниже</td></tr>
+</table>
+</div>
+</div>
+<p class="foot">Неофициальная сборка для личного пользования на основе Ferrite 0.9.20. На странице подсказок, кнопка #, всё это есть и в самой рации.</p>
+</body>
+</html>

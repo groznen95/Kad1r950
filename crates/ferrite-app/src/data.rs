@@ -143,7 +143,8 @@ impl SymKind {
     pub const ALL: [SymKind; 8] = [SymKind::Car, SymKind::Home, SymKind::Digi, SymKind::Wx, SymKind::Ht, SymKind::IGate, SymKind::Truck, SymKind::Boat];
 
     pub fn name(self) -> &'static str {
-        ["Car", "Home", "Digi", "WX", "HT", "iGate", "Truck", "Boat"][self as usize]
+        // ("Home" is the main screen in the Russian table)
+        ["Car", if cfg!(feature = "ru") { "House" } else { "Home" }, "Digi", "WX", "HT", "iGate", "Truck", "Boat"][self as usize]
     }
 }
 
@@ -412,10 +413,17 @@ pub struct RangePreset {
     pub resume: u8,
 }
 
+/// A name the radio itself gives a zone, a channel or a preset: in the screens' language, as names keep it.
+pub fn own_name<const N: usize>(s: &[u8]) -> Buf<N> {
+    let mut b = Buf::new();
+    ferrite_core::name::one_byte(ferrite_ui::tr::tr(s, &ferrite_ui::fonts::BODY)).for_each(|c| b.push(&[c]));
+    b
+}
+
 impl RangePreset {
     /// What [`Op::NewPreset`] makes, not changed yet.
     pub(crate) fn is_new(&self) -> bool {
-        self.name.as_bytes() == b"New range" && self.skips == 0 && (self.start, self.end) == (ferrite_core::freq::mhz(144), ferrite_core::freq::mhz(148))
+        self.name == own_name(b"New range") && self.skips == 0 && (self.start, self.end) == (ferrite_core::freq::mhz(144), ferrite_core::freq::mhz(148))
     }
 }
 
@@ -570,6 +578,8 @@ pub enum Op {
     /// A voice transmission ended with beacon after voice on (APRS-27): a beacon when APRS-9's spacing allows.
     AfterVoice,
     ClearHeard,
+    /// The ACARS messages, in RAM and in flash.
+    ClearAcars,
     /// The reset (BOOT-14): everything the owner keeps goes (channels, zones, presets, DTMF memories, messages,
     /// the event log, waypoints, trims); never calibration or the SSB patch. A store with records starts over as
     /// on a first boot, so setup seeds it again.
@@ -667,6 +677,16 @@ pub trait Data {
 
     /// ACARS (chapter 27b): the messages heard, in RAM (None: not kept here).
     fn acars(&self) -> Option<&crate::acars::AcarsLive> {
+        None
+    }
+
+    /// The ACARS messages kept in flash over a restart; the newest of them may be in [`Data::acars`] too.
+    fn acars_stored(&self) -> u16 {
+        0
+    }
+    /// One of those, 0 the newest, as much of its text as `_text` holds: the length copied, how long ago it was heard
+    /// ([`AGO_UNKNOWN`]) and the UTC second it was (0: no clock then).
+    fn acars_old(&self, _i: u16, _text: &mut [u8]) -> Option<(ferrite_core::acars::Msg, usize, u32, u32)> {
         None
     }
 

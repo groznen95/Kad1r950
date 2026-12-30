@@ -10,12 +10,8 @@ use ferrite_ui::widgets as w;
 /// [`Pin`]'s drawing.
 pub(super) fn render(this: Pin, app: &mut App, lcd: &mut impl Panel) {
     let set = this.new_pin();
-    let (head, t): (&[u8], &[u8]) = match this.purpose {
-        AGAIN.. => (b"New PIN again", b"The same digits once more."),
-        SET.. => (b"New PIN", b"4 to 6 digits."),
-        CHANGE | OFF => (b"Current PIN", b"The PIN set on this radio."),
-        _ => (b"Enter PIN", b"This radio has a PIN."),
-    };
+    let (head, t) = this.heading();
+    let (head, t) = (head.as_bytes(), t.as_bytes());
     if app.dirty(R_TOP, Mix::new().h(&head).get()) {
         w::field(lcd, 10, W - 20, 34, 62, 56, head, const { &w::st(&TITLE, TEXT, BG, Align::Center) });
         // ("The PIN set on this radio." on two centred lines)
@@ -26,12 +22,13 @@ pub(super) fn render(this: Pin, app: &mut App, lcd: &mut impl Panel) {
     // Six boxes: a dot per digit typed (PIN-2), the digit itself when setting.
     let n = this.n;
     if app.dirty(R_ROW, Mix::new().h(&n).h(&this.value()).h(&set).get()) {
+        let most = this.most() as i32;
         let mut digits = [0u8; 6];
         for (i, d) in digits.iter_mut().enumerate().take(n as usize) {
             *d = b'0' + this.digit(i);
         }
-        for i in 0..MAX as i32 {
-            let (bx, filled) = (W / 2 - 3 * 34 + 2 + 34 * i, i < n as i32);
+        for i in 0..most {
+            let (bx, filled) = (W / 2 - most * 17 + 2 + 34 * i, i < n as i32);
             ferrite_ui::canvas::banded(lcd, bx, BOX_Y, 30, 36, BG, |lcd| {
                 lcd.frame_r(bx, BOX_Y, 30, 36, 2, if i == n as i32 { BLUE } else { LINE });
                 if filled && set {

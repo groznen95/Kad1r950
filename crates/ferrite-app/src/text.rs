@@ -62,6 +62,8 @@ pub static BODY: &[u8] = if ferrite_core::model::MODEL.id == 2 {
     include_bytes!(concat!(env!("OUT_DIR"), "/text_en_rm08.bin"))
 } else if crate::screens::same(ferrite_ui::fonts::UI, "rt950xl") {
     include_bytes!(concat!(env!("OUT_DIR"), "/text_en_xl.bin"))
+} else if cfg!(feature = "ru") {
+    include_bytes!(concat!(env!("OUT_DIR"), "/text_ru.bin"))
 } else {
     include_bytes!(concat!(env!("OUT_DIR"), "/text_en.bin"))
 };
@@ -91,7 +93,12 @@ pub fn present() -> bool {
 pub fn load(t: Txt) -> Text {
     let mut out = Text::EMPTY;
     let mut e = [0u8; 4];
-    if read(4 + 4 * t.0 as u32, &mut e) {
+    // the Russian build's pack has two entries a text, Russian then English (build.rs)
+    #[cfg(feature = "ru")]
+    let at = 2 * t.0 as u32 + ferrite_ui::tr::english() as u32;
+    #[cfg(not(feature = "ru"))]
+    let at = t.0 as u32;
+    if read(4 + 4 * at, &mut e) {
         let v = u32::from_le_bytes(e);
         let n = (v >> 24) as usize;
         if read(v & 0xFF_FFFF, &mut out.b[..n]) && ferrite_core::strtab::utf8(&out.b[..n]).is_some() {

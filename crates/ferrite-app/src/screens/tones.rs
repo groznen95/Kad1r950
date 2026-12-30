@@ -138,16 +138,31 @@ pub(crate) fn set(app: &mut App, rx: bool, t: u16) {
     app.save_channel(a, None);
 }
 
-/// "CTCSS", "DCS normal", "DCS inverted", "Off"; "Custom ..." off the lists (TONE-15).
-fn kind(t: u16) -> &'static str {
-    match t {
+/// The CTCSS tones that consumer LPD and PMR radios leave out: they number the other 38, 1 (67.0 Hz) to 38 (250.3 Hz).
+const NO_CODE: [u16; 12] = [693, 1598, 1655, 1713, 1773, 1835, 1899, 1966, 1995, 2065, 2291, 2541];
+
+/// The tones of codes 1, 2, ... 38.
+fn codes() -> impl Iterator<Item = u16> {
+    CTCSS.iter().copied().filter(|c| !NO_CODE.contains(c))
+}
+
+/// "CTCSS", "DCS normal", "DCS inverted", "Off"; "Custom ..." off the lists (TONE-15). In the Russian build "code 8",
+/// as the radio it is to talk to calls the tone.
+fn kind(t: u16) -> Buf<16> {
+    let mut b = Buf::new();
+    if let Some(i) = codes().position(|c| c == t).filter(|_| cfg!(feature = "ru")) {
+        let _ = ufmt::uwrite!(b, "code {}", i + 1);
+        return b;
+    }
+    b.set(match t {
         0 => "",
         _ if t & DCS_FLAG == 0 && tone_custom(t) => "CTCSS custom",
         _ if t & DCS_FLAG == 0 => "CTCSS",
         _ if tone_custom(t) => "DCS custom",
         _ if t & DCS_INV == 0 => "DCS normal",
         _ => "DCS inverted",
-    }
+    }.as_bytes());
+    b
 }
 
 fn text(t: u16, b: &mut Buf<16>) {
@@ -160,6 +175,15 @@ fn text(t: u16, b: &mut Buf<16>) {
 /// The lowest and highest CTCSS a typed tone may be, 0.1 Hz (TONE-15).
 pub const CTCSS_MIN: u16 = 600;
 pub const CTCSS_MAX: u16 = 2600;
+
+#[cfg(test)]
+#[test]
+fn the_38_codes() {
+    let t: std::vec::Vec<u16> = codes().collect();
+    assert_eq!((t.len(), t[0], t[7], t[11], t[37]), (38, 670, 885, 1000, 2503));
+    #[cfg(feature = "ru")]
+    assert_eq!((typed_tone(8, None), kind(885).as_bytes(), typed_tone(885, None)), (Some(885), &b"code 8"[..], Some(885)));
+}
 
 /// Typed digits to a tone: CTCSS in tenths ("885", "1000") or whole hertz ("100"), a standard tone first, then
 /// any tone from 60.0 to 260.0 Hz (TONE-15); on a DCS code, its octal digits, any code D000-D777.
@@ -176,6 +200,7 @@ pub fn typed_tone(v: u16, dcs: Option<u16>) -> Option<u16> {
             }
             Some(DCS_FLAG | inv | code)
         }
+        None if cfg!(feature = "ru") && (1..=38).contains(&v) => codes().nth(v as usize - 1), // a consumer radio's code
         None => {
             let ok = |c: u16| (CTCSS_MIN..=CTCSS_MAX).contains(&c).then_some(c);
             let whole = v.checked_mul(10);

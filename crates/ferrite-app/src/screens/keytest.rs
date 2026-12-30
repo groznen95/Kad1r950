@@ -46,10 +46,12 @@ impl KeyTest {
     }
 }
 
+/// The knob's box, 34 px: the Russian word doesn't fit, so its own label to translate.
+const KNOB_BOX: &str = if cfg!(feature = "ru") { "knob" } else { "Knob" };
 const MAP: [(&str, Option<Key>); 24] = [
     ("MENU", Some(Key::Menu)), ("\x18", Some(Key::Up)), ("BACK", Some(Key::Exit)),
     ("\x1b", Some(Key::Left)), ("\x19", Some(Key::Down)), ("\x1a", Some(Key::Right)),
-    ("SLOT", Some(Key::Slot)), ("V/M", Some(Key::VfoMem)), ("Knob", None),
+    ("SLOT", Some(Key::Slot)), ("V/M", Some(Key::VfoMem)), (KNOB_BOX, None),
     ("PTT", Some(Key::Ptt(0))), ("S1", Some(Key::Side(1))), ("S2", Some(Key::Side(2))),
     ("1", Some(Key::Digit(1))), ("2", Some(Key::Digit(2))), ("3", Some(Key::Digit(3))),
     ("4", Some(Key::Digit(4))), ("5", Some(Key::Digit(5))), ("6", Some(Key::Digit(6))),

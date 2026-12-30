@@ -70,11 +70,12 @@ const CHAN_POS: [(u16, Pos); 5] = [
     (17, Pos { lat: 453_838_771, lon: -750_845_200 }),
 ];
 
-/// Where the sample radio is: Parliament Hill, Ottawa.
-pub const HERE: Pos = Pos { lat: 454_215_000, lon: -756_972_000 };
+/// Where the sample radio is: Parliament Hill, Ottawa; the Russian build's, the middle of Moscow.
+pub const HERE: Pos = if cfg!(feature = "ru") { Pos { lat: 557_558_000, lon: 376_176_000 } } else { Pos { lat: 454_215_000, lon: -756_972_000 } };
 
+/// A place near [`HERE`], written as it is near Ottawa.
 const fn at(lat: i32, lon: i32) -> Option<Pos> {
-    Some(Pos { lat, lon })
+    Some(Pos { lat: lat - 454_215_000 + HERE.lat, lon: lon + 756_972_000 + HERE.lon })
 }
 
 // call, symbol, position, age s, via, course and speed, altitude, times heard, comment, last message, its minute
@@ -1047,7 +1048,7 @@ impl Data for Sample {
             }
             Op::NewPreset => match self.presets.iter().find(|p| p.get().is_none()) {
                 Some(c) => {
-                    c.set(Some(RangePreset { name: txt("New range"), start: mhz(144), end: mhz(148), step: 10, mode: 0, narrow: true, skips: 0, resume: 0 }));
+                    c.set(Some(RangePreset { name: own_name(b"New range"), start: mhz(144), end: mhz(148), step: 10, mode: 0, narrow: true, skips: 0, resume: 0 }));
                     true
                 }
                 None => false,
@@ -1247,6 +1248,10 @@ impl Data for Sample {
             Op::ClearHeard => {
                 self.heard_cleared.set(true);
                 self.aprs.clear_heard();
+                true
+            }
+            Op::ClearAcars => {
+                self.acars.clear();
                 true
             }
             Op::AcceptCal => true, // the sample has no calibration lock

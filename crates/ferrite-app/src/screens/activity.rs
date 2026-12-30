@@ -190,6 +190,8 @@ pub struct RadioUi {
     pub acars_scan: Option<crate::acars::Scan>,
     /// ACARS-3.2: the frequency picked when it is one of your own, as read from the store (0: not read yet).
     pub acars_own_f: Freq10,
+    /// The message ([`ferrite_core::acars::Msg::seq`]) the flight followed was last told by.
+    pub acars_hit: u16,
     pub lease_drops: u8,
     /// SAFE-22.1: the relay guard's refusals as last seen ([`LiveAll::relay_held`]).
     pub relay_held: u8,
@@ -245,6 +247,7 @@ impl RadioUi {
             acars_test: 0,
             acars_scan: None,
             acars_own_f: 0,
+            acars_hit: 0,
             lease_drops: 0,
             relay_held: 0,
             zones: [0; 3],

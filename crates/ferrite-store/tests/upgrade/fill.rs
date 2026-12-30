@@ -211,6 +211,11 @@ fn settings() -> Settings {
     s.msg_card = false;
     s.picture_time = 1;
     s.dual_scan = true;
+    s.english = true;
+    s.lokt = true;
+    s.lokt_pin = 1234;
+    s.acars_track.set(b"RA-73001");
+    (s.low_lpd, s.low_pmr) = (7, 40);
     s
 }
 

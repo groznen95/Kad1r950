@@ -52,7 +52,7 @@ impl View for AutoReply {
     }
 
     fn title(self, _: &App, b: &mut Buf<10>) {
-        b.set(b"Reply"); // 8 or fewer (SBAR-5)
+        b.set(if cfg!(feature = "ru") { b"Answer".as_slice() } else { b"Reply" }); // 8 or fewer (SBAR-5)
     }
 
     fn timeout(self) -> Option<u32> {

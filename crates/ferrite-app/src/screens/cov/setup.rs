@@ -85,6 +85,42 @@ fn hints_follow_the_page() {
     assert_eq!(t.screen(), Screen::Home, "BACK returns from the callsign page alone");
 }
 
+/// The Russian build: setup skipped with # is Russia's, its time and LPD 1 with it; a region picked stays.
+#[cfg(feature = "ru-lock")]
+#[test]
+fn skipped_setup_is_russia() {
+    use ferrite_core::txplan::Region;
+    let mut t = T::new();
+    t.app.set.region = 0;
+    t.app.set.tz = crate::settings::TZ_DEFAULT;
+    t.app.slots[0] = crate::Slot::new(crate::mhz(146) + 52_000); // the factory's
+    t.open(Dest::Setup);
+    t.tap(Key::Hash);
+    assert_eq!((t.app.set.region(), t.app.set.tz), (Some(Region::Russia), crate::settings::TZ_MOSCOW));
+    assert_eq!(t.app.slots[0].freq(), crate::mhz(433) + 7_500);
+    t.app.set.region = crate::settings::region_at(1);
+    t.open(Dest::Setup);
+    t.tap(Key::Hash);
+    assert_eq!(t.app.set.region, crate::settings::region_at(1));
+}
+
+/// Setup left half way opens again at the next power-on, but never past a PIN.
+#[cfg(feature = "ru-lock")]
+#[test]
+fn unfinished_setup_opens_again() {
+    let mut t = T::new();
+    t.app.set.setup_done = false;
+    t.app.power_on(true);
+    assert!(matches!(t.screen(), Screen::Setup(_)));
+    t.tap(Key::Hash); // to the last page
+    t.tap(Key::Menu);
+    assert_eq!((t.screen(), t.app.set.setup_done), (Screen::Home, true));
+    t.app.set.setup_done = false;
+    (t.app.set.pin_len, t.app.set.pin_mode) = (4, 1);
+    t.app.power_on(true);
+    assert!(matches!(t.screen(), Screen::Pin(_)));
+}
+
 /// SETUP-4: BACK on the first page (from the menu, not first boot) leaves setup.
 #[test]
 fn back_on_the_first_page_leaves() {
@@ -155,7 +191,7 @@ fn region_page_rows_and_extend_tx() {
     t.reads("\"Canada\" \"\" sel");
 }
 
-/// SETUP-3 (decision 557): eleven regions, nine shown at a time: Latin America and the Philippines are on the first
+/// SETUP-3 (decision 557): twelve regions, nine shown at a time: Latin America and the Philippines are on the first
 /// view and OK chooses them; the list scrolls to the United States and Other with the focus kept on the page, and
 /// back to the top; 0 9 4 steps through both in the list's order.
 #[test]
@@ -178,7 +214,7 @@ fn region_picker_reaches_the_new_regions() {
     t.tap(Key::Down);
     t.tap(Key::Down);
     t.reads("\"Philippines\" \"\" sel");
-    for _ in 0..3 {
+    for _ in 0..4 {
         t.tap(Key::Down);
     }
     t.reads("\"Other\" \"\" sel");
@@ -206,14 +242,14 @@ fn region_picker_reaches_the_new_regions() {
     t.tap(Key::Menu);
     assert_eq!(t.app.settings().region(), Some(Region::Philippines));
     assert_eq!(t.app.settings().region, 11, "stored as 11");
-    // 0 9 4: Japan, Latin America, New Zealand, the Philippines, the UK; Other wraps to Canada.
+    // 0 9 4: Japan, Latin America, New Zealand, the Philippines, Russia, the UK; Other wraps to Canada.
     t.app.settings_mut().set_region(Some(Region::Japan));
     let mut seen = std::vec::Vec::new();
-    for _ in 0..4 {
+    for _ in 0..5 {
         change(&mut t.app, &[9, 4], 1);
         seen.push(t.app.settings().region_name());
     }
-    assert_eq!(seen, ["Latin America", "New Zealand", "Philippines", "United Kingdom"]);
+    assert_eq!(seen, ["Latin America", "New Zealand", "Philippines", "Russia", "United Kingdom"]);
     t.app.settings_mut().set_region(Some(Region::Other));
     change(&mut t.app, &[9, 4], 1);
     assert_eq!(t.app.settings().region_name(), "Canada");
@@ -348,6 +384,16 @@ fn look_page_layout_and_theme() {
     t.reads("\"Theme\" \"Daylight\" sel");
     t.knob(-1);
     t.reads("\"Theme\" \"Dark\" sel");
+}
+
+/// SETUP-6: the summary's row for the look fits whatever is picked (its Russian label is wider).
+#[test]
+fn any_look_fits_the_summary() {
+    let mut t = at(7);
+    for (l, th) in (0..3).flat_map(|l| (0..crate::settings::THEMES.len() as u8).map(move |th| (l, th))) {
+        (t.app.set.layout, t.app.set.theme) = (l, th);
+        t.wait(100);
+    }
 }
 
 /// SETUP-5: Battery Save's rows are its levels; moving to one sets it, the trade-off shown under them.

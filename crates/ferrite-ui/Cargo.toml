@@ -14,6 +14,8 @@ description = "Ferrite's screens and drawing layer: 4-bit anti-aliased text and 
 std = []
 # The drawing as commands for a viewer (`tee`, LINK-80.1): the RM-08's firmware, and what reads its stream.
 tee = []
+# The screens in Russian (`tr`, ru.tsv; ferrite-app's `ru` adds the text pack's).
+ru = []
 # The drawing profile (`prof`): bench builds.
 prof = []
 # Host tests: text the drawing cut off without being asked to ([`clipcheck`]); never in the radio's image.

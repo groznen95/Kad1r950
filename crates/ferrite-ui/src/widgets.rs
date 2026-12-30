@@ -55,6 +55,7 @@ pub fn slot_colour(slot: u8) -> u16 {
 /// [`fit_name`].
 #[cfg_attr(feature = "clipcheck", track_caller)]
 pub fn fit<'a>(s: &'a [u8], f: &Font4, w: i32) -> &'a [u8] {
+    let s = crate::tr::tr(s, f);
     let c = start_of(s, f, w);
     #[cfg(feature = "clipcheck")]
     crate::overlap::rules::cut(s, c, false);
@@ -72,6 +73,7 @@ fn last(s: &[u8], b: u8) -> usize {
 /// tests still fail where a number, a call or a unit is cut.
 #[cfg_attr(feature = "clipcheck", track_caller)]
 pub fn fit_name<'a>(s: &'a [u8], f: &Font4, w: i32) -> &'a [u8] {
+    let s = crate::tr::tr(s, f);
     let mut c = start_of(s, f, w);
     if c.len() < s.len() {
         let half = c.len() / 2;
@@ -105,13 +107,13 @@ pub fn fit_name<'a>(s: &'a [u8], f: &Font4, w: i32) -> &'a [u8] {
 /// [`fit`] for a caller that shortens the text its own way (the checks of [`crate::clipcheck`] don't see this cut).
 #[inline(never)]
 pub fn start_of<'a>(s: &'a [u8], f: &Font4, w: i32) -> &'a [u8] {
-    if text4_width(s, f) <= w {
+    if crate::gfx::text4_width_as_is(s, f) <= w {
         return s;
     }
     let mut end = 0;
     for i in 1..=s.len() {
         if i == s.len() || s[i] & 0xC0 != 0x80 {
-            if text4_width(&s[..i], f) > w {
+            if crate::gfx::text4_width_as_is(&s[..i], f) > w {
                 break;
             }
             end = i;
@@ -143,6 +145,7 @@ pub use fit as fixed;
 /// A line too long for `w` split in two for two lines (an e-mail, SETUP-11): before its '@' when both parts fit,
 /// else where the first line is full; the second is cut to `w` too. Short enough: the line and nothing.
 pub fn two_lines<'a>(s: &'a [u8], f: &Font4, w: i32) -> (&'a [u8], &'a [u8]) {
+    let s = crate::tr::tr(s, f);
     let first = fit(s, f, w);
     if first.len() == s.len() {
         return (s, b"");
@@ -161,7 +164,7 @@ pub fn two_lines<'a>(s: &'a [u8], f: &Font4, w: i32) -> (&'a [u8], &'a [u8]) {
 pub fn word_cut(s: &[u8], f: &Font4, w: i32) -> Option<usize> {
     let mut cut = None;
     for (i, &c) in s.iter().enumerate() {
-        if c == b' ' && text4_width(&s[..i], f) <= w {
+        if c == b' ' && crate::gfx::text4_width_as_is(&s[..i], f) <= w {
             cut = Some(i);
         }
     }
@@ -172,10 +175,10 @@ pub fn word_cut(s: &[u8], f: &Font4, w: i32) -> Option<usize> {
 /// longer than the line) what fits of it, a character at least.
 #[inline(never)]
 pub fn line_end(s: &[u8], f: &Font4, w: i32) -> usize {
-    if text4_width(s, f) <= w {
+    if crate::gfx::text4_width_as_is(s, f) <= w {
         return s.len();
     }
-    word_cut(s, f, w).filter(|&i| i > 0).unwrap_or_else(|| fit(s, f, w).len().max(1))
+    word_cut(s, f, w).filter(|&i| i > 0).unwrap_or_else(|| start_of(s, f, w).len().max(1))
 }
 
 /// Host tests: a word longer than the line, split inside it by [`line_end`]; nothing on the radio.
@@ -192,6 +195,7 @@ pub fn split_word(s: &[u8], cut: usize, f: &Font4, w: i32) {
 /// [`fit`] inside a widget: the text the caller gave is cut, which [`crate::clipcheck`] notes (a deliberate cut is
 /// fitted by the caller first).
 fn cut<'a>(s: &'a [u8], f: &Font4, w: i32) -> &'a [u8] {
+    let s = crate::tr::tr(s, f);
     let r = fit(s, f, w);
     #[cfg(feature = "clipcheck")]
     if r.len() < s.len() {
@@ -362,6 +366,7 @@ pub fn chips_sel(lcd: &mut impl Panel, x: i32, y: i32, w: i32, items: &[&[u8]], 
         if sel == Some(i) {
             lcd.frame_r(cx, y, cw, CHIP_H, 1, BLUE);
         }
+        lcd.fill(cx + cw, y, CHIP_GAP.min(x + w - cx - cw), CHIP_H, bg); // (what the row showed before)
         cx += cw + CHIP_GAP;
     }
     lcd.fill(cx, y, x + w - cx, CHIP_H, bg);
@@ -595,6 +600,7 @@ pub fn key_label(lcd: &mut impl Panel, x: i32, baseline: i32, key: &str, label: 
 /// [`key_label`] in other colours: the key's, the label's and the background (Low Power Mode's amber band).
 #[allow(clippy::too_many_arguments)]
 pub fn key_label_in(lcd: &mut impl Panel, x: i32, baseline: i32, key: &str, label: &str, (kc, lc, bg): (u16, u16, u16), draw: bool) -> i32 {
+    let label = crate::tr::hint(key, label);
     let key = shown_key(key);
     let (y0, y1) = (baseline - INK_UP, baseline + INK_DOWN);
     let mut px = x;
@@ -860,6 +866,7 @@ pub fn wrap(lcd: &mut impl Panel, x: i32, w: i32, y0: i32, y1: i32, baseline: i3
     clip_site!();
     // Ferrite Large: a step laid out for the 12 px text spaces the bigger lines apart
     let step = if crate::fonts::LARGE { step.max(f.line_h as i32 - 3) } else { step };
+    let s = crate::tr::tr(s, f);
     let (mut rest, mut base, mut n) = (s, baseline, 0);
     let top = baseline - f.ascent as i32;
     lcd.fill(x, y0, w, top - y0, bg);
@@ -1269,6 +1276,7 @@ pub fn kv_value_w(st: &KvStyle, label: &[u8]) -> i32 {
 #[cfg_attr(feature = "clipcheck", track_caller)]
 pub fn kv(lcd: &mut impl Panel, y: i32, h: i32, st: &KvStyle, label: &[u8], value: &[u8], vc: u16, selected: bool, cue: Cue) {
     clip_site!();
+    let value = crate::tr::tr(value, &BODY); // before its lines are cut: the Russian may be the shorter one
     crate::canvas::banded(lcd, 0, y, W, h, BG, move |b| {
         kv_now(b, y, h, st, label, value, vc, selected);
         cue.draw(b);
@@ -1463,6 +1471,7 @@ fn help_box_now(lcd: &mut impl Panel, y: i32, h: i32, text: &[u8], path: &[u8]) 
     lcd.fill(0, y, W, h, BG);
     lcd.fill_r(8, y, W - 16, h, 2, SURFACE);
     let max = W - 32;
+    let text = crate::tr::tr(text, &BODY);
     let (mut line, mut rest) = (0, text);
     while !rest.is_empty() && line < 2 {
         // the longest run of whole words that fits
@@ -2179,6 +2188,7 @@ mod tests {
     /// before it fits up to, else inside the word, a character at least.
     #[test]
     fn line_end_breaks_as_the_loops_it_replaced() {
+        let _own = crate::tr::as_is(); // (the rule, not the Russian's widths)
         let old = |s: &[u8], w: i32| {
             let mut cut = s.len();
             if text4_width(s, &BODY) > w {
@@ -2189,7 +2199,7 @@ mod tests {
                     }
                 }
                 if cut == 0 {
-                    cut = fit(s, &BODY, w).len().max(1);
+                    cut = start_of(s, &BODY, w).len().max(1);
                 }
             }
             cut
@@ -2221,7 +2231,7 @@ mod tests {
     fn two_line_value_breaks_between_words() {
         let v = "48\u{b0}59.530'N 123\u{b0}49.249'W".as_bytes();
         let vw = 232 - 104;
-        let first = fit(v, &BODY, vw).len();
+        let first = start_of(v, &BODY, vw).len();
         assert!(first < v.len(), "too long for one line, as on the radio");
         let cut = kv_cut(v, first, vw);
         assert_eq!(&v[cut..], "123\u{b0}49.249'W".as_bytes());

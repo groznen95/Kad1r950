@@ -21,10 +21,12 @@ pub enum Region {
     LatinAmerica,
     /// Stored as 11 (decision 557).
     Philippines,
+    /// Stored as 12.
+    Russia,
 }
 
 impl Region {
-    pub const ALL: [Region; 11] = [
+    pub const ALL: [Region; 12] = [
         Region::Us,
         Region::Canada,
         Region::Uk,
@@ -36,6 +38,7 @@ impl Region {
         Region::China,
         Region::LatinAmerica,
         Region::Philippines,
+        Region::Russia,
     ];
 
     pub fn name(self) -> &'static str {
@@ -51,6 +54,7 @@ impl Region {
             Region::China => "China",
             Region::LatinAmerica => "Latin America",
             Region::Philippines => "the Philippines",
+            Region::Russia => "Russia",
         }
     }
 
@@ -98,7 +102,7 @@ pub fn hf(r: Region) -> &'static [TxBand] {
         | Region::Japan
         | Region::China
         | Region::Philippines => &W54,
-        Region::Uk | Region::Europe | Region::Other => &W52,
+        Region::Uk | Region::Europe | Region::Russia | Region::Other => &W52,
     }
 }
 
@@ -116,7 +120,7 @@ pub fn bands(r: Region) -> &'static [TxBand] {
         Region::LatinAmerica => &LA,
         Region::Australia => &AU,
         Region::NewZealand | Region::China => &NZ,
-        Region::Uk | Region::Europe | Region::Japan | Region::Philippines | Region::Other => &ITU,
+        Region::Uk | Region::Europe | Region::Japan | Region::Philippines | Region::Russia | Region::Other => &ITU,
     }
 }
 
@@ -183,6 +187,9 @@ pub fn relay_ok(rx: Freq10, tx: Freq10) -> bool {
 /// 136-174, 200-260 and 400-520 MHz. The calibration's own windows are intersected after this, in the Radio task's
 /// sequencer (`TxCal::in_window`, `txseq::Req::cal_window`): the UI doesn't read them.
 pub fn check(f: Freq10, region: Region, extend: bool) -> Result<(), Refusal> {
+    if RU_LOCK {
+        return ru_band(f).filter(|&b| b == RuBand::Lpd || !lpd_only()).map(|_| ()).ok_or(Refusal::OutOfBand);
+    }
     if extend {
         // Calibration ∩ hardware: the TX chips' ranges; 18-64 MHz is stock's HF-mode window (CB included).
         let hw = [(18, 64), (136, 174), (200, 260), (400, 520)].iter().any(|&(lo, hi)| (mhz(lo)..mhz(hi)).contains(&f));
@@ -195,6 +202,121 @@ pub fn check(f: Freq10, region: Region, extend: bool) -> Result<(), Refusal> {
     }
 }
 
+/// This build transmits only on [`ru_band`]'s channels: no setting, region or Extend TX opens anything else.
+pub const RU_LOCK: bool = cfg!(feature = "ru-lock");
+
+/// [`ru_low`] until 0 8 9 is set, on LPD and PMR: a hundredth and a half of Low's drive (about 1 W on 70 cm) for 10 mW
+/// and 0.5 W. Below saturation the power falls faster than the drive, so it is divided by at least as much.
+/// shortcut: worked out, not measured on a radio: 0 8 9 is there to set both by a power meter.
+pub const RU_LOW: [u8; 2] = [1, 50];
+
+// "Loktionov" mode (0 9 3 4: 0 or 1), then the permitted powers on LPD and PMR (0 8 9). The radio: one global, written by
+// the UI task, read by it and the Radio task. On the PC, one per thread, as `ferrite_ui::theme`.
+const RU_SET: u32 = u32::from_le_bytes([0, RU_LOW[0], RU_LOW[1], 0]);
+#[cfg(target_os = "none")]
+static RU: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(RU_SET);
+#[cfg(not(target_os = "none"))]
+std::thread_local! {
+    static RU: core::cell::Cell<u32> = const { core::cell::Cell::new(RU_SET) };
+}
+
+/// The settings [`RU_LOCK`] goes by: [`check`] allows LPD's channels only, and [`ru_low`] on LPD and PMR.
+pub fn set_ru(lpd_only: bool, low: [u8; 2]) {
+    let v = u32::from_le_bytes([lpd_only as u8, low[0].clamp(1, 100), low[1].clamp(1, 100), 0]);
+    #[cfg(target_os = "none")]
+    RU.store(v, core::sync::atomic::Ordering::Relaxed);
+    #[cfg(not(target_os = "none"))]
+    RU.set(v);
+}
+
+fn ru_set() -> [u8; 4] {
+    #[cfg(target_os = "none")]
+    return RU.load(core::sync::atomic::Ordering::Relaxed).to_le_bytes();
+    #[cfg(not(target_os = "none"))]
+    RU.get().to_le_bytes()
+}
+
+pub fn lpd_only() -> bool {
+    ru_set()[0] != 0
+}
+
+/// The permitted power's PA drive on `f`, percent of Low's; 100 where Low is within the rule.
+pub fn ru_low(f: Freq10) -> u8 {
+    match ru_band(f) {
+        Some(RuBand::Lpd) if RU_LOCK => ru_set()[1],
+        Some(RuBand::Pmr) if RU_LOCK => ru_set()[2],
+        _ => 100,
+    }
+}
+
+/// A licence-free service in Russia.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RuBand {
+    Cb,
+    Lpd,
+    Pmr,
+}
+
+/// The licence-free service whose channel centre `f` is, if any (government decree 1800 of Oct 20, 2021, the
+/// exemptions from registration): 4, CB 26.960-27.410 MHz without five centres, up to 4 W; 13, 433.075-434.750 MHz, up
+/// to 10 mW; 18, 446.0-446.1 MHz, up to 0.5 W. Channel centres only, so a signal can't sit across a band's edge.
+pub fn ru_band(f: Freq10) -> Option<RuBand> {
+    const NOT_CB: [Freq10; 5] = [2_699_500, 2_704_500, 2_709_500, 2_714_500, 2_719_500];
+    let on = |lo: Freq10, hi: Freq10, step: Freq10| (lo..=hi).contains(&f) && (f - lo).is_multiple_of(step);
+    if on(2_696_500, 2_740_500, 1_000) && !NOT_CB.contains(&f) {
+        Some(RuBand::Cb)
+    } else if on(43_307_500, 43_475_000, 2_500) {
+        Some(RuBand::Lpd)
+    } else if on(44_600_625, 44_609_375, 1_250) {
+        Some(RuBand::Pmr)
+    } else {
+        None
+    }
+}
+
+impl RuBand {
+    pub fn name(self) -> &'static str {
+        match self {
+            RuBand::Cb => "CB",
+            RuBand::Lpd => "LPD",
+            RuBand::Pmr => "PMR",
+        }
+    }
+}
+
+/// Channel `n` (1 up) of a service as other radios number it, if there is one: LPD 1-68, PMR 1-8, CB 1-40.
+pub fn ru_freq(b: RuBand, n: u8) -> Option<Freq10> {
+    /// CB channel n is 26.965 MHz and this many 10 kHz steps: 23 is above 24 and 25, five centres aren't used.
+    #[rustfmt::skip]
+    const CB: [u8; 40] = [
+        0, 1, 2, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 17, 19, 20, 21, 22, 24,
+        25, 26, 29, 27, 28, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44,
+    ];
+    let k = n.checked_sub(1)?;
+    let f = match b {
+        RuBand::Cb => 2_696_500 + *CB.get(k as usize)? as Freq10 * 1_000,
+        RuBand::Lpd => 43_307_500 + k as Freq10 * 2_500,
+        RuBand::Pmr => 44_600_625 + k as Freq10 * 1_250,
+    };
+    (ru_band(f) == Some(b)).then_some(f)
+}
+
+/// The licence-free channel whose centre `f` is, by its number.
+pub fn ru_channel(f: Freq10) -> Option<(RuBand, u8)> {
+    let b = ru_band(f)?;
+    (1..=68).find(|&n| ru_freq(b, n) == Some(f)).map(|n| (b, n))
+}
+
+/// LPD and PMR key at one of two powers: limited to the band's rule, or the radio's full power (High).
+pub fn ru_two_powers(f: Freq10) -> bool {
+    RU_LOCK && matches!(ru_band(f), Some(RuBand::Lpd | RuBand::Pmr))
+}
+
+/// CB and PMR channels are 10 and 12.5 kHz apart: always narrow FM there.
+pub fn ru_narrow(f: Freq10) -> bool {
+    RU_LOCK && matches!(ru_band(f), Some(RuBand::Cb | RuBand::Pmr))
+}
+
 /// The region's band nearest f, for "outside the 70 cm band in Canada (430-450)".
 pub fn nearest(f: Freq10, region: Region) -> TxBand {
     let d = |b: &TxBand| if f < b.lo { b.lo - f } else { f.saturating_sub(b.hi) };
@@ -204,6 +326,52 @@ pub fn nearest(f: Freq10, region: Region) -> TxBand {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Russian channels, edges and the five CB centres left out.
+    #[test]
+    fn ru_channels() {
+        let all: std::vec::Vec<_> = (mhz(18)..mhz(520)).filter_map(ru_band).collect();
+        let n = |b| all.iter().filter(|&&x| x == b).count();
+        assert_eq!((n(RuBand::Cb), n(RuBand::Lpd), n(RuBand::Pmr)), (40, 68, 8));
+        assert_eq!(ru_band(mhz(27) + 13_500), Some(RuBand::Cb));
+        assert_eq!(ru_band(mhz(433) + 7_500), Some(RuBand::Lpd));
+        assert_eq!(ru_band(mhz(434) + 75_000), Some(RuBand::Lpd));
+        assert_eq!(ru_band(mhz(446) + 625), Some(RuBand::Pmr));
+        // every channel has its number, and the well-known ones theirs
+        assert!((mhz(18)..mhz(520)).all(|f| ru_band(f).is_some() == ru_channel(f).is_some()));
+        let named = [(mhz(433) + 25_000, (RuBand::Lpd, 8)), (mhz(446) + 1_875, (RuBand::Pmr, 2)), (mhz(27) + 13_500, (RuBand::Cb, 15)), (mhz(27) + 25_500, (RuBand::Cb, 23)), (mhz(27) + 40_500, (RuBand::Cb, 40))];
+        named.into_iter().for_each(|(f, c)| assert_eq!(ru_channel(f), Some(c)));
+        for f in [0, mhz(26) + 99_500, mhz(27) + 41_500, mhz(434) + 77_500, mhz(446), mhz(446) + 10_625] {
+            assert_eq!(ru_band(f), None, "{f}");
+        }
+    }
+
+    /// Locked, no region and no Extend TX opens anything but the channels: every 10 Hz step the radio can key.
+    #[cfg(feature = "ru-lock")]
+    #[test]
+    fn ru_lock_holds() {
+        for f in (mhz(18)..mhz(64)).chain(mhz(136)..mhz(174)).chain(mhz(200)..mhz(260)).chain(mhz(400)..mhz(520)) {
+            let ok = ru_band(f).is_some();
+            assert!(check(f, Region::Us, true).is_ok() == ok && check(f, Region::Europe, false).is_ok() == ok, "{f}");
+        }
+        for (r, extend) in Region::ALL.into_iter().flat_map(|r| [(r, false), (r, true)]) {
+            for f in [mhz(28) + 40_000, mhz(145) + 50_000, mhz(156) + 80_000, mhz(223), mhz(433), mhz(446), mhz(462) + 56_250] {
+                assert_eq!(check(f, r, extend), Err(Refusal::OutOfBand), "{r:?} {f}");
+            }
+        }
+    }
+
+    /// "Loktionov" mode: LPD's 68 channels and nothing else.
+    #[cfg(feature = "ru-lock")]
+    #[test]
+    fn lpd_only_holds() {
+        set_ru(true, RU_LOW);
+        for f in (mhz(18)..mhz(64)).chain(mhz(136)..mhz(174)).chain(mhz(200)..mhz(260)).chain(mhz(400)..mhz(520)) {
+            assert_eq!(check(f, Region::Us, true).is_ok(), ru_band(f) == Some(RuBand::Lpd), "{f}");
+        }
+        set_ru(false, RU_LOW);
+        assert!(check(mhz(446) + 625, Region::Russia, false).is_ok());
+    }
 
     /// TX-1.1: the region's band plan: inside it transmit is allowed, outside it refused.
     #[test]
@@ -273,7 +441,7 @@ mod tests {
     #[test]
     fn region_names_and_weather() {
         let names: std::vec::Vec<&str> = Region::ALL.iter().map(|r| r.name()).collect();
-        assert_eq!(names, ["the US", "Canada", "the UK", "Europe", "Australia", "New Zealand", "Japan", "this region", "China", "Latin America", "the Philippines"]);
+        assert_eq!(names, ["the US", "Canada", "the UK", "Europe", "Australia", "New Zealand", "Japan", "this region", "China", "Latin America", "the Philippines", "Russia"]);
         let wx: std::vec::Vec<Region> = Region::ALL.into_iter().filter(|r| r.has_weather()).collect();
         assert_eq!(wx, [Region::Us, Region::Canada]);
     }
@@ -345,11 +513,11 @@ mod tests {
     }
 
     /// SETUP-3 (decisions 542, 557): a region is stored as 1 + its index in `ALL`, so the order there never changes:
-    /// China 9, Latin America 10, the Philippines 11.
+    /// China 9, Latin America 10, the Philippines 11, Russia 12.
     #[test]
     fn stored_order_is_fixed() {
         let at = |r| Region::ALL.iter().position(|&x| x == r).unwrap() + 1;
         assert_eq!((at(Region::Us), at(Region::Other), at(Region::China)), (1, 8, 9));
-        assert_eq!((at(Region::LatinAmerica), at(Region::Philippines)), (10, 11));
+        assert_eq!((at(Region::LatinAmerica), at(Region::Philippines), at(Region::Russia)), (10, 11, 12));
     }
 }

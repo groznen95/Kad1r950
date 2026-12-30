@@ -8,7 +8,7 @@ use crate::screens::activity::{mmss, txt};
 use crate::screens::parts::{self, wrap};
 use crate::screens::Cx;
 use crate::chan::ChannelStore;
-use crate::slot::{band_name, mode_chip, tone_text};
+use crate::slot::{band_label, mode_chip, tone_text};
 use crate::App;
 use ferrite_core::msg::SLOTS;
 use ferrite_ui::panel::Panel;
@@ -25,6 +25,7 @@ pub(super) fn render_transmit(this: Transmit, app: &mut App, lcd: &mut impl Pane
     let secs = if app.radio.keyed.is_some() { app.now.wrapping_sub(app.radio.t0) / 1000 } else { 0 };
     let (y, h) = place(s, s);
     let remote = app.remote_keyed();
+    app.page(lcd, s); // (PTT let go and the other slot's pressed between two frames: its card is elsewhere)
     if app.dirty(1, 1 + remote as u32) {
         parts::card(lcd, 6, y, 228, h, RED);
         lcd.fill_r(7, y + 1, 226, 20, 2, RED);
@@ -155,7 +156,7 @@ pub(super) fn render_transmit(this: Transmit, app: &mut App, lcd: &mut impl Pane
         t.push(" \u{b7} ".as_bytes());
         match sl.ch.filter(|_| sl.on_channel()) {
             Some(c) => t.push(c.name()),
-            None => t.push(band_name(sl.freq()).as_bytes()),
+            None => t.push(band_label(sl.freq()).as_bytes()),
         }
         t
     }

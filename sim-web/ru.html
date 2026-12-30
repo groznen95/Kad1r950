@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RT-950 Pro по-русски</title>
+<style>
+:root {
+  --bg: #14161a; --card: #1d2026; --line: #343a44; --text: #eceff3; --soft: #a9b1bc; --blue: #5aaaff; --on-blue: #08121f; --amber: #f2c14b;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root { --bg: #eef0f3; --card: #ffffff; --line: #cfd5dd; --text: #171a1f; --soft: #55606d; --blue: #0f62b8; --on-blue: #ffffff; --amber: #8a5a00; color-scheme: light; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 20px 48px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 36px; align-items: start; }
+.radio { position: sticky; top: 24px; }
+canvas { display: block; height: min(calc(100vh - 100px), 1012px); max-width: 100%; border-radius: 22px; outline: none; touch-action: none; cursor: pointer; }
+canvas:focus-visible { box-shadow: 0 0 0 3px var(--blue); }
+.now { min-height: 28px; margin: 12px 0 0; text-align: center; color: var(--soft); font-size: 15px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.01em; }
+h2 { font-size: 18px; margin: 32px 0 10px; }
+p { margin: 0 0 12px; max-width: 64ch; }
+.soft { color: var(--soft); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; text-align: left; }
+button:hover { border-color: var(--blue); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+button[aria-current="true"] { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+.demos { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.demos button { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.demos b { font-weight: 600; }
+.demos span { color: var(--soft); font-size: 14px; line-height: 1.4; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.row button { font-size: 15px; }
+kbd { font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; white-space: nowrap; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; align-items: baseline; }
+dt { margin: 0; } dd { margin: 0; color: var(--soft); }
+details { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 14px; }
+summary { cursor: pointer; font-size: 18px; font-weight: 600; }
+details > :nth-child(2) { margin-top: 12px; }
+#filter { width: 100%; max-width: 360px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+#screens { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
+#screens button { width: 100%; font-size: 15px; padding: 6px 10px; }
+#fail { color: var(--amber); }
+label { display: inline-flex; gap: 8px; align-items: center; }
+@media (max-width: 860px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 12px 12px 40px; }
+  .radio { position: static; }
+  canvas { height: auto; width: 100%; max-width: 420px; margin: 0 auto; }
+}
+@media (prefers-reduced-motion: no-preference) { button { transition: border-color .12s; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="radio">
+    <canvas id="radio" width="630" height="1012" tabindex="0" aria-label="Рация: экран и кнопки. Кнопки нажимаются мышью, пальцем или с клавиатуры."></canvas>
+    <p class="now" id="now" aria-live="polite">Включаю…</p>
+  </div>
+  <div>
+    <h1>RT-950 Pro по-русски</h1>
+    <p>Здесь работает сама прошивка вашей рации. Нажимайте кнопки на корпусе: мышью, пальцем или с клавиатуры.</p>
+    <p class="soft">Сигналы, рейсы и заряд батареи придуманы. В эфир ничего не уходит.</p>
+    <p id="fail" hidden></p>
+
+    <h2>Показать на рации</h2>
+    <p class="soft">Рация сама нажмёт нужные кнопки, а под ней будет видно, какие.</p>
+    <div class="demos" id="demos"></div>
+
+    <h2>Устроить событие</h2>
+    <div class="row" id="events"></div>
+
+    <h2>Память</h2>
+    <p class="soft">Каналы и настройки остаются в этом браузере до следующего раза.</p>
+    <div class="row">
+      <button type="button" id="again">Выключить и включить</button>
+      <button type="button" id="blank">Первое включение</button>
+      <button type="button" id="reset">Вернуть всё как было</button>
+      <label><input type="checkbox" id="sound" checked> Звук кнопок</label>
+    </div>
+
+    <details>
+      <summary>Клавиатура</summary>
+      <dl>
+        <dt><kbd>0</kbd>–<kbd>9</kbd></dt><dd>цифры</dd>
+        <dt><kbd>,</kbd> <kbd>.</kbd></dt><dd>кнопки * и #</dd>
+        <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>стрелки</dd>
+        <dt><kbd>Enter</kbd></dt><dd>MENU, она же OK</dd>
+        <dt><kbd>Esc</kbd></dt><dd>BACK, назад</dd>
+        <dt><kbd>S</kbd></dt><dd>A·B·C, следующий слот</dd>
+        <dt><kbd>V</kbd></dt><dd>V/M, частота или канал</dd>
+        <dt><kbd>Q</kbd> <kbd>W</kbd></dt><dd>боковые SIDE1 и SIDE2</dd>
+        <dt><kbd>Пробел</kbd></dt><dd>PTT, передача</dd>
+        <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>ручка, она же колесо мыши</dd>
+      </dl>
+      <p class="soft" style="margin-top:12px">Раскладка не важна. Долгое нажатие: держите кнопку 0,7 секунды.</p>
+    </details>
+
+    <details>
+      <summary>Все экраны</summary>
+      <p><input id="filter" type="search" placeholder="Найти экран" aria-label="Найти экран"></p>
+      <ul id="screens"></ul>
+    </details>
+
+    <details>
+      <summary>Об этой странице</summary>
+      <p>«Kad1r950», неофициальная личная сборка на основе прошивки Ferrite (лицензия PolyForm Noncommercial 1.0.0). Не для продажи.</p>
+      <p class="soft">Терминала, картинок SSTV из файла и звука эфира здесь нет.</p>
+    </details>
+  </div>
+</main>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const canvas = $('radio'), ctx = canvas.getContext('2d');
+  const EVENTS = [[0, 'Пришло сообщение APRS'], [9, 'Ретранслятор'], [16, 'Передатчик для поиска'], [14, 'Радиостанция FM'], [3, 'Bluetooth'], [2, 'GPS: выкл, поиск, есть'],
+    [15, 'Микрофон-гарнитура'], [4, 'Батарея: норма, мало, пусто'], [12, 'Погасить экран'], [10, 'Другой вид главного экрана'], [5, 'Выключатель']];
+  // M menu, P PTT, digits; "!" held; wN waits N ms; kN turns the knob; from LPD 1 as a channel, or with 1 at the end as a frequency
+  const DEMOS = [
+    ['Говорить на LPD', 'Первый канал LPD, разрешённая мощность', 'P!3000'],
+    ['Запрет передачи', '145,500 МГц: рация откажет', '1 4 5 5 0 0 w900 P!1800', 1],
+    ['Мощность', 'Разрешённая или полная', 'M w500 2 w900 k1 w1500 k-1'],
+    ['Канал по номеру', 'Си-Би 9 записан под номером 209', '2 0 9 w1500 M'],
+    ['Рейсы ACARS', 'Самолёты рядом с Москвой', 'M w400 0 w400 3 w400 8 w9000'],
+    ['Самолёты на карте', 'Подождите полминуты: рация их услышит', 'M w400 0 w400 3 w400 8 w9000 w9000 w9000 M!900 w600 5'],
+    ['Режим «Локтионов»', 'Только LPD, выход по коду', 'M w400 0 w400 9 w400 3 w400 4 w1500'],
+    ['Язык', 'Русский или английский', 'M w400 0 w400 7 w400 3 w400 6 w1500'],
+    ['Панорама', 'Что слышно рядом с частотой', '1! w4000'],
+    ['Участки поиска', 'Авиация, река, железная дорога', 'M w400 0 w400 1 w400 4 w1500'],
+    ['Настройка мощности', 'Подбор разрешённой по ваттметру', 'M w400 0 w400 8 w400 9 w1500'],
+  ];
+  const NAMES = { M: 'MENU', B: 'BACK', V: 'V/M', S: 'A·B·C', P: 'PTT', U: '▲', D: '▼', L: '◀', R: '▶', '*': '*', '#': '#' };
+  const CODE = { M: 12, B: 15, V: 14, S: 13, P: 22, U: 16, D: 17, L: 18, R: 19, '*': 10, '#': 11 };
+  const KEYS = { Comma: 10, Period: 11, Enter: 12, NumpadEnter: 12, KeyS: 13, KeyV: 14, Escape: 15, ArrowUp: 16, ArrowDown: 17, ArrowLeft: 18, ArrowRight: 19, KeyQ: 20, KeyW: 21, Space: 22 };
+  for (let i = 0; i < 10; i++) KEYS['Digit' + i] = KEYS['Numpad' + i] = i;
+  const SCREENS = [
+    [0, 'Главный экран'],
+    [1, 'Ввод частоты'],
+    [2, 'Правка канала'],
+    [3, 'Правка значения'],
+    [4, 'Тоны CTCSS и DCS'],
+    [5, 'Ввод текста'],
+    [6, 'Ввод координат'],
+    [7, 'Сохранить канал'],
+    [8, 'Добавить репитер'],
+    [9, 'Правка участка'],
+    [10, 'Правка зоны'],
+    [12, 'DTMF: набор'],
+    [13, 'DTMF: память'],
+    [15, 'Новое сообщение'],
+    [16, 'Быстрые сообщения'],
+    [17, 'Контакты'],
+    [18, 'Ввод PIN'],
+    [19, 'Подтверждение'],
+    [20, 'Предупреждение о передаче'],
+    [21, 'Первая настройка'],
+    [22, 'Карта кнопок'],
+    [23, 'Передача'],
+    [24, 'Отказ в передаче'],
+    [25, 'Аварийная частота'],
+    [26, 'Сканирование'],
+    [27, 'Панорама'],
+    [28, 'Режим КВ'],
+    [29, 'Поиск тона'],
+    [30, 'Частотомер'],
+    [31, 'Тревога'],
+    [32, 'Ретранслятор'],
+    [33, 'Шумодав'],
+    [34, 'Журнал'],
+    [35, 'Запись журнала'],
+    [36, 'APRS: кто слышен'],
+    [37, 'APRS: станция'],
+    [38, 'APRS: отправлено'],
+    [39, 'APRS: сообщения'],
+    [40, 'APRS: переписка'],
+    [73, 'APRS: весь обмен'],
+    [41, 'Каналы'],
+    [42, 'Зоны'],
+    [43, 'Участки поиска'],
+    [44, 'Пропущенные частоты'],
+    [45, 'Точки GPS'],
+    [46, 'Путь к точке'],
+    [47, 'GPS'],
+    [76, 'Карта'],
+    [48, 'КВ: недавние'],
+    [49, 'Быстрое меню'],
+    [50, 'Всё меню'],
+    [51, 'Группа настроек'],
+    [52, 'Список настроек'],
+    [53, 'Состояние'],
+    [54, 'О прошивке'],
+    [55, 'Калибровка'],
+    [56, 'Проверка кнопок'],
+    [57, 'Точный шумодав'],
+    [59, 'Режим SSB'],
+    [60, 'Связь с компьютером'],
+    [61, 'Запись с компьютера'],
+    [62, 'Выключение'],
+    [63, 'Батарея пуста'],
+    [64, 'Почтовый ящик'],
+    [68, 'Завершение обновления'],
+    [69, 'Спутники'],
+    [70, 'Автоответ'],
+    [71, 'Картинки SSTV'],
+    [72, 'Самолёты ACARS'],
+    [74, 'Умный маяк'],
+    [75, 'Поиск передатчика'],
+  ];
+
+  let x;
+  try {
+    const b = atob(document.getElementById('wasm').textContent.trim()), a = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    x = (await WebAssembly.instantiate(a, {})).instance.exports;
+  } catch (e) {
+    $('fail').textContent = 'Симулятор не запустился. Откройте файл в новой версии Chrome, Safari или Firefox. (' + e.message + ')';
+    $('fail').hidden = false; $('now').textContent = '';
+    return;
+  }
+
+  // the radio's memory, kept in the browser; without storage it lives until the page closes
+  const store = f => new Promise(ok => {
+    try {
+      const r = indexedDB.open('rt950-ru-2', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onerror = () => ok();
+      r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'), q = f(t.objectStore('kv')); t.oncomplete = () => { r.result.close(); ok(q && q.result); }; t.onerror = () => ok(); };
+    } catch (_) { ok(); }
+  });
+  let saved = await store(s => s.get('flash'));
+  const save = force => {
+    if (!x.flash_changed() && !force) return;
+    const p = x.flash_image();
+    saved = new Uint8Array(x.memory.buffer, p, x.flash_len()).slice();
+    store(s => s.put(saved, 'flash'));
+  };
+  const start = blank => {
+    if (blank) x.init_blank(2);
+    else {
+      if (saved) { const p = x.flash_stage(saved.length); new Uint8Array(x.memory.buffer, p, saved.length).set(saved); }
+      x.init(2, 0);
+    }
+    x.set_clock(Math.floor(Date.now() / 1000));
+    canvas.width = x.width(); canvas.height = x.height();
+  };
+  start(false);
+  $('now').textContent = '';
+  addEventListener('pagehide', () => { x.flush(); save(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { x.flush(); save(false); } });
+
+  // sound: the radio's key beeps
+  let audio = null, beeps = 0;
+  const beep = () => {
+    const b = x.beeps() >>> 0, n = b >>> 24;
+    if (n === beeps) return;
+    beeps = n;
+    if (!$('sound').checked || !audio) return;
+    const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(), len = Math.max((b >>> 16 & 255) / 1000, 0.02);
+    o.frequency.value = b & 0xFFFF; g.gain.value = 0.05;
+    g.gain.setValueAtTime(0.05, t + len); g.gain.linearRampToValueAtTime(0, t + len + 0.01);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len + 0.02);
+  };
+  const wake = () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (_) {} };
+  addEventListener('pointerdown', wake); addEventListener('keydown', wake);
+
+  // a demo: the keys it presses, one after another; any key or click of yours stops it
+  let run = 0;
+  const wait = ms => new Promise(ok => setTimeout(ok, ms));
+  const stop = () => { run++; $('now').textContent = ''; };
+  async function demo(title, script, vfo) {
+    const me = ++run;
+    x.ready(vfo ? 1 : 0); await wait(600);
+    const done = [];
+    for (const k of script.split(' ')) {
+      if (me !== run) return;
+      if (k[0] === 'w') { await wait(+k.slice(1)); continue; }
+      if (k[0] === 'k') { const d = +k.slice(1); done.push('ручка'); x.knob(Math.sign(d)); }
+      else {
+        const c = k[0], hold = k.includes('!') ? +k.split('!')[1] || 900 : 110, code = c in CODE ? CODE[c] : +c;
+        done.push((NAMES[c] || c) + (hold > 200 ? ' (держать)' : ''));
+        $('now').textContent = title + ': ' + done.join('  ');
+        x.key(code, 1); await wait(hold); x.key(code, 0);
+      }
+      $('now').textContent = title + ': ' + done.join('  ');
+      await wait(260);
+    }
+  }
+  $('demos').innerHTML = DEMOS.map(([t, d], i) => `<button type="button" data-i="${i}"><b>${t}</b><span>${d}</span></button>`).join('');
+  const toRadio = () => { canvas.focus({ preventScroll: true }); if (matchMedia('(max-width: 860px)').matches) canvas.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('demos').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { toRadio(); const d = DEMOS[b.dataset.i]; demo(d[0], d[2], d[3]); } });
+  $('events').innerHTML = EVENTS.map(([id, t]) => `<button type="button" data-ev="${id}">${t}</button>`).join('');
+  $('events').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { stop(); x.event(+b.dataset.ev); toRadio(); } });
+
+  $('again').addEventListener('click', () => { stop(); x.flush(); save(false); start(false); toRadio(); });
+  $('blank').addEventListener('click', () => { stop(); start(true); toRadio(); });
+  $('reset').addEventListener('click', async () => { stop(); saved = undefined; await store(s => s.delete('flash')); start(false); toRadio(); });
+
+  const list = $('screens');
+  list.innerHTML = SCREENS.map(([i, t]) => `<li><button type="button" data-i="${i}">${t}</button></li>`).join('');
+  list.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { stop(); x.jump(+b.dataset.i); toRadio(); } });
+  $('filter').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); for (const li of list.children) li.hidden = !li.textContent.toLowerCase().includes(q); });
+
+  // the radio's own keys
+  const at = e => { const r = canvas.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) * canvas.width / r.width), Math.floor((e.clientY - r.top) * canvas.height / r.height)]; };
+  let held = false;
+  canvas.addEventListener('pointerdown', e => { stop(); held = true; canvas.setPointerCapture(e.pointerId); canvas.focus({ preventScroll: true }); x.mouse(...at(e), 1); e.preventDefault(); });
+  canvas.addEventListener('pointermove', e => { if (held) x.mouse(...at(e), 1); });
+  const up = e => { if (held) { held = false; x.mouse(...at(e), 0); } };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  let wheel = 0;
+  canvas.addEventListener('wheel', e => { e.preventDefault(); wheel += e.deltaY; while (Math.abs(wheel) >= 40) { x.knob(wheel < 0 ? 1 : -1); wheel -= Math.sign(wheel) * 40; } }, { passive: false });
+  canvas.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const turn = { BracketLeft: -1, BracketRight: 1 }[e.code];
+    if (turn) { stop(); x.knob(turn); e.preventDefault(); }
+    else if (e.code in KEYS) { e.preventDefault(); if (!e.repeat) { stop(); x.key(KEYS[e.code], 1); } }
+  });
+  canvas.addEventListener('keyup', e => { if (e.code in KEYS) { x.key(KEYS[e.code], 0); e.preventDefault(); } });
+  canvas.addEventListener('blur', () => { for (const c of new Set(Object.values(KEYS))) x.key(c, 0); });
+
+  const t0 = performance.now();
+  let n = 0;
+  (function frame() {
+    const p = x.frame(Math.floor(performance.now() - t0));
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(x.memory.buffer, p, canvas.width * canvas.height * 4), canvas.width, canvas.height), 0, 0);
+    beep();
+    if ((n++ & 63) === 0) save(false);
+    requestAnimationFrame(frame);
+  })();
+  canvas.focus({ preventScroll: true });
+})();
+</script>
+</body>
+</html>

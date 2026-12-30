@@ -277,7 +277,7 @@ mod tests {
             assert_eq!(i, f.glyphs.len());
             assert_eq!(f.index(0x1F), None);
         }
-        assert_eq!((UI_12.index(' ' as u32), UI_12.index('~' as u32), UI_12.index('\u{2605}' as u32)), (Some(0), Some(94), Some(98)));
+        assert_eq!((UI_12.index(' ' as u32), UI_12.index('~' as u32), UI_12.index('\u{2605}' as u32)), (Some(0), Some(94), Some(162))); // after А-я
         assert!(UI_15B.has('\u{b1}') && !UI_15B.has('\u{2605}') && DIG_46.has('-') && !DIG_46.has(','));
     }
 

@@ -84,7 +84,7 @@ pub(crate) fn def(p: Page) -> PageDef {
                 Help::SideKeys => ("Side keys", hints!("#" "Menu numbers", "BACK" "Back")),
                 Help::MenuNos => ("Menu numbers", hints!("#" "LEDs", "BACK" "Back")),
                 Help::Leds => ("LEDs", hints!("#" "Manual", "BACK" "Back")),
-                Help::Manual => ("Manual", hints!("#" "Holds", "BACK" "Back")),
+                Help::Manual => (if cfg!(feature = "ru") { "The manual" } else { "Manual" }, hints!("#" "Holds", "BACK" "Back")),
             };
             PageDef { title, rows: &NONE, note: Note::None, hints }
         }
@@ -112,7 +112,7 @@ pub(crate) fn def(p: Page) -> PageDef {
             note: Note::None,
             hints: hints!("OK" "Use it", "BACK" "Not now"),
         },
-        Page::PowerOff | Page::EmptyBattery => PageDef { title: "Power", rows: &NONE, note: Note::None, hints: Hints::NONE },
+        Page::PowerOff | Page::EmptyBattery => PageDef { title: if cfg!(feature = "ru") { "Supply" } else { "Power" }, rows: &NONE, note: Note::None, hints: Hints::NONE },
         Page::FinishUpdate => PageDef { title: "Update", rows: &NONE, note: Note::None, hints: hints!("BACK" "Use it") },
         Page::Mailbox => PageDef {
             title: "Mailbox",

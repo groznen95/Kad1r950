@@ -7,7 +7,7 @@
 //! TX-37); a refusal names its field, so each caller heads it its own way ("Power: ...", `power: ...`).
 
 use crate::chan::{rx_ok, Channel, FLAG_APRS, FLAG_HIDDEN, FLAG_PRIORITY, FLAG_RX_ONLY, FLAG_SKIP, NO_ZONE, ZoneId};
-use crate::slot::{band_near, band_step, Item, STEPS};
+use crate::slot::{band_near, band_step, power_step, power_text, Item, STEPS};
 use ferrite_core::freq::{mhz, Freq10};
 use ferrite_core::txplan::Region;
 use ferrite_ui::text::Buf;
@@ -206,7 +206,8 @@ impl ChField {
             ChField::Flag(FLAG_PRIORITY) => "Priority",
             ChField::Flag(_) => "Flag",
             ChField::Scan => "Scan",
-            ChField::Home => "Home",
+            // ("Home" is the main screen in the Russian table)
+            ChField::Home => if cfg!(feature = "ru") { "Home ch." } else { "Home" },
         }
     }
 
@@ -215,6 +216,7 @@ impl ChField {
     pub fn text(self, c: &Channel, home: Option<u16>, long: bool, b: &mut Buf<16>) {
         b.clear();
         match self {
+            ChField::It(Item::Power) => b.set(power_text(c.cfg.tx_of(c.rx), c.cfg.power, long).as_bytes()),
             ChField::It(it) => it.text(&c.cfg, long, b),
             ChField::Flag(bit) => b.set(if c.flags & bit != 0 { b"On" } else { b"Off" }),
             ChField::Scan => b.set(SCAN_TEXT[c.scan() as usize].as_bytes()),
@@ -287,6 +289,7 @@ impl ChField {
                 }
                 return Err(why.unwrap_or(Refusal::HfMode));
             }
+            (ChField::It(Item::Power), Op::Step(d)) => set_item(&mut n, Item::Power, power_step(c.cfg.tx_of(c.rx), c.cfg.power as i32 + d, d), cx.region),
             (ChField::It(it), Op::Step(d)) => set_item(&mut n, it, it.get(&c.cfg).0 + d, cx.region),
             (ChField::It(Item::Squelch), Op::Reset) => set_item(&mut n, Item::Squelch, 0, cx.region),
             (ChField::It(it), Op::Reset) => set_item(&mut n, it, it.default_of(), cx.region),

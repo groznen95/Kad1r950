@@ -67,7 +67,7 @@ impl<const N: usize> Text<N> {
 }
 
 /// Regions (0 9 4).
-pub const REGION_LIST: [&str; 11] = [
+pub const REGION_LIST: [&str; 12] = [
     "United States",
     "Canada",
     "United Kingdom",
@@ -79,18 +79,21 @@ pub const REGION_LIST: [&str; 11] = [
     "China",
     "Latin America",
     "Philippines",
+    "Russia",
 ];
 
 /// The regions as the lists show them: Canada first, then by name, Other last (Alex, Nov 9, 2026). Each entry is
 /// the stored value (1 + its index in [`REGION_LIST`]), so the order changes nothing saved.
-pub const REGION_ORDER: [u8; 11] = [2, 5, 9, 4, 7, 10, 6, 11, 3, 1, 8];
+/// A Russian build (`txplan::RU_LOCK`) starts with Russia.
+pub const REGION_ORDER: [u8; 12] =
+    if ferrite_core::txplan::RU_LOCK { [12, 2, 5, 9, 4, 7, 10, 6, 11, 3, 1, 8] } else { [2, 5, 9, 4, 7, 10, 6, 11, 12, 3, 1, 8] };
 
 /// The stored region shown at `row` of the lists ([`REGION_ORDER`]).
 pub fn region_at(row: u8) -> u8 {
     REGION_ORDER[row as usize % REGION_ORDER.len()]
 }
 
-/// The list row of a stored region (1-11); 0 for one not set.
+/// The list row of a stored region (1-12); 0 for one not set.
 pub fn region_row(region: u8) -> u8 {
     REGION_ORDER.iter().position(|&r| r == region).unwrap_or(0) as u8
 }
@@ -104,6 +107,9 @@ pub const TIME_ZONES: [i8; 38] = [
 pub const TZ_DEFAULT: u8 = 14;
 
 const _: () = assert!(TIME_ZONES[TZ_DEFAULT as usize] == 0);
+/// UTC+3.
+pub const TZ_MOSCOW: u8 = 17;
+const _: () = assert!(TIME_ZONES[TZ_MOSCOW as usize] == 12);
 
 pub const CLOCKS: [&str; 2] = ["24 h", "12 h"];
 /// 0 2 6 2, FM AGC: 0 is Auto, 1-10 fixed gain (0-36 dB in 4 dB steps).
@@ -466,6 +472,18 @@ pub struct Settings {
     /// 0 1 6 Dual scan (SCAN-30): a channel scan spanning both bands walks them at once, on both chips. Off by default:
     /// it uses more battery. Stored at the record's end: an older record reads Off.
     pub dual_scan: bool,
+    /// 0 7 3 6 (feature `ru`): the screens in English; Russian by default.
+    pub english: bool,
+    /// 0 9 3 4 (feature `ru-lock`), "Loktionov" mode: transmit on LPD only, until its 4-digit code is typed. The
+    /// reset and settings from the link keep both.
+    pub lokt: bool,
+    pub lokt_pin: u16,
+    /// The flight (SU123) or aircraft (RA-73001) followed on the ACARS screen, empty for none ([`crate::App::acars_follow`]).
+    pub acars_track: Text<8>,
+    /// 0 8 9 (feature `ru-lock`): the permitted power's PA drive on LPD and on PMR, percent of Low's
+    /// ([`ferrite_core::txplan::ru_low`]). This radio's own trim: settings from the link keep both.
+    pub low_lpd: u8,
+    pub low_pmr: u8,
 }
 
 /// TONE-21.5 (0 7 5 8): [`Settings::permit_vol`]'s stored value for no change from Beep volume.
@@ -767,6 +785,12 @@ impl Settings {
         msg_card: true,
         picture_time: 0,
         dual_scan: false,
+        english: false,
+        lokt: false,
+        lokt_pin: 0,
+        acars_track: Text::EMPTY,
+        low_lpd: ferrite_core::txplan::RU_LOW[0],
+        low_pmr: ferrite_core::txplan::RU_LOW[1],
     };
 
     /// Values a stored or linked record may hold out of range, brought back in (load_settings, the link's
@@ -782,6 +806,11 @@ impl Settings {
             }
             self.mic_v2 = true;
         }
+    }
+
+    /// What the transmit rules go by (`ferrite_core::txplan::set_ru`).
+    pub fn tell_ru(&self) {
+        ferrite_core::txplan::set_ru(self.lokt, [self.low_lpd, self.low_pmr]);
     }
 
     pub fn sanitize(&mut self) {
@@ -848,6 +877,7 @@ impl Settings {
         if self.permit_vol > PERMIT_VOL_TOP {
             self.permit_vol = PERMIT_VOL_ZERO; // TONE-21.5
         }
+        (self.low_lpd, self.low_pmr) = (self.low_lpd.clamp(1, 100), self.low_pmr.clamp(1, 100));
     }
 
     /// TONE-21.5 (0 7 5 8): the talk permit's volume as steps from Beep volume (-5 to +5).
@@ -917,7 +947,7 @@ impl Settings {
     /// The region's name, or "Not set".
     pub fn region_name(&self) -> &'static str {
         match self.region {
-            1..=11 => REGION_LIST[self.region as usize - 1],
+            1..=12 => REGION_LIST[self.region as usize - 1],
             _ => "Not set",
         }
     }

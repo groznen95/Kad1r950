@@ -42,10 +42,16 @@ impl App {
     /// VFO-25: a slot still on its factory frequency (A 146.520, B 443.475: US frequencies) that the chosen region
     /// refuses moves to 145.500 or 433.500, in band in every region. Users who chose the UK in setup found every
     /// key-up refused (Nov 17, 2026). A frequency the user tuned is never touched.
+    /// The Russian build's: LPD 1 and PMR 1, and Moscow's time zone unless one was picked.
     pub(crate) fn region_start(&mut self) {
         use ferrite_core::freq::mhz;
         let region = self.set.tx_region();
-        for (i, (factory, start)) in [(mhz(146) + 52_000, mhz(145) + 50_000), (mhz(443) + 47_500, mhz(433) + 50_000)].into_iter().enumerate() {
+        let ru = ferrite_core::txplan::RU_LOCK && region == ferrite_core::txplan::Region::Russia;
+        if ru && self.set.tz == crate::settings::TZ_DEFAULT {
+            self.set.tz = crate::settings::TZ_MOSCOW;
+        }
+        let (a, b) = if ru { (mhz(433) + 7_500, mhz(446) + 625) } else { (mhz(145) + 50_000, mhz(433) + 50_000) };
+        for (i, (factory, start)) in [(mhz(146) + 52_000, a), (mhz(443) + 47_500, b)].into_iter().enumerate() {
             let s = &mut self.slots[i];
             if s.vfo_mode && s.vfo == factory && ferrite_core::txplan::check(factory, region, false).is_err() {
                 s.vfo = start;
@@ -506,7 +512,8 @@ impl ufmt::uDisplay for Txt<'_> {
         /// One copy, not one for each buffer size.
         #[inline(never)]
         fn text(b: &[u8]) -> &str {
-            ferrite_core::strtab::utf8(b).unwrap_or("?")
+            // SAFETY: the writer only copies the bytes. (A name's one-byte Russian letters aren't UTF-8: ferrite_core::name.)
+            unsafe { core::str::from_utf8_unchecked(b) }
         }
         f.write_str(text(self.0))
     }
@@ -589,7 +596,7 @@ pub fn compass(lcd: &mut impl Panel, cx: i32, cy: i32, r: i32, deg: Option<u16>)
     ferrite_ui::canvas::banded(lcd, cx - r - 1, cy - r - 1, 2 * r + 3, 2 * r + 3, BG, |lcd| {
         let _dial = w::overlap_ok(); // the N and the needle on the dial
         ring(lcd, cx, cy, r, 2, LINE);
-        lcd.text4(cx - 4, cy - r + 17, b"N", &BODY, SUB, BG);
+        lcd.text4(cx - 4, cy - r + 17, ferrite_ui::tr::compass(b"N"), &BODY, SUB, BG);
         match deg {
             Some(d) => {
                 arrow(lcd, cx, cy, r / 2, d as i32, BLUE, BG);
@@ -739,6 +746,12 @@ pub fn age_text(s: u32, b: &mut Buf<12>) {
         _ if m < 24 * 60 => uwrite!(b, "{} h", m / 60),
         _ => uwrite!(b, "{} d", m / 1440),
     };
+}
+
+/// For a page's gate: another number when one of these items' [`age_text`] may read otherwise, which it does between
+/// clock minutes with the store untouched (ferrite#508).
+pub(crate) fn ages(items: impl Iterator<Item = u16>, ago_s: impl Fn(u16) -> Option<u32>) -> u32 {
+    items.filter_map(ago_s).fold(0, |n, s| n.wrapping_add(if s < 60 { s } else { 60 + s / 60 }))
 }
 
 /// The clock minute `ago_s` before `now_min` (minutes of the day), as "14:10"; "--:--" without either (INBOX-6.1).

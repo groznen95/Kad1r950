@@ -279,7 +279,13 @@ pub(crate) fn reset_all(app: &mut App, store: &impl ChannelStore) {
 /// Every setting back to its default, the PIN with them (PIN-4); channels, calibration and the SSB patch are
 /// not touched here (PIN-8).
 pub(crate) fn reset_settings(app: &mut App) {
-    *app.set = crate::settings::Settings { setup_done: app.set.setup_done, ..crate::settings::Settings::DEFAULT };
+    let old = *app.set;
+    *app.set = crate::settings::Settings { setup_done: old.setup_done, ..crate::settings::Settings::DEFAULT };
+    if old.lokt {
+        // "Loktionov" mode ends with its code only
+        (app.set.lokt, app.set.lokt_pin) = (true, old.lokt_pin);
+        (app.set.pin_misses, app.set.pin_wait) = (old.pin_misses, old.pin_wait);
+    }
     (app.watch, app.watch_on) = (1, 1);
     app.bsave = crate::BSAVE_DEFAULT;
     app.recent = [None; 3];

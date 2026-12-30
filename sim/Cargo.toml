@@ -28,6 +28,10 @@ name = "ferrite-sim-record"
 path = "src/bin/record.rs"
 
 [features]
+# The firmware's Russian transmit lock, to see it on the PC: `cargo simw --features ru-lock`
+ru-lock = ["ferrite-app/ru-lock"]
+# The Russian screens and text pack, as the firmware has them
+ru = ["ferrite-app/ru"]
 # The fake radio's answers to the terminal's bench commands (decision 151); the sims are user builds without it.
 bench = ["ferrite-core/bench", "ferrite-app/bench", "ferrite-app/bench-extra"]
 # The RM-08 (ferrite_core::model): its 320 x 240 screen.

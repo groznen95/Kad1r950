@@ -138,9 +138,9 @@ impl R {
 
     fn acars(&mut self, reg: &str, text: &str) {
         let mut b = [0u8; 300];
-        let f = ferrite_core::acars::Fields { mode: b'2', reg: reg.as_bytes(), ack: ferrite_core::acars::NAK, label: *b"H1", block: b'1', msgno: b"M09A", flight: b"AC0001", text: text.as_bytes(), more: false };
+        let f = ferrite_core::acars::Fields { mode: b'2', reg: reg.as_bytes(), ack: ferrite_core::acars::NAK, label: *b"H1", block: b'1', msgno: b"M09A", flight: b"      ", text: text.as_bytes(), more: false };
         let n = ferrite_core::acars::encode(&f, &mut b);
-        self.t += 60_000;
+        self.t += 10_000; // (a menu left alone 30 s closes)
         self.st.extra.acars.frame(&b[..n], mhz(131), self.t / 1000).unwrap();
     }
 
@@ -168,8 +168,10 @@ impl R {
         v.extend((0..d.zones()).filter_map(|i| d.zone_name(i).map(|n| format!("zone {i}. {}", s(n.as_bytes())))));
         v.extend((0..d.messages()).filter_map(|i| d.message(i)).map(|m| format!("message {} {}", s(m.peer.as_bytes()), s(m.text.as_bytes()))));
         let to = d.draft().to;
-        if !to.is_empty() {
-            v.push(format!("writing to {}", s(to.as_bytes())));
+        for (what, who) in [("writing to", to.as_bytes()), ("following", self.app.settings().acars_track.as_bytes())] {
+            if !who.is_empty() {
+                v.push(format!("{what} {}", s(who)));
+            }
         }
         // (with the channel or the event it is of)
         let f = self.app.slot(0).freq();
@@ -548,6 +550,7 @@ const PAGES: &[Page] = &[
     page("event", &EVENTS, Dest::EventLog, ">>M", true, &["#"]),
     // ACARS-7
     page("ACARS message", &ACARS, Dest::Acars, ">>M", true, &[]),
+    page("ACARS options", &ACARS, Dest::Acars, ">>m", false, &["M"]),
 ];
 
 /// `p` opened on its list, and the item picked: the list's third (where the page says which one it is, that one).
@@ -748,7 +751,7 @@ use Kept::{Exempt, Tried};
 
 /// All that is [`Tried`] below, as [`kind`] names it.
 const TRIED: &[&str] = &[
-    "Acars", "Aprs", "Browse", "Confirm DeleteChannel", "Confirm DeletePreset", "Confirm DeleteZone", "Entry Setting(RangeStart", "Gps", "Log", "Msgs", "Options Chat", "Options Contacts", "Options Msg", "Options Station",
+    "Acars", "Aprs", "Browse", "Confirm DeleteChannel", "Confirm DeletePreset", "Confirm DeleteZone", "Entry Setting(RangeStart", "Gps", "Log", "Msgs", "Options Acars", "Options Chat", "Options Contacts", "Options Msg", "Options Station",
     "Options Waypoints", "ScanLists", "Text Channel", "Text ContactName", "Text Preset", "Text Zone", "Zones",
 ];
 
@@ -802,7 +805,7 @@ fn on_a_list(s: Screen) -> Kept {
 
 fn options(of: Of) -> Kept {
     match of {
-        Of::Contacts | Of::Waypoints | Of::Station | Of::Chat | Of::Msg => Tried,
+        Of::Contacts | Of::Waypoints | Of::Station | Of::Chat | Of::Msg | Of::Acars => Tried,
         Of::MsgSending | Of::MsgEnded => Exempt("as Of::Msg, the same rows"),
         Of::Log | Of::Heard | Of::Messages | Of::Gps | Of::Scope | Of::Channels | Of::AprsCard | Of::PagerCard => Exempt("on the whole list, no item"),
     }
@@ -822,7 +825,7 @@ fn text(t: TextFor) -> Kept {
         TextFor::ChannelName => Exempt("on the slot's channel (theme_1.rs)"),
         TextFor::SaveName | TextFor::ContactCall | TextFor::GridWaypoint => Exempt("a new one"),
         TextFor::DtmfName(_) => Exempt("a fixed place"),
-        TextFor::Callsign | TextFor::PowerOn | TextFor::GridFixed | TextFor::Capcode | TextFor::Clock | TextFor::AprsPath | TextFor::ReplyTo => Exempt("a setting"),
+        TextFor::Callsign | TextFor::PowerOn | TextFor::GridFixed | TextFor::Capcode | TextFor::Clock | TextFor::AprsPath | TextFor::ReplyTo | TextFor::Flight => Exempt("a setting"),
     }
 }
 

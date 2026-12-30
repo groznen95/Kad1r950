@@ -151,7 +151,7 @@ impl Sstv {
     pub(crate) fn sends_on(app: &App) -> (ferrite_core::freq::Freq10, &'static str) {
         let f = super::transmit::tx_freq(app, app.active);
         let p = app.slot(app.active).cfg().power;
-        (f, ["Low", "Mid", "High"][ferrite_core::txcal::band_power(f, p) as usize % 3])
+        (f, crate::slot::power_text(f, ferrite_core::txcal::band_power(f, p), true))
     }
 
     /// The three lines under the picture: what it is (l1, l2) and the slot listened on or the mode # picked (l3).

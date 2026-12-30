@@ -179,7 +179,7 @@ impl Source for Rd<'_> {
 
 /// The record as the link reads it (`settings_record`): the PIN and its counters as zeros (LINK-7).
 pub fn record_of(s: &Settings) -> Vec<u8> {
-    let m = Settings { pin: 0, pin_misses: 0, pin_wait: 0, ..*s };
+    let m = Settings { pin: 0, pin_misses: 0, pin_wait: 0, lokt_pin: 0, ..*s };
     let mut b = Bytes(Vec::new());
     m.save(&mut b);
     b.0

@@ -383,7 +383,8 @@ impl TxCal {
                 18..=63 => hf_entry(mhz) < Self::HF_POINTS && self.bad & 8 == 0,
                 _ => false,
             };
-        (v != 0 && (v != 0xFF || full)).then_some(v)
+        let share = if level == 2 { crate::txplan::ru_low(f) } else { 100 };
+        (v != 0 && (v != 0xFF || full)).then_some((v as u32 * share as u32 / 100).max(1) as u8)
     }
 }
 
@@ -441,7 +442,11 @@ impl TxCal {
 /// TX-9: the level that actually keys on `f` for the chosen `power` (0 Low, 1 Mid, 2 High). On the 1.25 m PA path
 /// (200-300 MHz, 243.0 MHz included) it is always Low: Mid and High draw more current there for no more RF out, and
 /// only stress the finals (decision 260). Every other band keys at the chosen level.
+/// Russia (`txplan::RU_LOCK`): CB is Low only (4 W at most); LPD and PMR key limited ([`crate::txplan::ru_low`]) or, on High, in full.
 pub fn band_power(f: Freq10, power: u8) -> u8 {
+    if crate::txplan::RU_LOCK {
+        return if crate::txplan::ru_two_powers(f) && power == 2 { 2 } else { 0 };
+    }
     if (200..300).contains(&(f / 100_000)) {
         0
     } else {
@@ -998,6 +1003,29 @@ mod tests {
         assert_eq!(TxCal::read(&b).unwrap().tone_dev(885, 2), 0x7F, "never past the field (stock wraps)");
         b[TONE_AT + 1] = 0x80;
         assert_eq!(TxCal::read(&b).err(), Some(Fault::ToneGain));
+    }
+
+    /// Russia: CB is always Low; LPD and PMR are limited on Low and Mid, in full on High only. 0 8 9 sets the limited
+    /// drive, never past Low's own.
+    #[cfg(feature = "ru-lock")]
+    #[test]
+    fn ru_power() {
+        let c = TxCal::read(&sector(GAUGE_DEFAULT)).expect("valid");
+        let (cb, lpd, pmr) = (mhz(27) + 13_500, mhz(433) + 7_500, mhz(446) + 625);
+        assert_eq!([0, 1, 2].map(|p| band_power(cb, p)), [0; 3]);
+        assert_eq!([0, 1, 2].map(|p| c.dac(cb, p)), [c.dac(cb, 0); 3]);
+        for (f, div) in [(lpd, 100), (pmr, 2)] {
+            let row = ((f / 100_000 - 400) / 10) as usize;
+            let limited = Some((c.pa[2][UHF][row] / div).max(1));
+            assert_eq!([0, 1, 2].map(|p| c.dac(f, p)), [limited, limited, Some(c.pa[0][UHF][row])], "{f}");
+        }
+        let low = c.pa[2][UHF][3] as u32;
+        for (set, share) in [(0, 1), (40, 40), (100, 100), (255, 100)] {
+            crate::txplan::set_ru(false, [set, 50]);
+            assert_eq!(c.dac(lpd, 0), Some((low * share / 100).max(1) as u8), "{set} %");
+            assert_eq!((c.dac(cb, 0), c.dac(lpd, 2)), (Some(c.hf[2][hf_entry(27)]), Some(c.pa[0][UHF][3])));
+        }
+        crate::txplan::set_ru(false, crate::txplan::RU_LOW);
     }
 
     /// CAL-14, TX-9: the 1.25 m PA path (200-300 MHz, 243.0 MHz included) keys Low whatever level is chosen

@@ -75,7 +75,7 @@ pub(super) fn record<S: ChannelStore>(st: &S, w: u8, idx: u16, win: &mut Window)
                 m.text(&mut b);
                 win.put(&[b.len() as u8]);
                 win.put(b.as_bytes());
-                win.put(d.dtmf_name(idx as u8).as_bytes());
+                win.put(super::told::<10>(d.dtmf_name(idx as u8).as_bytes()).as_bytes());
             }
             None => return Status::NotFound,
         },
@@ -238,7 +238,7 @@ pub(super) fn apply<S: ChannelStore>(st: &S, w: u8, idx: u16, rec: &[u8], o: &mu
             };
             let (Some(sym), Some(name)) = (rest.get(..n as usize), rest.get(n as usize..)) else { return Status::BadArg };
             let Some(m) = Dtmf::parse(sym).filter(|m| m.len > 0) else { return o.invalid(txt!("symbols: 1 to 16 of 0-9 A-D * #")) };
-            let Some(nm) = name_of::<10>(name).filter(|_| name.len() <= 10) else { return o.invalid(txt!("name: up to 10 printable characters")) };
+            let Some(nm) = super::taken::<10>(name, Some(d.dtmf_name(i).as_bytes())).filter(|_| name.len() <= 10) else { return o.invalid(txt!("name: up to 10 printable characters")) };
             if d.dtmf(i) != Some(m) && request(st, Op::Dtmf(i, Some(m))) != Status::Ok {
                 return Status::Busy;
             }

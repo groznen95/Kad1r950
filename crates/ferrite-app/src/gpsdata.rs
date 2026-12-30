@@ -63,7 +63,8 @@ pub struct Needs {
     pub alarm: bool,
     /// (d) The clock from GPS (0 6 6): one fix after power-on ([`GpsAuto`] drops it once taken).
     pub clock: bool,
-    /// (e) The satellite screens open (or under their options) with no fixed position: passes need one.
+    /// (e) The satellite screens open (or under their options) with no fixed position: passes need one; or ACARS
+    /// running: how far an aircraft is.
     pub sat: bool,
 }
 
@@ -83,7 +84,7 @@ pub fn needs(app: &crate::App, alarm: bool, phone_send: bool) -> Needs {
         screen: matches!(app.screen(), crate::Screen::Gps(_)),
         alarm,
         clock: set.clock_gps,
-        sat: app.sat_open() && !set.fixed_on,
+        sat: (app.sat_open() || app.radio.mode == crate::screens::activity::Mode::Acars || matches!(app.screen(), crate::Screen::Map(_))) && !set.fixed_on,
     }
 }
 
@@ -358,6 +359,17 @@ pub fn local_clock(utc: u32, tz: u8) -> (u16, bool) {
     (min.rem_euclid(1440) as u16, q == 0)
 }
 
+/// The local day and month of UTC seconds `utc` in time zone `tz`.
+pub fn local_date(utc: u32, tz: u8) -> (u8, u8) {
+    let q = TIME_ZONES[tz as usize % TIME_ZONES.len()] as i64;
+    // days from 1 March 0000, the leap day last in its year (the inverse of `ferrite_core::gps::unix_time`)
+    let day = ((utc as i64 + q * 900).div_euclid(86_400) + 719_468) as u32 % 146_097;
+    let year = (day - day / 1460 + day / 36_524 - day / 146_096) / 365;
+    let day = day - (365 * year + year / 4 - year / 100);
+    let m = (5 * day + 2) / 153;
+    ((day - (153 * m + 2) / 5 + 1) as u8, if m < 10 { m + 3 } else { m - 9 } as u8)
+}
+
 /// A clock typed by hand (GPS-23): 12 digits YYYYMMDDhhmm, years 2000-2099, as seconds since 1970 in the
 /// same time it was typed in (local); None if it isn't a real date and time.
 pub fn parse_clock(t: &[u8]) -> Option<u32> {
@@ -481,6 +493,22 @@ mod tests {
 
     fn fix_at(at_ms: u32) -> GpsFix {
         GpsFix { on: true, fix: 3, used: 9, view: 15, lat: 454_215_833, lon: -756_976_667, alt_dm: 712, speed_kn10: 126, course10: 873, hdop10: 9, unix: 1_791_383_530, at_ms }
+    }
+
+    /// The local day and month, in every zone, each day of eight years, at both ends of the day.
+    #[test]
+    fn local_date_follows_the_calendar() {
+        let days = |y: u32, m: u32| if m == 2 { if y % 4 == 0 { 29 } else { 28 } } else { 30 + (m + m / 8) % 2 };
+        for y in 2025..2033 {
+            for (m, d) in (1..=12).flat_map(|m| (1..=days(y, m)).map(move |d| (m, d))) {
+                for hm in [0, 2359] {
+                    let local = parse_clock(std::format!("{y}{m:02}{d:02}{hm:04}").as_bytes()).unwrap();
+                    for tz in 0..TIME_ZONES.len() as u8 {
+                        assert_eq!(local_date(local_to_utc(local, tz), tz), (d as u8, m as u8), "{y}-{m}-{d} {hm} zone {tz}");
+                    }
+                }
+            }
+        }
     }
 
     /// GPS-25: a fix is the position for 3 minutes after the module last reported it, with its age; after that the

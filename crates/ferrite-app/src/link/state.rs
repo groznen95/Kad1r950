@@ -109,10 +109,7 @@ fn slot(app: &App, live: &LiveAll, s: u8, b: &mut [u8]) {
         _ => m::NO_SIGNAL,
     };
     if let Some(ch) = sl.ch.filter(|_| on_ch) {
-        let n = ch.name();
-        let n = &n[..n.len().min(m::NAME_LEN)];
-        name = [0; m::NAME_LEN];
-        name[..n.len()].copy_from_slice(n);
+        name = super::told_field(ch.name());
     }
     b[0] = flags;
     b[1..3].copy_from_slice(&channel.to_le_bytes());

@@ -76,6 +76,10 @@ pub(super) fn render_probe(this: Probe, app: &mut App, lcd: &mut impl Panel, cx:
     }
     if lists(this, app) {
         hit_rows(this, app, lcd, 190);
+    } else if app.dirty(REGION, 2) {
+        // DISP-31: the list goes too (the counter's, tone search opened straight from it)
+        lcd.fill(0, 190, 240, 18 + 18 * HITS as i32, BG);
+        app.forget(REGION + 1, HITS);
     }
 }
 

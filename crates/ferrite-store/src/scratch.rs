@@ -18,7 +18,7 @@
 
 use crate::io::Flash;
 use crate::{crc16, u16_at, u32_at, Crc32, Nor, Result, PAGE, SECTOR};
-use ferrite_core::layout::{APRS, CHANNELS, CONTACTS, EVENT_LOG, HEARD, MESSAGES, PAGER_NAMES, PRESETS, SATELLITES, SCRATCH_RING, TRIMS, WAYPOINTS, ZONES};
+use ferrite_core::layout::{ACARS_LOG, APRS, CHANNELS, CONTACTS, EVENT_LOG, HEARD, MESSAGES, PAGER_NAMES, PRESETS, SATELLITES, SCRATCH_RING, TRIMS, WAYPOINTS, ZONES};
 
 /// The content a sector can hold; the footer sits after it in the scratch sector.
 pub const FOOTER_AT: u32 = SECTOR - 32;
@@ -103,7 +103,7 @@ fn copy_back<N: Nor>(f: &Flash<N>, from: u32, target: u32) -> Result {
 
 /// A sector the scratch copy may go to.
 fn data_sector(t: u32) -> bool {
-    t.is_multiple_of(SECTOR) && [CHANNELS, ZONES, PRESETS, TRIMS, APRS, EVENT_LOG, WAYPOINTS, CONTACTS, HEARD, MESSAGES, SATELLITES, PAGER_NAMES].iter().any(|r| r.contains(&t))
+    t.is_multiple_of(SECTOR) && [CHANNELS, ZONES, PRESETS, TRIMS, APRS, EVENT_LOG, WAYPOINTS, CONTACTS, HEARD, MESSAGES, SATELLITES, PAGER_NAMES, ACARS_LOG].iter().any(|r| r.contains(&t))
 }
 
 /// Where scratch sector `s`'s copy goes, if it is whole (its footer and its content's CRC good).

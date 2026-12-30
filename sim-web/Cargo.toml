@@ -13,6 +13,8 @@ crate-type = ["cdylib"]
 [features]
 # The RM-08 (ferrite_core::model): the web sim for its 320 x 240 screen.
 radio-rm08 = ["ferrite-sim/radio-rm08"]
+# The firmware's Russian screens and transmit lock, near Moscow with flights to follow (`ru.rs`; sim-web/mkru.py)
+ru = ["ferrite-sim/ru", "ferrite-sim/ru-lock"]
 
 [dependencies]
 ferrite-core.workspace = true

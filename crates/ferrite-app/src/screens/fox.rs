@@ -294,7 +294,7 @@ impl View for Fox {
         // The bar on the last few seconds' scale (the readback's `bar`).
         let (by0, by1) = BAR;
         let fill = app.fox.bar_scale(self.col_ms()).map_or(0, |s| on_scale(v, s, 100));
-        if app.dirty(3, fill as u32) {
+        if app.dirty(3, 1 + fill as u32) { // (0 is "not drawn": the empty bar)
             w::progress(lcd, 8, (by0 + by1 + 1 - BAR_H) / 2, W - 16, BAR_H, fill as u8, BLUE);
         }
         // The history graph, a region of [`GROUP`] columns redrawn when its columns or the scale change: each

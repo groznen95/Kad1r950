@@ -36,6 +36,10 @@ const LEAVE: u8 = 7;
 const SET: u8 = 4;
 /// The new PIN again (`purpose - AGAIN` = the mode); `first` holds the first entry.
 const AGAIN: u8 = 8;
+/// "Loktionov" mode (0 9 3 4): its code, then the mode off; and a new code, twice, then the mode on.
+const LOKT: u8 = 11;
+const LOKT_NEW: u8 = 12;
+const LOKT_AGAIN: u8 = 13;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Pin {
@@ -82,9 +86,34 @@ impl Pin {
         Pin { purpose: LEAVE, ..Pin::power_on() }
     }
 
+    /// 0 9 3 4: "Loktionov" mode off by its code, or on with a new one.
+    #[cfg(feature = "ru-lock")]
+    pub fn lokt(app: &App) -> Self {
+        Pin { purpose: if app.set.lokt { LOKT } else { LOKT_NEW }, ..Pin::power_on() }
+    }
+
+    /// The most digits: the mode's code has 4.
+    fn most(self) -> u8 {
+        if self.purpose >= LOKT { MIN } else { MAX }
+    }
+
+    /// The heading, and the line under it.
+    fn heading(self) -> (&'static str, &'static str) {
+        match self.purpose {
+            LOKT => ("Loktionov", "The code that turns it off."),
+            LOKT_NEW => ("New code", "4 digits, to turn it off."),
+            LOKT_AGAIN => ("New code again", "The same digits once more."),
+            AGAIN.. => ("New PIN again", "The same digits once more."),
+            LEAVE => ("Enter PIN", "This radio has a PIN."),
+            SET.. => ("New PIN", "4 to 6 digits."),
+            CHANGE | OFF => ("Current PIN", "The PIN set on this radio."),
+            _ => ("Enter PIN", "This radio has a PIN."),
+        }
+    }
+
     /// A new PIN being typed (first or again): its digits show.
     fn new_pin(self) -> bool {
-        self.purpose >= SET && self.purpose != LEAVE
+        self.purpose >= SET && !matches!(self.purpose, LEAVE | LOKT)
     }
 
     /// Asked at power on: nothing else is usable until it's right (PIN-1).
@@ -112,13 +141,7 @@ impl Pin {
     /// What the screen shows, for the UI readback (LINK-19): the heading, how many digits are typed (never the
     /// digits), and the line under them.
     pub(crate) fn shown(self, app: &App) -> (&'static str, u8, Buf<32>) {
-        let head = match self.purpose {
-            AGAIN.. => "New PIN again",
-            SET.. => "New PIN",
-            CHANGE | OFF => "Current PIN",
-            _ => "Enter PIN",
-        };
-        (head, self.n, self.note(app).0)
+        (self.heading().0, self.n, self.note(app).0)
     }
 
     /// Seconds still to wait (PIN-3), rounded up: the wait owed, less what has run since it began counting in
@@ -152,7 +175,38 @@ impl Pin {
         app.screen = Screen::Pin(self);
     }
 
+    /// OK on "Loktionov" mode's code: PIN lock's misses and wait count here too.
+    fn submit_lokt(self, app: &mut App) {
+        if self.n < MIN {
+            return app.show_toast(b"4 digits", b"", false);
+        }
+        let first = Pin { digits: self.first, n: self.first_n, ..self }.value();
+        match self.purpose {
+            LOKT_NEW => return Pin { digits: [0; 3], n: 0, purpose: LOKT_AGAIN, first: self.digits, first_n: self.n }.put(app),
+            LOKT_AGAIN if first != self.value() => {
+                Pin { purpose: LOKT_NEW, ..Pin::power_on() }.put(app);
+                return app.toast_t(b"Codes differ", txt!("type it again"));
+            }
+            LOKT_AGAIN => (app.set.lokt, app.set.lokt_pin) = (true, self.value() as u16),
+            _ if self.value() != app.set.lokt_pin as u32 => {
+                app.pin_miss();
+                Pin { n: 0, ..self }.put(app);
+                return app.show_toast(b"Wrong code", b"", false);
+            }
+            _ => {
+                app.pin_right();
+                app.set.lokt = false;
+            }
+        }
+        app.set.tell_ru();
+        app.back();
+        app.show_toast(b"Loktionov", if app.set.lokt { b"On" } else { b"Off" }, false);
+    }
+
     fn submit(self, app: &mut App) {
+        if self.purpose >= LOKT {
+            return self.submit_lokt(app);
+        }
         if self.n < MIN {
             return app.toast_t(b"PIN", txt!("4 to 6 digits"));
         }
@@ -348,7 +402,7 @@ impl View for Pin {
         }
         let wait = self.waiting(app);
         match e.key {
-            Key::Digit(d) if wait == 0 && self.n < MAX => self.typed(d).put(app),
+            Key::Digit(d) if wait == 0 && self.n < self.most() => self.typed(d).put(app),
             Key::Left => Pin { n: self.n.saturating_sub(1), ..self }.put(app),
             Key::Menu if wait == 0 => self.submit(app),
             Key::Exit if self.blocks() => Pin { n: self.n.saturating_sub(1), ..self }.put(app),
@@ -378,6 +432,8 @@ impl Pin {
     fn hints_of(self) -> Hints {
         let back = self.blocks();
         match self.purpose {
+            LOKT => hints!("0-9" "Type", "OK" "Turn off", "BACK" "Cancel"),
+            LOKT_NEW => hints!("0-9" "Type", "OK" "Next", "BACK" "Cancel"),
             AGAIN.. if back => hints!("0-9" "Type", "OK" "Save", "BACK" "Delete"),
             AGAIN.. => hints!("0-9" "Type", "OK" "Save", "BACK" "Cancel"),
             SET.. | CHANGE if back => hints!("0-9" "Type", "OK" "Next", "BACK" "Delete"),

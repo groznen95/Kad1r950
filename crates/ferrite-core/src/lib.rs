@@ -7,7 +7,7 @@
 
 #![no_std]
 
-#[cfg(test)]
+#[cfg(any(test, not(target_os = "none")))]
 extern crate std;
 
 pub mod acars;

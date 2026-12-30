@@ -53,6 +53,7 @@ pub mod theme;
 #[cfg(feature = "tee")]
 pub mod tee;
 mod thunk;
+pub mod tr;
 pub mod text;
 pub mod widgets;
 

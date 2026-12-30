@@ -127,7 +127,7 @@ impl Radio {
             return false;
         };
         let power = self.tx.data.unwrap_or(self.tx.power[self.live.tx.slot as usize % 4]);
-        let high = power == 2;
+        let high = ferrite_core::txcal::band_power(freq, power) == 2; // the level that keys, not the one chosen
         let gain = if ferrite_core::txcal::OWN_GAIN { self.tx.cal.as_ref().map(|c| c.bias(freq, power) as u16) } else { None };
         // CAL-12, CAL-13: the chip holds the trimmed word (`tx_chip_setup`).
         let freq = self.tx.cal.as_ref().map_or(freq, |c| c.tx_word(freq));
@@ -407,6 +407,7 @@ impl Radio {
     /// Subtone level (TONE-1, TONE-16), the mic gain (VOX-15) or V0.29's fixed 0x34 for a data burst (VOX-6). Notes
     /// the bandwidth for the keying steps (F3). The calibration is there: `TxSeq::check` refused before this if not.
     pub(super) fn tx_chip_setup(&mut self, freq: Freq10, narrow: bool, tone: u16, data: bool) -> radio_chip::TxSetup {
+        let narrow = narrow || ferrite_core::txplan::ru_narrow(freq);
         self.tx.narrow = narrow;
         let tone_dev = self.tx.cal.as_ref().map_or(0, |c| c.tone_dev(tone, self.tone_level));
         // VOX-15.2, VOX-15.4: a key-up on the speaker mic (its PTT, or VOX/the link with one plugged in, SND-12.7)

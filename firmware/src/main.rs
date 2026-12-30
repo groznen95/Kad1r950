@@ -63,6 +63,9 @@ extern "C" fn before_ram() {
     board::before_ram();
 }
 
+// This firmware never builds without the Russian transmit lock.
+const _: () = assert!(ferrite_core::txplan::RU_LOCK);
+
 /// The model tag (`ferrite_core::model`) at image offset 0x3E0 (0x080033E0 on the RT-950): the stock updater and
 /// bootloader check it (`btf.py` refuses images without it).
 #[link_section = ".model_tag"]

@@ -522,7 +522,7 @@ pub mod acars {
     /// holds) into `out`; its length. `offset` must not be past the text.
     pub fn msg(m: &Msg, ago_s: u32, text: &[u8], offset: usize, out: &mut [u8]) -> usize {
         out[0..4].copy_from_slice(&ago_s.to_le_bytes());
-        out[4] = m.flags;
+        out[4] = m.flags & !crate::acars::STORED;
         out[5..7].copy_from_slice(&m.label);
         out[7..13].copy_from_slice(&[m.mode, m.ack, m.block, m.blocks, m.repeats, m.parity]);
         out[13..17].copy_from_slice(&m.freq.to_le_bytes());

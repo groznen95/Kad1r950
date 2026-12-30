@@ -83,8 +83,8 @@ pub(super) fn render_start(s: Crossband, app: &mut App, lcd: &mut impl Panel, ba
         ferrite_ui::canvas::banded(lcd, 6, 172, 228, 20, BG, move |lcd| {
             lcd.fill_r(6, 172, 228, 20, 2, fill);
             lcd.frame_r(6, 172, 228, 20, 2, border);
-            w::field(lcd, 12, 68, 174, 190, 186, b"Direction", &w::st(&UI_12, lc, fill, Align::Left));
-            w::field(lcd, 80, 148, 174, 190, 186, dv, &w::st(&UI_12B, TEXT, fill, Align::Right));
+            w::field(lcd, 12, 80, 174, 190, 186, b"Direction", &w::st(&UI_12, lc, fill, Align::Left));
+            w::field(lcd, 92, 136, 174, 190, 186, dv, &w::st(&UI_12B, TEXT, fill, Align::Right));
         });
     }
     // XB-2's pre-flight checks, then the button.

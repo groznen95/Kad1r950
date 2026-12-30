@@ -15,14 +15,17 @@ use ufmt::uwrite;
 /// ACARS-7: one message.
 pub(crate) fn render_detail(this: Acars, app: &mut App, lcd: &mut impl Panel, cx: &Cx<impl ChannelStore>) {
     let st = cx.store;
-    // the text read where the log keeps it (up to 1760 characters, ACARS-2.4: no copy on the stack), made safe to
-    // draw as it was kept (line feeds kept, other control characters as spaces)
+    // the text read where the log keeps it (up to 1760 characters, ACARS-2.4; one from the flash is copied here), made
+    // safe to draw as it was kept (line feeds kept, other control characters as spaces)
     let log = st.data().acars().map(|a| a.log());
-    let Some((m, text)) = log.as_ref().and_then(|l| l.get(this.cur.sel)) else {
-        return app.empty(lcd, b"No such message", b"The list changed");
+    let mut buf = [0u8; ferrite_core::acars::JOIN_MAX];
+    let (m, text, old) = match log.as_ref().and_then(|l| l.get(this.cur.sel)) {
+        Some((m, text)) => (m, text, None),
+        None => match message(st, this.cur.sel, &mut buf) {
+            Some((m, n, old)) => (m, &buf[..n], old),
+            None => return app.empty(lcd, b"No such message", b"The list changed"),
+        },
     };
-    let now_s = app.up_s();
-    let age = now_s.wrapping_sub(m.at_s);
     // ACARS-7.1: a ground station's squitter names an airport, not an airline
     let is_sq = m.label == *b"SQ";
     let sq = if is_sq { ferrite_core::acars::squitter(text) } else { None };
@@ -115,15 +118,12 @@ pub(crate) fn render_detail(this: Acars, app: &mut App, lcd: &mut impl Panel, cx
         }
     }
     // Heard: the clock time (else how long ago) and the frequency
-    let (mut when, mut f) = (Buf::<12>::new(), Buf::<16>::new());
-    if cx.dev.clock_min.is_some() {
-        clock_text(cx.dev.clock_min, app.clock_age(m.at_s), &mut when);
-    } else {
-        age_text(age, &mut when);
-        when.push(b" ago");
+    let (mut time, mut f) = (Buf::<12>::new(), Buf::<16>::new());
+    if when(app, cx.dev.clock_min, &m, old, &mut time) {
+        time.push(b" ago");
     }
     mhz_text(m.freq, &mut f);
-    let _ = uwrite!(rows[3].1, "{} \u{b7} {}", Txt(when.as_bytes()), Txt(f.as_bytes()));
+    let _ = uwrite!(rows[3].1, "{} \u{b7} {}", Txt(time.as_bytes()), Txt(f.as_bytes()));
     if m.repeats > 0 {
         // ACARS-4.1: a repeat, the last time
         let _ = uwrite!(rows[3].1, " \u{b7} {}x", m.repeats as u16 + 1);

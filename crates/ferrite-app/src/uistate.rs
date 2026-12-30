@@ -40,6 +40,7 @@ use crate::{App, Screen};
 use ferrite_core::freq::Freq10;
 use ferrite_core::keys::{self as k, Key};
 use ferrite_core::msg::{Device, LiveAll, SLOTS};
+use ferrite_core::name::russian;
 use ferrite_ui::text::{Buf, Hex};
 use ferrite_ui::widgets as w;
 use ufmt::uwrite;
@@ -264,7 +265,7 @@ fn digits(n: i32) -> u32 {
 
 /// The bytes [`q`] writes for `s`, quotes included.
 fn quoted_len(s: &[u8]) -> u32 {
-    2 + s.iter().map(|&c| if c == b'"' || c == b'\\' { 2 } else { 1 }).sum::<u32>()
+    2 + (0..s.len()).map(|i| if s[i] == b'"' || s[i] == b'\\' || russian(&s[i..]).is_some() { 2 } else { 1 }).sum::<u32>()
 }
 
 /// RGB565 as four hex digits.
@@ -325,10 +326,15 @@ impl Desc<'_> {
     }
 }
 
-/// A string in double quotes: `"` and `\` escaped, the font's arrows as `^ v < >`, other control bytes as `?`.
+/// A string in double quotes: `"` and `\` escaped, the font's arrows as `^ v < >`, other control bytes as `?`, a name's
+/// Russian letters in UTF-8.
 fn q(l: &mut Line, s: &[u8]) {
     l.push(b"\"");
-    for &c in s {
+    for (i, &c) in s.iter().enumerate() {
+        if let Some(u) = russian(&s[i..]) {
+            l.push(&[0xC0 | (u >> 6) as u8, 0x80 | (u & 0x3F) as u8]);
+            continue;
+        }
         match c {
             b'"' | b'\\' => l.push(&[b'\\', c]),
             0x18 => l.push(b"^"),
@@ -1080,7 +1086,7 @@ fn body<S: ChannelStore>(app: &App, cx: &Cx<S>, d: &mut Desc) {
                         l.push(b" show=");
                         l.push(s.show.as_bytes());
                         kq(l, "rings", s.rings.as_bytes());
-                        kns(l, "aprs channels farther", &s.counts);
+                        kns(l, if m.show == screens::map::AIRCRAFT { "aircraft channels farther" } else { "aprs channels farther" }, &s.counts);
                         for (k, v) in ["name", "dist", "dir", "more"].into_iter().zip(&s.about) {
                             kq(l, k, v.as_bytes());
                         }
@@ -1175,10 +1181,9 @@ fn chat_lines<S: ChannelStore>(app: &App, cx: &Cx<S>, s: &screens::msgs::Msgs, d
 /// IATA and ICAO codes; `-` when its text doesn't decode).
 fn acars_lines<S: ChannelStore>(app: &App, cx: &Cx<S>, s: &screens::acars::Acars, d: &mut Desc) {
     let Some(l) = d.ln() else { return };
-    let live = cx.store.data().acars();
     l.push(b"acars");
     kq(l, "page", if s.detail { b"message" } else { b"list" });
-    kns(l, "n sel", &[live.map_or(0, |a| a.len()) as u32, s.cur.sel as u32]);
+    kns(l, "n sel", &[screens::acars::count(cx.store) as u32, s.cur.sel as u32]);
     let mut f = Buf::<16>::new();
     screens::lists::mhz_text(app.acars_pick(), &mut f);
     kq(l, "freq", f.as_bytes());
@@ -1200,7 +1205,7 @@ fn acars_lines<S: ChannelStore>(app: &App, cx: &Cx<S>, s: &screens::acars::Acars
     }
     kns(l, "text radio", &[app.set.acars_text as u32, app.acars_decoding(cx.live) as u32]);
     let mut t = [0u8; 32];
-    if let Some((m, n)) = live.filter(|_| s.detail).and_then(|a| a.get(s.cur.sel, &mut t)) {
+    if let Some((m, n, _)) = screens::acars::message(cx.store, s.cur.sel, &mut t).filter(|_| s.detail) {
         kq(l, "flight", m.flight());
         kq(l, "reg", m.reg());
         kq(l, "label", &ferrite_core::acars::label_text(m.label));

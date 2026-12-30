@@ -4,6 +4,7 @@
 //! one-line strip over the list; * shows only the messages with text (ACARS-4.2). While it is open the radio
 //! listens (ACARS-11); the simulator and `acars feed` give it sample traffic.
 
+use super::aprs::call_key;
 use super::lists::*;
 use super::shared::*;
 use super::{Cx, Hints, View};
@@ -18,7 +19,7 @@ use ferrite_core::keys::Key;
 use ferrite_ui::fonts::*;
 use ferrite_ui::gfx::*;
 use ferrite_ui::panel::{Panel, W};
-use ferrite_ui::text::Buf;
+use ferrite_ui::text::{Buf, Zero};
 use ferrite_ui::widgets as w;
 use ufmt::uwrite;
 
@@ -52,13 +53,55 @@ pub fn open(app: &mut App) -> Screen {
     Screen::Acars(Acars { cur: Cursor::default(), detail: false, strip: false, line: 0, air: UNCHECKED })
 }
 
-fn count(st: &impl ChannelStore) -> u16 {
-    st.data().acars().map_or(0, |a| a.len())
+/// The messages listed: those in RAM, then the older ones the store has in flash.
+pub(crate) fn count(st: &impl ChannelStore) -> u16 {
+    st.data().acars().map_or(0, |a| a.len() + st.data().acars_stored().saturating_sub(a.stored()))
 }
 
-/// ACARS-4.2: the messages the list shows: all, or with `only` those with text.
+/// A message kept in flash: how long ago it was heard ([`crate::data::AGO_UNKNOWN`]) and the UTC second it was.
+pub(crate) type Kept = (u32, u32);
+
+/// Message `i` of the list, as much of its text as `text` holds: the length copied and, for one from the flash, how
+/// long ago it was heard and the UTC second ([`crate::data::Data::acars_old`]).
+pub(crate) fn message(st: &impl ChannelStore, i: u16, text: &mut [u8]) -> Option<(Msg, usize, Option<Kept>)> {
+    let a = st.data().acars()?;
+    match i.checked_sub(a.len()) {
+        None => a.get(i, text).map(|(m, n)| (m, n, None)),
+        Some(j) => st.data().acars_old(j + a.stored(), text).map(|(m, n, ago, utc)| (m, n, Some((ago, utc)))),
+    }
+}
+
+/// Where message `i`'s aircraft says it is.
+pub(crate) fn position(st: &impl ChannelStore, i: u16) -> Option<crate::data::Pos> {
+    let a = st.data().acars()?;
+    if i < a.len() {
+        return a.pos(i);
+    }
+    let mut t = [0u8; ferrite_core::acars::TEXT_MAX];
+    let (m, n, _) = message(st, i, &mut t)?;
+    ferrite_core::acars::position(&t[..n]).filter(|_| !m.up()).map(|(lat, lon)| crate::data::Pos { lat, lon })
+}
+
+/// When a message was heard: the clock time, with the date if it is from the flash and not from today; without a clock
+/// how long ago (true: that).
+pub(crate) fn when(app: &App, clock: Option<u16>, m: &Msg, old: Option<(u32, u32)>, b: &mut Buf<12>) -> bool {
+    let (ago, utc) = old.unwrap_or((app.up_s().wrapping_sub(m.at_s), 0));
+    if clock.is_some_and(|c| old.is_none() || ago <= c as u32 * 60) {
+        clock_text(clock, if old.is_none() { app.clock_age(m.at_s) } else { ago }, b);
+    } else if utc != 0 {
+        let ((d, mo), (min, _)) = (crate::gpsdata::local_date(utc, app.set.tz), crate::gpsdata::local_clock(utc, app.set.tz));
+        b.clear();
+        let _ = uwrite!(b, "{}.{} {}:{}", Zero(d as u32, 2), Zero(mo as u32, 2), min / 60, Zero((min % 60) as u32, 2));
+    } else {
+        age_text(ago, b);
+        return ago != crate::data::AGO_UNKNOWN;
+    }
+    false
+}
+
+/// ACARS-4.2: the messages the list shows: all, or with `only` those with text (the flash has no others).
 fn kept(st: &impl ChannelStore, only: bool) -> impl Fn(u16) -> bool + '_ {
-    move |i| !only || st.data().acars().and_then(|a| a.get(i, &mut [])).is_some_and(|(m, _)| m.has_text() && !m.is_data())
+    move |i| !only || st.data().acars().is_some_and(|a| i >= a.len() || a.get(i, &mut []).is_some_and(|(m, _)| m.has_text() && !m.is_data()))
 }
 
 /// ACARS-4.3: a data report's kind, "Aircraft data report" or "data (#T1B)", from its label and text's start.
@@ -98,6 +141,105 @@ fn airline_text(st: &impl ChannelStore, rows: u16, m: &Msg, b: &mut Buf<32>) {
     }
     if b.as_bytes() == [0, 0] {
         b.clear();
+    }
+}
+
+/// A label's tag in the list. In Russian they have words of their own: elsewhere "OFF" isn't "it took off".
+fn tag(t: &'static str) -> &'static str {
+    #[cfg(feature = "ru")]
+    if !ferrite_ui::tr::english() {
+        return match t {
+            "OUT" => "ВЫР",
+            "OFF" => "ВЗЛ",
+            "ON" => "ПОС",
+            "IN" => "СТН",
+            "AIRL" => "А/К",
+            "WX" => "МЕТЕО",
+            "OOOI" => "ЭТАП",
+            "ATC" => "УВД",
+            "ATIS" => "АТИС",
+            "ADS" => "АЗН",
+            "PRT" => "ПЕЧ",
+            "TEXT" => "ТЕКСТ",
+            "TEST" => "ТЕСТ",
+            "ETA" => "ПРИБ",
+            "TIME" => "ВРЕМЯ",
+            "DLAY" => "ЗАДЕР",
+            "DIV" => "УХОД",
+            "LINK" => "СВЯЗЬ",
+            "SQ" => "МАЯК",
+            "ACK" => "ОТВЕТ",
+            t => t, // MIAM is its name
+        };
+    }
+    t
+}
+
+/// What a message is of: its flight, else the aircraft.
+fn title(m: &Msg) -> &[u8] {
+    if m.flight().is_empty() { m.reg() } else { m.flight() }
+}
+
+/// Where message `i`'s aircraft is from here, "NE 123km" (empty: it doesn't say, or here isn't known).
+fn place(app: &App, st: &impl ChannelStore, i: u16) -> Buf<12> {
+    let mut b = Buf::new();
+    let d = st.data();
+    if let Some(f) = d.fix() {
+        if let Some(p) = position(st, i) {
+            let (m, deg) = dist_bearing(f.pos, p);
+            place_text(m, deg, app.set.units, &mut b);
+        }
+    }
+    b
+}
+
+/// Hold MENU, "Follow this flight": the message selected under the page.
+pub(crate) fn follow_selected(app: &mut App, st: &impl ChannelStore) {
+    let Screen::Acars(s) = app.screen else { return };
+    let m = message(st, s.cur.sel, &mut []).map(|(m, ..)| m);
+    match m.filter(|m| kept(st, app.set.acars_text)(s.cur.sel) && !title(m).is_empty()) {
+        Some(m) => app.acars_follow(title(&m), st),
+        None => app.show_toast(b"Nothing to follow", b"", false),
+    }
+}
+
+/// Hold MENU, "Map": the aircraft that said where they are, the one of the message selected picked.
+pub(crate) fn map_selected(app: &mut App, st: &impl ChannelStore) {
+    let Screen::Acars(s) = app.screen else { return };
+    let key = message(st, s.cur.sel, &mut []).map_or(0, |(m, ..)| call_key(m.reg()));
+    app.open_screen(Screen::Map(super::map::Map::at_plane(key)));
+}
+
+/// OK on that map: the newest message of the aircraft `key`, on the list under the map.
+pub(crate) fn open_plane(app: &mut App, st: &impl ChannelStore, key: u16) {
+    let n = count(st);
+    let Some(sel) = (0..n).find(|&i| message(st, i, &mut []).is_some_and(|(m, ..)| call_key(m.reg()) == key)) else {
+        return app.show_toast(b"Message", b"left the list", false);
+    };
+    app.back();
+    if let Screen::Acars(s) = app.screen {
+        let cur = Cursor { sel, ..s.cur }.shown(n, s.rows(), &kept(st, app.set.acars_text));
+        app.screen = Screen::Acars(Acars { cur, detail: true, line: 0, ..s });
+    }
+}
+
+/// A new message of the flight followed: a toast (where it is, else what the message is) with the alert tone, the
+/// screen lit. Each tick.
+pub(crate) fn follow_tick(app: &mut App, st: &impl ChannelStore) {
+    let Some((i, m)) = app.acars_followed(st) else { return };
+    if core::mem::replace(&mut app.radio.acars_hit, m.seq) == m.seq {
+        return;
+    }
+    let (at, lab) = (place(app, st, i), label(m.label));
+    let body = match at.as_bytes() {
+        b"" if w::toast_fits(title(&m), lab.meaning.as_bytes(), true) => lab.meaning.as_bytes(),
+        b"" => tag(lab.tag).as_bytes(), // (a few meanings are too long for the line)
+        at => at,
+    };
+    app.show_toast(title(&m), body, true);
+    app.wake(app.now);
+    if app.set.alert_tones {
+        app.out.push(ferrite_core::msg::RadioCmd::Beep { hz: crate::ALERT_HZ, ms: crate::ALERT_MS });
     }
 }
 
@@ -183,7 +325,6 @@ impl Acars {
         let only = app.set.acars_text;
         let keep = kept(st, only);
         let shown = (0..n).filter(|&i| keep(i)).count();
-        let now_s = app.up_s();
         let (y0, vis) = (self.list_y(), self.rows());
         let mut l = Buf::<32>::new();
         let mut f = Buf::<16>::new();
@@ -205,11 +346,14 @@ impl Acars {
         let top = y0 + LIST_Y - HEAD_Y; // under the heading's rule
         let rows = self.cur.rows(n, vis, &keep, |row, i| {
             let mut start = [0u8; 48];
-            let Some((m, len)) = st.data().acars().and_then(|a| a.get(i, &mut start)) else { return };
-            let age = now_s.wrapping_sub(m.at_s);
-            let (mut sub, mut name, mut when) = (Buf::<48>::new(), Buf::<32>::new(), Buf::<12>::new());
+            let Some((m, len, old)) = message(st, i, &mut start) else { return };
+            let (mut sub, mut name, mut time) = (Buf::<64>::new(), Buf::<32>::new(), Buf::<12>::new());
             if !m.crc_ok() {
                 sub.push("CRC bad \u{b7} ".as_bytes());
+            }
+            let at = place(app, st, i);
+            if !at.is_empty() {
+                let _ = uwrite!(sub, "{} \u{b7} ", Txt(at.as_bytes()));
             }
             let lab = label(m.label);
             if m.is_data() && data_text(&m, &start[..len], &mut name) {
@@ -231,13 +375,7 @@ impl Acars {
                 airline_text(st, self.air, &m, &mut name);
                 let _ = uwrite!(sub, "{} \u{b7} {}", Txt(name.as_bytes()), Txt(m.reg()));
             }
-            // the clock time it came, or how long ago without a clock
-            if cx.dev.clock_min.is_some() {
-                clock_text(cx.dev.clock_min, app.clock_age(m.at_s), &mut when);
-            } else {
-                age_text(age, &mut when);
-            }
-            let title = if m.flight().is_empty() { m.reg() } else { m.flight() };
+            when(app, cx.dev.clock_min, &m, old, &mut time);
             // ACARS-4.1: a repeat's count before its label
             let mut lab_r = Buf::<8>::new();
             if m.repeats > 0 {
@@ -245,13 +383,14 @@ impl Acars {
             }
             lab_r.push(&label_text(m.label));
             let r = Row2 {
-                tag: lab.tag.as_bytes(),
-                title,
+                tag: tag(lab.tag).as_bytes(),
+                title: title(&m),
                 big: true,
-                right: when.as_bytes(),
+                right: time.as_bytes(),
                 sub: sub.as_bytes(),
                 sub_right: lab_r.as_bytes(),
                 sub_c: if m.crc_ok() { 0 } else { RED },
+                dot: app.acars_follows(&m),
                 selected: i == self.cur.sel,
                 compact: true,
                 ..Row2::default()
@@ -291,6 +430,11 @@ impl View for Acars {
     }
 
     fn own_arrows(self) -> bool {
+        true
+    }
+
+    fn options(self, app: &mut App) -> bool {
+        app.open_screen(super::opts::Of::Acars.screen());
         true
     }
 
@@ -350,7 +494,7 @@ impl View for Acars {
             return me.render(app, lcd, cx);
         }
         // DISP-31: a message gone from the log takes its page's rows with it
-        let gone = self.detail && st.data().acars().is_none_or(|a| a.get(self.cur.sel, &mut []).is_none());
+        let gone = self.detail && message(st, self.cur.sel, &mut []).is_none();
         // (and a fresh page when * filters: a list that fits after it has no scroll cue, and clearing the cue took the
         // rows' last 3 px with it)
         app.page(lcd, (self.detail, self.strip, app.set.acars_text, gone));
@@ -358,7 +502,7 @@ impl View for Acars {
             Self::strip(app, lcd, cx.live);
         }
         // everything else changes with the messages, the selection, the frequency or the age shown
-        let ver = st.data().acars().map_or(0, |a| a.version());
+        let ver = (st.data().acars().map_or(0, |a| a.version()), count(st));
         let now_s = app.up_s();
         // without a clock the list shows ages: by the second for the first minute
         let newest = st.data().acars().and_then(|a| a.get(0, &mut [])).map(|(m, _)| now_s.wrapping_sub(m.at_s));
@@ -396,7 +540,7 @@ impl View for Acars {
 
     fn hints(self, app: &App) -> Hints {
         if self.detail {
-            hints!(LR "Prev/next", UD "Scroll", "BACK" "List")
+            hints!(LR "Prev/next", "Hold MENU" "More")
         } else {
             // three at most (KEY-9): *'s hint (text only, ACARS-4.2) gives way to the scan's (ACARS-12); the header
             // still says which messages are shown

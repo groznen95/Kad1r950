@@ -13,7 +13,7 @@ use ferrite_core::scan::{Range, Resume, Scan, Tone};
 use ferrite_core::txseq::{self, Kind, Req, TxSeq};
 use ferrite_core::watch::{self, BcastTurn, Watch};
 use ferrite_core::msg::{BroadcastCmd, Device, GpsState, LiveAll, ModeLive, RadioCmd, SlotLive, TxLive, XbLive, SCOPE_BARS, XB_COLS};
-use ferrite_core::txplan::Region;
+use ferrite_core::txplan::{check, Region, RU_LOCK};
 use ferrite_core::msg::{CalState, LinkLive, SameDecoded, SelfTest};
 
 const fn cfg(tone: u16, offset: i32) -> ferrite_app::slot::SlotCfg {
@@ -133,6 +133,9 @@ pub struct FakeRadio {
     /// Channel scans: the sets the UI sends and the frequencies it answers with, as the Radio task keeps them.
     chans: ferrite_core::scan::ChanScans,
     seq: TxSeq,
+    /// The Russian transmit lock's guard: the frequency of the last [`RadioCmd::TxPlan`], and the key-ups asked for.
+    plan: Freq10,
+    pub key_ups: u32,
     path: Path,
     /// The slot each chip listened to on the last step.
     on_chip: [Option<u8>; 2],
@@ -230,6 +233,8 @@ impl FakeRadio {
             preset_skips: std::vec::Vec::new(),
             chans: ferrite_core::scan::ChanScans::new(),
             seq: TxSeq::new(),
+            plan: 0,
+            key_ups: 0,
             path,
             on_chip: [None; 2],
             active: 0,
@@ -313,6 +318,7 @@ impl FakeRadio {
         };
         let now = self.ms();
         let r = self.seq.key(&req, &mut self.path, now, &mut Steps::default());
+        assert!(r.is_err() || !RU_LOCK || check(f, Region::Us, true).is_ok(), "the sequencer keyed on {f}");
         self.live.tx = TxLive { keyed: r.is_ok(), slot, mic: 0, refused: r.err(), refusals: self.live.tx.refusals.wrapping_add(r.is_err() as u8), dtmf_sent: self.live.tx.dtmf_sent, voice: self.live.tx.voice, ptt_stuck: self.live.tx.ptt_stuck, mic_src: 0 };
     }
 
@@ -327,6 +333,15 @@ impl FakeRadio {
         let now = self.ms();
         if let Some((i, f)) = self.chans.cmd(&c, &mut self.scans, now) {
             self.live.slots[i].freq = f;
+        }
+        // The Russian lock: whatever was pressed, the app asks for no key-up outside its channels.
+        match c {
+            RadioCmd::TxPlan { tx, .. } => self.plan = tx,
+            RadioCmd::Transmit { on: true, .. } | RadioCmd::TransmitData { on: true, .. } | RadioCmd::Crossband(Some(_)) => {
+                self.key_ups += 1;
+                assert!(!RU_LOCK || check(self.plan, Region::Us, true).is_ok(), "{c:?} on {}", self.plan);
+            }
+            _ => {}
         }
         match c {
             RadioCmd::ScanChans { slot, .. } => {

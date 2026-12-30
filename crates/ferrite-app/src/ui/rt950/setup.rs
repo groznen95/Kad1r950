@@ -99,11 +99,12 @@ pub(super) fn render(this: Setup, app: &mut App, lcd: &mut impl Panel, cx: &Cx<i
                     text_box(lcd, 112 + 42 * i as i32, 38, name.as_bytes(), v.as_bytes(), f, false);
                 }
             }
-            let mode = this.flags & (LOWER | DIGITS);
+            let mode = this.flags & TYPING;
             if app.dirty(R_ROW + 3, Mix::new().h(&mode).get()) {
-                let m = ["ABC", "abc", "123"][(mode / 4) as usize];
+                let m = crate::screens::text::MODES[(mode / 4) as usize % 6];
                 let mut t = Buf::<48>::new();
-                let _ = uwrite!(t, "{} \u{b7} # changes", m);
+                let _ = uwrite!(t, "{} \u{b7} ", m);
+                t.push(ferrite_ui::tr::tr(b"# changes", &UI_12)); // (by itself: a line with Russian in it stays as it is)
                 w::field(lcd, 10, 220, 240, 258, 254, t.as_bytes(), const { &w::st(&UI_12, SUB, BG, Align::Left) });
                 w::key_line(lcd, 10, 230, 272, "\x1b", "delete", BG);
             }
@@ -205,6 +206,7 @@ fn text_box(lcd: &mut impl Panel, y: i32, h: i32, label: &[u8], text: &[u8], foc
     ferrite_ui::canvas::banded(lcd, 0, y - 1, 240, h + 2, BG, move |lcd| {
         lcd.frame_r(10, y, 220, h, 2, edge);
         lcd.text4_rows(18, y + 14, label, &UI_12, SUB, BG, y + 1, y + 18);
+        let _own = ferrite_ui::tr::as_is(); // (what is typed)
         let (f, base) = if big { (&UI_15B, y + 37) } else { (&UI_12, y + 30) };
         let shown = if focused { fit_end(text, f, 190) } else { w::fit(text, f, 196) }; // room for the cursor
         let tw = lcd.text4_rows(18, base, shown, f, TEXT, BG, y + 18, y + h - 1);

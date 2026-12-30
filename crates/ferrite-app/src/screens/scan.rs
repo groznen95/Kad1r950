@@ -302,6 +302,17 @@ fn hit_chan_name(h: Hit, store: &impl ChannelStore) -> Buf<16> {
     c.map_or_else(Buf::new, |c| Buf::from(c.name()))
 }
 
+/// A hit without a channel: its frequency, and under the Russian lock the licence-free channel that is
+/// ("433.250 LPD 8").
+fn hit_freq(f: crate::Freq10) -> Buf<16> {
+    let mut b = Buf::from(w::freq3(f).as_bytes());
+    if ferrite_core::txplan::RU_LOCK && ferrite_core::txplan::ru_channel(f).is_some() {
+        b.push(b" ");
+        b.push(crate::slot::band_label(f).as_bytes());
+    }
+    b
+}
+
 /// SCAN-7: the scan screen's channel line and rows, the same on every radio.
 struct Now {
     /// The channel it is on: "CH 012 · Name"; empty on a band scan.
@@ -524,19 +535,19 @@ fn hit_list(s: Scan, app: &mut App, lcd: &mut impl Panel, store: &impl ChannelSt
     for k in 0..ROWS {
         let i = (top + k) as usize;
         let h = app.radio.hits.get(i).copied().unwrap_or_default();
-        let (mut name, mut v) = (Buf::<16>::new(), Buf::<24>::new());
+        let (mut name, mut v) = (Buf::<16>::new(), Buf::<40>::new());
         if h.what != 0 {
             name = hit_chan_name(h, store);
             if name.is_empty() {
-                name.set(w::freq3(h.what).as_bytes());
+                name = hit_freq(h.what);
             }
             let (mut a, mut l) = (Buf::<16>::new(), Buf::<16>::new());
             ago(h.age_ms(app.now), &mut a);
             span(h.len_s(), &mut l);
             let _ = uwrite!(v, "{}x  ", h.n);
-            v.push(l.as_bytes());
+            v.push(ferrite_ui::tr::tr(l.as_bytes(), &ferrite_ui::fonts::BODY));
             v.push(b"  ");
-            v.push(a.as_bytes());
+            v.push(ferrite_ui::tr::tr(a.as_bytes(), &ferrite_ui::fonts::BODY));
         } else if i == 0 {
             name.set(b"None yet");
         }

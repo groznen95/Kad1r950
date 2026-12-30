@@ -13,5 +13,6 @@ pub(super) fn render(app: &mut App, lcd: &mut impl Panel, at: &[u8]) {
     w::field(lcd, 20, 200, 60, 82, 77, app.card.from.as_bytes(), const { &w::st(&UI_15B, TEXT, SURFACE, Align::Left) });
     w::field(lcd, 20, 200, 82, 100, 95, at, const { &w::st(&UI_12, SUB, SURFACE, Align::Left) });
     lcd.fill(20, 106, 200, 1, LINE);
+    let _own = ferrite_ui::tr::as_is();
     w::wrap(lcd, 20, 200, 112, 284, 128, 18, app.card.text.as_bytes(), &UI_14, TEXT, SURFACE);
 }

@@ -645,6 +645,11 @@ impl App {
             self.drawn.screen = None;
             self.drawn.sbar = None;
         }
+        #[cfg(feature = "ru")]
+        if ferrite_ui::tr::english() != self.set.english {
+            ferrite_ui::tr::set_english(self.set.english); // 0 7 3 6
+            self.redraw_all();
+        }
         // Ferrite XL: a two-line toast went (or now fits one line): the screen under its upper line is drawn whole
         if ferrite_ui::fonts::TOAST_TALL
             && self.drawn.hash[shared::R_HINT] == shared::TALL_TOAST
@@ -691,7 +696,11 @@ impl App {
             // The popup went: clear its box and let every region draw again over it.
             let (x, y, w_, h) = w::POPUP_BOX;
             lcd.fill(x, y, w_, h, BG);
+            let page = self.drawn.hash[shared::R_PAGE];
             self.drawn.hash = [0; shared::REGIONS];
+            if matches!(self.screen, Screen::Home) && !self.low_power() {
+                self.drawn.hash[shared::R_PAGE] = page; // HOME-3.1: a layout changed under the popup is still seen
+            }
             self.drawn.meter = [None; SLOTS];
             self.drawn.popup_gone = false;
         } else if popup_gone {

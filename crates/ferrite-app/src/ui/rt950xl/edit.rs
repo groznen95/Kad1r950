@@ -33,6 +33,9 @@ pub(super) fn render(this: Edit, app: &mut App, lcd: &mut impl Panel, cx: &Cx<im
     for (i, item) in GRID.into_iter().enumerate() {
         let mut v = Buf::<16>::new();
         item.text(&cfg, false, &mut v);
+        if item == crate::slot::Item::Power {
+            v.set(crate::slot::power_text(crate::screens::transmit::tx_freq(app, a), cfg.power, false).as_bytes());
+        }
         if item == crate::slot::Item::Offset && cfg.split {
             // "TX 145.920" is 70 px in the 62 px cell: "Split" here; hold 7 shows its TX (VFO-26.6)
             v.set(b"Split");

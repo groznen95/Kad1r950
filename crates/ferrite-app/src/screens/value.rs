@@ -50,8 +50,14 @@ pub(crate) fn cur(app: &App, item: Item) -> (i32, i32) {
     match item {
         Item::Watch => (app.watch as i32, 3),
         Item::BatterySave => (app.bsave as i32, 4),
+        Item::Power if two_powers(app) => ((app.slots[app.active as usize].cfg().power == 2) as i32, 2),
         _ => item.get(app.slots[app.active as usize].cfg()),
     }
+}
+
+/// The active slot is where Russia's build has Limited and Full, no Mid.
+fn two_powers(app: &App) -> bool {
+    !app.aprs_slot(app.active) && ferrite_core::txplan::ru_two_powers(super::transmit::tx_freq(app, app.active))
 }
 
 /// Value i of the setting, as text (long form).
@@ -64,6 +70,7 @@ pub(crate) fn text_of(app: &App, item: Item, i: i32, b: &mut Buf<16>) {
             let _ = uwrite!(b, "Level {}", i);
         }
         Item::Offset if i == 3 => b.set(b"Split"), // VFO-16: its TX frequency is typed (OK)
+        Item::Power if two_powers(app) => b.set(if i == 0 { b"Limited" } else { b"Full" }),
         _ => {
             let mut c = *app.slots[app.active as usize].cfg();
             let shift = crate::slot::shift_at(app.slots[app.active as usize].freq(), app.set.region());

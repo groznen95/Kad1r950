@@ -435,7 +435,7 @@ fn off_card(app: &mut App, lcd: &mut canvas::Band, cx: &Cx<impl ChannelStore>, s
         }
         let (font, base, hint) = if big { (&NAME_26, y + 70, y + 96) } else { (&NAME_22, y + 45, y + 60) };
         let top = base - font.ascent as i32;
-        w::field(lcd, 14, 212, top, top + font.line_h as i32, base, b"OFF", &w::st(font, DIM, BG, Align::Center));
+        w::field(lcd, 14, 212, top, top + font.line_h as i32, base, ferrite_ui::tr::tr(b"OFF", &UI_12), &w::st(font, DIM, BG, Align::Center));
         w::field(lcd, 14, 212, hint - 13, hint + 4, hint, b"* turns it back on", const { &w::st(&UI_12, SUB, BG, Align::Center) });
         app.drawn.hash[R_HEAD + p] = 0;
         app.drawn.meter[p] = None;

@@ -390,6 +390,7 @@ pub(crate) fn wrap_cut(s: &[u8], px: i32) -> usize {
 
 /// Text wrapped on words in the box from (x, y) to (x + w, y_end), 17 px lines; returns the lines used.
 pub(crate) fn wrap(lcd: &mut impl Panel, x: i32, y: i32, w: i32, y_end: i32, text: &[u8], c: u16) -> i32 {
+    let _own = ferrite_ui::tr::as_is();
     let mut rest = text;
     let mut line = 0;
     while !rest.is_empty() && y + (line + 1) * LS.0 <= y_end {

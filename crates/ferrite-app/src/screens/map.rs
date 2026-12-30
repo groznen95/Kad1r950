@@ -2,6 +2,8 @@
 //! what is around you by bearing and distance: the APRS stations heard with a position (a filled dot, dimmed once
 //! last heard over an hour ago) and the nearest channels with one (a hollow square; Nearby's list, CHAN-15).
 //!
+//! From ACARS (hold MENU there): the aircraft that said where they are instead ([`AIRCRAFT`]).
+//!
 //! Nothing is copied: the heard list and the channels are read when what the page shows changed ([`App::gate`]), into
 //! a page of marks on the stack, and only the strips of the screen whose content changed are drawn again.
 //!
@@ -33,8 +35,11 @@ use ufmt::uwrite;
 
 /// A station last heard longer ago than this (s) is dimmed: out of the card's "/hr" count (APRS-17.2).
 const OLD_S: u32 = 3600;
-/// The ring spacings the zoom steps through, in tenths of the unit; the outer ring is the third: 1.5 to 150.
-const SPACING: [u16; 9] = [5, 10, 20, 30, 50, 100, 200, 300, 500];
+/// An aircraft that said where it is longer ago than this (s) is dimmed; after an hour ([`OLD_S`]) it is not shown.
+const AIR_OLD_S: u32 = 600;
+/// The ring spacings the zoom steps through, in tenths of the unit; the outer ring is the third: 1.5 to 150, for
+/// aircraft to 450 (as far as one high up is heard).
+const SPACING: [u16; 11] = [5, 10, 20, 30, 50, 100, 200, 300, 500, 1000, 1500];
 /// The scale with nothing to fit: rings at 5, 10 and 15.
 const SPACING_EMPTY: usize = 4;
 /// A tenth of a kilometre, mile or nautical mile in 1e-7 degree of latitude ([`super::lists::delta`]'s unit).
@@ -57,8 +62,11 @@ const BOTTOM: i32 = {
 pub const BOTH: u8 = 0;
 pub const APRS: u8 = 1;
 pub const CHANNELS: u8 = 2;
+/// The aircraft heard on ACARS, by themselves: # doesn't lead to them or away.
+pub const AIRCRAFT: u8 = 3;
 
-/// Which station or channel: `key` is a channel's number, else a callsign's [`call_key`] (0: none picked yet).
+/// Which station, aircraft or channel: `key` is a channel's number, else a callsign's or a registration's [`call_key`]
+/// (0: none picked yet).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Pick {
     pub chan: bool,
@@ -85,6 +93,9 @@ pub struct Map {
 
 crate::screens::shared::mix_fields!(Map { show, zoom, sel, lost, ask });
 
+/// Where the middle is, and the second it is ([`App::up_s`]).
+type At = (Pos, u32);
+
 /// One of the stations or channels shown.
 #[derive(Clone, Copy)]
 struct Spot {
@@ -97,7 +108,7 @@ struct Spot {
     old: bool,
 }
 
-/// What a pass over the stations and channels found.
+/// What a pass over the stations (or aircraft) and channels found.
 struct Survey {
     stations: u8,
     channels: u8,
@@ -123,6 +134,8 @@ pub(crate) const TEXTS: usize = 9;
 const M_APRS: u8 = 0;
 const M_OLD: u8 = 1;
 const M_CHAN: u8 = 2;
+/// An aircraft; with [`M_OLD`] dimmed.
+const M_AIR: u8 = 4;
 
 /// A mark: pixels right of and above the middle, and its kind.
 pub(crate) type Mark = (i8, i8, u8);
@@ -150,22 +163,29 @@ fn range(scale: usize, units: u8) -> i64 {
 }
 const RINGS: i32 = 3;
 
-/// The closest scale that holds a place `far2` away (squared), else the widest.
-fn fitting(far2: u64, units: u8) -> usize {
+/// The closest of the first `n` scales that holds a place `far2` away (squared), else the widest.
+fn fitting(far2: u64, units: u8, n: usize) -> usize {
     let fits = |&i: &usize| {
         let r = range(i, units) as u64;
         r * r >= far2
     };
-    (0..SPACING.len()).find(fits).unwrap_or(SPACING.len() - 1)
+    (0..n).find(fits).unwrap_or(n - 1)
 }
 
-/// Every station and channel `show` shows, through `f`, in no order.
-fn each(store: &impl ChannelStore, show: u8, near: &NearList, here: Pos, f: &mut dyn FnMut(&Spot)) {
+/// Every station and channel `show` shows (or the aircraft, at `now_s`), through `f`, in no order.
+fn each(store: &impl ChannelStore, show: u8, near: &NearList, (here, now_s): At, f: &mut dyn FnMut(&Spot)) {
     let mut put = |pick, pos, old| {
         let (dx, dy) = delta(here, pos);
         f(&Spot { pick, pos, dx, dy, d2: (dx * dx) as u64 + (dy * dy) as u64, old });
     };
-    if show != CHANNELS {
+    if show == AIRCRAFT {
+        for p in store.data().acars().into_iter().flat_map(|a| a.planes()) {
+            let ago = now_s.wrapping_sub(p.at_s);
+            if ago <= OLD_S {
+                put(Pick { chan: false, key: p.key }, p.pos, ago > AIR_OLD_S);
+            }
+        }
+    } else if show != CHANNELS {
         let d = store.data();
         for s in (0..d.stations()).filter_map(|i| d.station_ram(i)) {
             if let Some(p) = s.pos {
@@ -191,20 +211,25 @@ impl Map {
         Map { show: APRS, sel: Pick { chan: false, key: call_key(call) }, ..Map::new() }
     }
 
+    /// From ACARS: the aircraft, the one whose registration's [`call_key`] is `key` picked.
+    pub fn at_plane(key: u16) -> Map {
+        Map { show: AIRCRAFT, sel: Pick { chan: false, key }, ..Map::new() }
+    }
+
     /// From Nearby: the channels, `num` picked.
     pub fn at_channel(num: u16) -> Map {
         Map { show: CHANNELS, sel: Pick { chan: true, key: num }, ..Map::new() }
     }
 
     /// The channels it shows, from the App's Nearby list `near`: found again when the position moved about 1 km or
-    /// the channels changed ([`NearList::fresh_km`]), none while it shows APRS alone.
+    /// the channels changed ([`NearList::fresh_km`]), none while it shows APRS or aircraft alone.
     fn near(self, near: &mut NearList, store: &impl ChannelStore, hidden: bool) -> NearList {
-        if self.show == APRS { NearList::NONE } else { near.fresh_km(store, hidden) }
+        if matches!(self.show, APRS | AIRCRAFT) { NearList::NONE } else { near.fresh_km(store, hidden) }
     }
 
     /// Counts, the farthest, and the one picked moved `step` places out (+1) or in (-1), round at the ends.
     #[inline(never)]
-    fn survey(self, store: &impl ChannelStore, near: &NearList, here: Pos, step: i32) -> Survey {
+    fn survey(self, store: &impl ChannelStore, near: &NearList, here: At, step: i32) -> Survey {
         let mut s = Survey { stations: 0, channels: 0, far2: 0, sel: None };
         let mut first: Option<Spot> = None;
         let order = |s: &Spot| (s.d2, s.pick);
@@ -240,18 +265,24 @@ impl Map {
         s
     }
 
+    /// The scales it has: the two widest are the aircraft's.
+    fn scales(self) -> usize {
+        SPACING.len() - if self.show == AIRCRAFT { 0 } else { 2 }
+    }
+
     fn scale(self, s: &Survey, units: u8) -> usize {
         match self.zoom {
-            0 if s.stations == 0 && s.channels == 0 => SPACING_EMPTY,
-            0 => fitting(s.far2, units),
-            z => (z as usize - 1).min(SPACING.len() - 1),
+            0 if s.stations == 0 && s.channels == 0 => if self.show == AIRCRAFT { SPACING_EMPTY * 2 } else { SPACING_EMPTY },
+            0 => fitting(s.far2, units, self.scales()),
+            z => (z as usize - 1).min(self.scales() - 1),
         }
     }
 
     /// The page for the position `here` into a blank `p`: every mark placed, the texts; and the one picked.
     #[inline(never)]
     pub(crate) fn page(self, app: &App, store: &impl ChannelStore, near: &NearList, here: Pos, p: &mut Page) -> Pick {
-        let s = self.survey(store, near, here, 0);
+        let at = (here, app.up_s());
+        let s = self.survey(store, near, at, 0);
         let units = app.set.units;
         let scale = self.scale(&s, units);
         let r = range(scale, units);
@@ -259,8 +290,9 @@ impl Map {
         (p.scale, p.units, p.stations, p.channels) = (scale as u8, units, s.stations, s.channels);
         // to the nearest pixel, `of` at the outer ring's radius
         let px = |v: i64, of: i64| ((v * R as i64 * 2 + of * v.signum()) / (of * 2)) as i8;
-        each(store, self.show, near, here, &mut |x| {
-            let kind = if x.pick.chan { M_CHAN } else if x.old { M_OLD } else { M_APRS };
+        each(store, self.show, near, at, &mut |x| {
+            let air = if self.show == AIRCRAFT { M_AIR } else { M_APRS };
+            let kind = if x.pick.chan { M_CHAN } else if x.old { air | M_OLD } else { air };
             let beyond = x.d2 > (r * r) as u64;
             p.far += beyond as u8;
             if x.pick == picked {
@@ -304,6 +336,10 @@ impl Map {
             let mut f = Buf::<16>::new();
             mhz_text(c.rx, &mut f);
             let _ = uwrite!(t[T_MORE], "{} MHz", Txt(f.as_bytes()));
+        } else if let Some(p) = (Map { sel: x.pick, ..self }).plane(store) {
+            t[T_NAME].set(p.name());
+            age_text(app.up_s().wrapping_sub(p.at_s), &mut b);
+            let _ = uwrite!(t[T_MORE], "{} ago", Txt(b.as_bytes()));
         } else if let Some((_, s)) = (Map { sel: x.pick, ..self }).station(store) {
             t[T_NAME].set(s.call.as_bytes());
             age_text(s.ago_s, &mut b);
@@ -313,15 +349,26 @@ impl Map {
         t[T_DIST].set(b.as_bytes());
     }
 
+    /// The aircraft picked.
+    fn plane(self, store: &impl ChannelStore) -> Option<crate::acars::Plane> {
+        store.data().acars().filter(|_| self.show == AIRCRAFT)?.planes().find(|p| p.key == self.sel.key)
+    }
+
     /// The station picked and its place in the heard list.
     fn station(self, store: &impl ChannelStore) -> Option<(u16, crate::data::Station)> {
         let d = store.data();
         (0..d.stations()).find_map(|i| d.station_ram(i).filter(|s| s.pos.is_some() && call_key(s.call.as_bytes()) == self.sel.key).map(|s| (i, s)))
     }
 
-    /// OK: a station's page (BACK comes back by the heard list, as from Traffic); a channel onto the active slot, and home;
-    /// with the APRS slot active, which takes none, it asks which one.
+    /// OK: a station's page (BACK comes back by the heard list, as from Traffic); an aircraft's newest message; a channel
+    /// onto the active slot, and home; with the APRS slot active, which takes none, it asks which one.
     fn ok(self, app: &mut App, store: &impl ChannelStore) {
+        if self.show == AIRCRAFT {
+            if self.sel != Pick::NONE {
+                super::acars::open_plane(app, store, self.sel.key);
+            }
+            return;
+        }
         if !self.sel.chan {
             if let Some((i, s)) = self.station(store) {
                 app.open_screen(Screen::Aprs(Aprs::station_at(i, s.call.as_bytes())));
@@ -434,9 +481,9 @@ impl Page {
         let two = TEXT_AT[T_COUNT2].1 > 0;
         let t = &mut self.text;
         if show != CHANNELS {
-            count(&mut t[T_COUNT], self.stations, "APRS");
+            count(&mut t[T_COUNT], self.stations, if show == AIRCRAFT { "aircraft" } else { "APRS" });
         }
-        if show != APRS {
+        if matches!(show, BOTH | CHANNELS) {
             let i = if two && show == BOTH { T_COUNT2 } else { T_COUNT };
             if !t[i].is_empty() {
                 t[i].push(" \u{b7} ".as_bytes());
@@ -560,7 +607,7 @@ impl Page {
                 text(&mut lcd, &mut m, x, base, t.as_bytes(), &BODY, SUB);
             }
         }
-        text(&mut lcd, &mut m, CX - BODY_ADV / 2, on_line(CY - R + BODY_MID), b"N", &BODY_B, SUB);
+        text(&mut lcd, &mut m, CX - BODY_ADV / 2, on_line(CY - R + BODY_MID), ferrite_ui::tr::compass(b"N"), &BODY_B, SUB);
         for &(x, y, kind) in &self.marks[..self.n as usize] {
             let (x, y) = (CX + x as i32, CY - y as i32);
             if vis(y - 3, y + 4) {
@@ -596,12 +643,17 @@ impl Page {
     }
 }
 
-/// A mark at (x, y): a filled dot a station, a hollow square a channel (their shapes tell them apart in night red).
+/// A mark at (x, y): a filled dot a station, a hollow square a channel, an aircraft its wings and tail (their shapes tell
+/// them apart in night red).
 fn mark(lcd: &mut Band, x: i32, y: i32, kind: u8, bg: u16) {
-    let c = if kind & 0x80 != 0 { BLUE_FG } else if kind == M_OLD { DIM } else { TEXT };
+    let c = if kind & 0x80 != 0 { BLUE_FG } else if kind & M_OLD != 0 { DIM } else { TEXT };
     if kind & 0x7F == M_CHAN {
         lcd.fill(x - 2, y - 2, 5, 5, bg);
         lcd.frame(x - 3, y - 3, 7, 7, c);
+    } else if kind & M_AIR != 0 {
+        for (dx, dy, wd, h) in [(0, -3, 1, 7), (-1, -1, 3, 1), (-3, 0, 7, 1), (-3, 1, 2, 1), (2, 1, 2, 1), (-1, 3, 3, 1)] {
+            lcd.fill(x + dx, y + dy, wd, h, c);
+        }
     } else {
         lcd.fill(x - 1, y - 2, 3, 5, c);
         lcd.fill(x - 2, y - 1, 5, 3, c);
@@ -628,12 +680,12 @@ impl View for Map {
             (Key::Left | Key::Right, Short | Repeat) => {
                 let Some(at) = here(store) else { return };
                 let near = self.near(&mut app.near_list, store, app.set.show_hidden);
-                if let Some(s) = self.survey(store, &near, at, if e.key == Key::Right { 1 } else { -1 }).sel {
+                if let Some(s) = self.survey(store, &near, (at, app.up_s()), if e.key == Key::Right { 1 } else { -1 }).sel {
                     app.screen = Screen::Map(Map { sel: s.pick, ..self });
                 }
             }
             (Key::Menu, Short) if here(store).is_some() => self.ok(app, store),
-            (Key::Hash, Short) => app.screen = Screen::Map(Map { show: (self.show + 1) % 3, ..self }),
+            (Key::Hash, Short) if self.show != AIRCRAFT => app.screen = Screen::Map(Map { show: (self.show + 1) % 3, ..self }),
             (Key::Exit, Short) => app.back(),
             _ => {}
         }
@@ -649,8 +701,8 @@ impl View for Map {
         }
         let Some(at) = here(store) else { return };
         let near = self.near(&mut app.near_list, store, app.set.show_hidden);
-        let now = self.scale(&self.survey(store, &near, at, 0), app.set.units) as i32;
-        let z = (now - d).clamp(0, SPACING.len() as i32 - 1);
+        let now = self.scale(&self.survey(store, &near, (at, app.up_s()), 0), app.set.units) as i32;
+        let z = (now - d).clamp(0, self.scales() as i32 - 1);
         app.screen = Screen::Map(Map { zoom: z as u8 + 1, ..self });
     }
 
@@ -667,8 +719,16 @@ impl View for Map {
         // while it asks, the map under the box waits (as under the alarm picker, SAT-12.1)
         let up = self.ask != 0 && app.drawn.hash[R_HELP] != 0;
         let me = Map { lost: false, ask: 0, ..self };
+        // (DISP-31: the picked station's age changes between clock minutes)
+        let age = me.station(cx.store).filter(|_| !me.sel.chan).map_or(0, |(i, s)| ages(i..i + 1, |_| Some(s.ago_s)));
+        // the aircraft: the picked one's age, and each one's place and whether it has grown old
+        let ago = |p: &crate::acars::Plane| app.up_s().wrapping_sub(p.at_s);
+        let age = me.plane(cx.store).map_or(age, |p| ages(0..1, |_| Some(ago(&p))));
+        let air = cx.store.data().acars().filter(|_| me.show == AIRCRAFT).map_or(0, |a| {
+            a.planes().fold(Mix::new(), |m, p| m.b(p.name()).h(&p.pos).n((ago(&p) > AIR_OLD_S) as u32 + (ago(&p) > OLD_S) as u32)).get()
+        });
         // CHAN-29.2: nothing is read while what the page is made from is the same
-        if !up && app.gate((me, cx.store.data().version(), cx.store.chan_version(), cx.dev.clock_min, at, app.set.units, app.set.show_hidden)) {
+        if !up && app.gate((me, cx.store.data().version(), cx.store.chan_version(), (cx.dev.clock_min, age, air), at, app.set.units, app.set.show_hidden)) {
             let near = self.near(&mut app.near_list, cx.store, app.set.show_hidden);
             draw(me, app, lcd, cx, &near, at);
         }
@@ -685,6 +745,8 @@ impl View for Map {
             hints!("BACK" "Back")
         } else if self.ask != 0 {
             hints!("OK" "Tune", UD "Choose", "BACK" "Cancel")
+        } else if self.show == AIRCRAFT {
+            if self.sel == Pick::NONE { hints!(UD "Zoom", "BACK" "Back") } else { hints!("OK" "Open", UD "Zoom", "BACK" "Back") }
         } else if self.sel == Pick::NONE {
             hints!(UD "Zoom", "#" "Filter")
         } else if self.sel.chan {
@@ -772,7 +834,7 @@ pub(crate) fn shown(me: Map, app: &App, store: &impl ChannelStore) -> Option<Sho
         name.push(p.text[T_NAME2].as_bytes());
     }
     Some(Shown {
-        show: ["both", "aprs", "channels"][me.show as usize % 3],
+        show: ["both", "aprs", "channels", "aircraft"][me.show as usize % 4],
         rings,
         counts: [p.stations as u32, p.channels as u32, p.far as u32],
         about: [name, p.text[T_DIST], p.text[T_DIR], p.text[T_MORE]],

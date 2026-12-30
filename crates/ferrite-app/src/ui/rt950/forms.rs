@@ -5,7 +5,7 @@ use crate::screens::forms::*;
 use crate::chan::ChannelStore;
 use crate::screens::shared::*;
 use crate::screens::Cx;
-use crate::slot::{band_name, chan_label, mode_chip};
+use crate::slot::{band_label, chan_label, mode_chip};
 use crate::App;
 use ferrite_ui::panel::{Panel, W};
 use ferrite_ui::text::Buf;
@@ -21,7 +21,7 @@ pub(crate) fn editor_head(app: &mut App, lcd: &mut impl Panel, _cx: &Cx<impl Cha
         chan_label(sl.ch.map_or(0, |c| c.num), &mut head);
     } else {
         head.push("VFO \u{b7} ".as_bytes());
-        head.push(band_name(sl.freq()).as_bytes());
+        head.push(band_label(sl.freq()).as_bytes());
     }
     let mut m = Buf::<16>::new();
     mode_chip(sl.cfg(), &mut m);

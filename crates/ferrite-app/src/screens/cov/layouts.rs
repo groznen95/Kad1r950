@@ -28,6 +28,17 @@ fn fm_live(t: &mut T, s: u8) {
     assert_eq!(t.app.bcast_slot(), Some(s));
 }
 
+/// HOME-3.1: the layout changed from Console under a shortcut's popup: nothing of the old one stays on the screen.
+#[test]
+fn layout_changed_under_a_popup() {
+    let mut t = layout(2);
+    for l in [1, 2, 0, 1, 0, 2] {
+        t.hold(Key::Digit(2));
+        t.app.set.layout = l;
+        t.wait(5000);
+    }
+}
+
 /// HOME-3, HOME-4: single + scope on a channel: its name large, the settings with a tone and a shift and a step
 /// under 1 kHz, the other slots a line each with their channel's name.
 #[test]

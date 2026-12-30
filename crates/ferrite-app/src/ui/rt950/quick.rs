@@ -4,7 +4,7 @@ use crate::screens::quick::*;
 use crate::screens::fm;
 use crate::screens::Cx;
 use crate::chan::ChannelStore;
-use crate::slot::{band_name, chan_label, mode_chip, Item, QUICK};
+use crate::slot::{band_label, chan_label, mode_chip, Item, QUICK};
 use crate::App;
 use ferrite_ui::assets::*;
 use ferrite_ui::panel::Panel;
@@ -25,7 +25,7 @@ pub(super) fn render(this: Quick, app: &mut App, lcd: &mut impl Panel, cx: &Cx<i
         chan_label(sl.ch.map_or(0, |c| c.num), &mut head);
     } else {
         head.push("VFO \u{b7} ".as_bytes());
-        head.push(band_name(sl.freq()).as_bytes());
+        head.push(band_label(sl.freq()).as_bytes());
     }
     let mut m = Buf::<16>::new();
     mode_chip(sl.cfg(), &mut m);

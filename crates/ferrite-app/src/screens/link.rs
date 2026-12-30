@@ -81,7 +81,7 @@ const ROWS: [(&str, Val<()>); 4] = [
     }),
     // LINK-30: Bluetooth asks for the radio's PIN while the PIN lock is on.
     ("BT access", |Ctx { app: a, .. }, b| {
-        b.set(if a.pin_required() { b"PIN".as_slice() } else { b"Open" });
+        b.set(if a.pin_required() { b"PIN".as_slice() } else if cfg!(feature = "ru") { b"No PIN" } else { b"Open" });
         TEXT
     }),
 ];

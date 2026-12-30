@@ -986,6 +986,117 @@ fn band_125m_and_hf_key_as_stock() {
     ptt(&mut t, false);
 }
 
+/// The Russian lock on the screens: a closed frequency refuses PTT with no fix offered, Extend TX on or not; hold 2 on
+/// LPD and PMR is Limited or Full, Limited first; CB says LOW whatever is chosen.
+#[cfg(feature = "ru-lock")]
+#[test]
+fn ru_lock_on_the_radio() {
+    use crate::screens::transmit::{fix, power_name};
+    let mut t = ready();
+    for extend in [false, true] {
+        t.app.set_region(Some(Region::Us), extend);
+        for f in [mhz(145) + 50_000, mhz(433), mhz(446), mhz(462) + 56_250] {
+            tune(&mut t, f);
+            t.cmds();
+            ptt(&mut t, true);
+            assert_eq!(refused(&t), Some(Refusal::OutOfBand), "{f}");
+            assert_eq!(fix(&t.app, Refusal::OutOfBand).map(|x| x.0), None);
+            assert!(!t.cmds().iter().any(|c| matches!(c, RadioCmd::Transmit { on: true, .. })), "{f}: never keyed");
+            ptt(&mut t, false);
+            t.hold(Key::Exit);
+        }
+    }
+    for f in [mhz(433) + 7_500, mhz(446) + 625] {
+        tune(&mut t, f);
+        assert_eq!(power_name(&t.app, 0), "LIMIT", "{f}");
+        t.hold(Key::Digit(2));
+        assert_eq!((power_name(&t.app, 0), t.app.slot(0).cfg().power), ("FULL", 2));
+        assert!(t.app.toast.is_some_and(|x| x.body.as_bytes() == b"Full"));
+        t.hold(Key::Digit(2));
+        assert_eq!((power_name(&t.app, 0), t.app.slot(0).cfg().power), ("LIMIT", 0));
+        // the value editor has the same two, and BACK puts the old one back
+        t.open(Dest::Value(Item::Power));
+        t.knob(1);
+        assert_eq!((crate::screens::value::cur(&t.app, Item::Power), power_name(&t.app, 0)), ((1, 2), "FULL"));
+        t.tap(Key::Exit);
+        assert_eq!(power_name(&t.app, 0), "LIMIT");
+        t.cmds();
+        ptt(&mut t, true);
+        assert!(t.cmds().contains(&RadioCmd::Transmit { slot: 0, on: true }), "{f} keys");
+        ptt(&mut t, false);
+        t.hold(Key::Exit);
+    }
+    t.app.slots[0].cfg.power = 2;
+    tune(&mut t, mhz(27) + 13_500);
+    assert_eq!((power_name(&t.app, 0), t.app.greyed(Item::Power)), ("LOW", Some("always Low on CB")));
+    t.app.change(Item::Power, 1);
+    assert_eq!(t.app.slot(0).cfg().power, 2, "no choice on CB");
+    tune(&mut t, mhz(145) + 50_000);
+    assert_eq!(t.app.greyed(Item::Power), Some("no transmit here"));
+}
+
+/// "Loktionov" mode (0 9 3 4): on with a new 4-digit code, twice; LPD only then; off by that code only, not by the
+/// reset, not by settings from the link, and three wrong codes wait 30 s.
+#[cfg(feature = "ru-lock")]
+#[test]
+fn loktionov_mode() {
+    use crate::screens::groups::{change, reset};
+    fn code(t: &mut T, c: [u8; 4]) {
+        c.into_iter().for_each(|d| t.tap(Key::Digit(d)));
+        t.tap(Key::Menu);
+    }
+    let keys = |t: &mut T, f| {
+        t.app.go_home();
+        tune(t, f);
+        t.cmds();
+        ptt(t, true);
+        let on = t.cmds().contains(&RadioCmd::Transmit { slot: 0, on: true });
+        ptt(t, false);
+        on
+    };
+    let (lpd, pmr, cb) = (mhz(433) + 7_500, mhz(446) + 625, mhz(27) + 13_500);
+    let mut t = ready();
+    assert!(keys(&mut t, pmr));
+    change(&mut t.app, &[9, 3, 4], 1);
+    code(&mut t, [1, 2, 3, 4]);
+    code(&mut t, [1, 2, 3, 5]);
+    assert!(!t.app.set.lokt, "the two differ");
+    [[1, 2, 3, 4], [1, 2, 3, 4]].into_iter().for_each(|c| code(&mut t, c));
+    assert!(t.app.set.lokt && t.app.set.lokt_pin == 1234);
+    assert!(keys(&mut t, lpd) && !keys(&mut t, pmr) && !keys(&mut t, cb));
+
+    reset(&mut t.app, &[9, 3, 4]);
+    crate::screens::confirm::reset_settings(&mut t.app);
+    assert!(t.app.set.lokt && t.app.set.lokt_pin == 1234, "the reset keeps it");
+    t.app.set_vfo_cfg(0, DEFAULT_CFG); // the reset's slot is in AM
+
+    change(&mut t.app, &[9, 3, 4], 1);
+    t.tap(Key::Exit);
+    assert!(t.app.set.lokt);
+    change(&mut t.app, &[9, 3, 4], 1);
+    (0..3).for_each(|_| code(&mut t, [0, 0, 0, 0]));
+    code(&mut t, [1, 2, 3, 4]);
+    assert!(t.app.set.lokt, "waiting");
+    t.wait(31_000);
+    t.app.go_home();
+    change(&mut t.app, &[9, 3, 4], 1);
+    code(&mut t, [1, 2, 3, 4]);
+    assert!(!t.app.set.lokt);
+    assert!(keys(&mut t, pmr) && keys(&mut t, cb));
+}
+
+/// 0 7 3 6: long texts follow the language.
+#[cfg(feature = "ru")]
+#[test]
+fn texts_in_both_languages() {
+    let read = || std::string::String::from(crate::text::load(txt!("What home shows.")).as_str());
+    let ru = read();
+    ferrite_ui::tr::set_english(true);
+    assert_eq!(read(), "What home shows.");
+    ferrite_ui::tr::set_english(false);
+    assert!(!ru.is_ascii());
+}
+
 /// TX-20.1: a slot in AM refuses PTT ("AM is receive only": no AM modulator); the fix is MENU 3, Mode.
 #[test]
 fn am_is_receive_only() {

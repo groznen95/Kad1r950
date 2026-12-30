@@ -8,11 +8,11 @@
 //! It holds the parts of layout 3 Ferrite uses (decision 333): the low part, from the layout header to the end of
 //! the packet mailbox, the high part, the event log and the scratch ring, and the SPI parts' slots in the boot
 //! screens region (decision 335: the logo and the terminal's templates), the airline table (ACARS-6) and the language
-//! packs' region (UPD-35: one pack beside the built-in English, written by the installers). The rest of the 4 MB reads erased and
-//! refuses writes (a link's raw write there fails in the simulator).
+//! packs' region (UPD-35: one pack beside the built-in English, written by the installers), and the ACARS messages. The
+//! rest of the 4 MB reads erased and refuses writes (a link's raw write there fails in the simulator).
 
 use crate::{Nor, NorError, Result, SECTOR};
-use ferrite_core::layout::{AIRLINES, BOOT_PICTURE, EVENT_LOG, LANGUAGES, MAILBOX, SCRATCH_RING, SCREENS, SSTV, WRITABLE};
+use ferrite_core::layout::{ACARS_LOG, AIRLINES, BOOT_PICTURE, EVENT_LOG, LANGUAGES, MAILBOX, SCRATCH_RING, SCREENS, SSTV, WRITABLE};
 
 /// The low part: the chip from 0 to the end of the packet mailbox.
 pub const LOW: usize = MAILBOX.end as usize;
@@ -24,7 +24,9 @@ pub const PARTS: core::ops::Range<u32> = SCREENS.start..SCREENS.start + 0x1_0000
 const AIR_AT: usize = LOW + (HIGH.end - HIGH.start) as usize + (PARTS.end - PARTS.start) as usize;
 /// The language packs' region (UPD-35), after the airline table.
 const LANG_AT: usize = AIR_AT + (AIRLINES.end - AIRLINES.start) as usize;
-pub const SIZE: usize = LANG_AT + (LANGUAGES.end - LANGUAGES.start) as usize;
+/// The ACARS messages, after the language packs' region.
+const ACARS_AT: usize = LANG_AT + (LANGUAGES.end - LANGUAGES.start) as usize;
+pub const SIZE: usize = ACARS_AT + (ACARS_LOG.end - ACARS_LOG.start) as usize;
 /// What the simulator keeps between runs ([`SimFlash::image`]): the low part and the event log (not the scratch
 /// ring, empty whenever nothing is being written).
 pub const IMAGE_LEN: usize = LOW + (EVENT_LOG.end - EVENT_LOG.start) as usize;
@@ -66,6 +68,7 @@ impl SimFlash {
             a if PARTS.contains(&a) => Some(LOW + (HIGH.end - HIGH.start) as usize + (a - PARTS.start) as usize),
             a if AIRLINES.contains(&a) => Some(AIR_AT + (a - AIRLINES.start) as usize),
             a if LANGUAGES.contains(&a) => Some(LANG_AT + (a - LANGUAGES.start) as usize),
+            a if ACARS_LOG.contains(&a) => Some(ACARS_AT + (a - ACARS_LOG.start) as usize),
             _ => None,
         }
     }
@@ -280,7 +283,7 @@ mod tests {
         assert!(SimFlash::from_image(&[0; 300]).mem.iter().all(|&b| b == 0xFF), "an image from another layout");
         let mut b = [0u8; 2];
         assert!(f.read(0x10_0000, &mut b).is_ok() && b == [0xFF; 2]);
-        assert!(f.start_erase(0x0D_0000).is_err() && f.start_program(0x0D_0000, &[0]).is_err());
+        assert!(f.start_erase(0x0C_8000).is_err() && f.start_program(0x0C_8000, &[0]).is_err());
     }
 
     /// UPD-35: the language packs' region is held (an installer's pack write is tested end to end): erased, written,
@@ -294,7 +297,8 @@ mod tests {
         let (mut a, mut b) = ([0u8; 4], [0u8; 4]);
         assert!(f.read(LANGUAGES.start, &mut a).is_ok() && f.read(LANGUAGES.end - 4, &mut b).is_ok());
         assert_eq!((&a, b), (b"FLNG", [1, 2, 3, 4]));
-        assert_eq!(SimFlash::at(LANGUAGES.end - 1) + 1, SIZE, "the last region held");
+        assert_eq!(SimFlash::at(LANGUAGES.end - 1) + 1, SimFlash::at(ACARS_LOG.start));
+        assert_eq!(SimFlash::at(ACARS_LOG.end - 1) + 1, SIZE, "the last region held");
         assert_eq!(SimFlash::at(LANGUAGES.start), SimFlash::at(AIRLINES.end - 1) + 1);
     }
 

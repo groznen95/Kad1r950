@@ -220,7 +220,8 @@ fn ram_is_small() {
     // The satellite the open pass page is on (SAT-21: its number, its place, the list's version, 12 bytes): 16 with padding.
     // The item of a list a page acts on (screens/held.rs: its list, row, length, hash and version, 16 bytes): 8, the rest
     // in what padding there was.
-    let most = 2664 + 680 + 240 + 160 + 8 + 8 + 8 + 88 + 48 + 8 + 48 + 16 + 8 + if cfg!(feature = "bt-audio") { 352 } else { 0 } + if ferrite_core::model::MODEL.id == 2 { 16 } else { 0 };
+    // The flight followed on the ACARS screen, 9 bytes in Settings, and the message last told of, 2: 8, the rest in padding.
+    let most = 2664 + 680 + 240 + 160 + 8 + 8 + 8 + 88 + 48 + 8 + 48 + 16 + 8 + 8 + if cfg!(feature = "bt-audio") { 352 } else { 0 } + if ferrite_core::model::MODEL.id == 2 { 16 } else { 0 };
     assert!(n <= most, "App is {n} bytes");
     let s = core::mem::size_of::<crate::settings::Settings>();
     std::println!("Settings: {s} bytes");
@@ -1075,7 +1076,8 @@ fn chan_31_name_fonts_have_the_name_set() {
     use ferrite_ui::assets::{NAME_22, NAME_26};
     let set: std::vec::Vec<u8> = (0..=255u8).filter(|&c| name_char(c)).collect();
     for &c in &set {
-        assert!(NAME_26.has(c as char) && NAME_22.has(c as char), "name fonts lack {:?}", c as char);
+        let c = ferrite_core::name::russian(&[c]).map_or(Some(c as char), char::from_u32).unwrap();
+        assert!(NAME_26.has(c) && NAME_22.has(c), "name fonts lack {c:?}");
     }
     assert!(NAME_22.has('\u{b0}') && NAME_22.has('"'), "the GPS screen's position");
     // cut to the set: nothing else (the 22 px: the GPS screen's two)

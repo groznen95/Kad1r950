@@ -93,7 +93,7 @@ pub(super) fn render(this: Scan, app: &mut App, lcd: &mut impl Panel, cx: &Cx<im
             ago(hit.age_ms(app.now), &mut a);
             let name = hit_chan_name(hit, cx.store);
             if name.is_empty() {
-                what.push(w::freq3(hit.what).as_bytes());
+                what.push(hit_freq(hit.what).as_bytes());
             } else {
                 what.push(name.as_bytes());
             }

@@ -22,6 +22,7 @@ super::layout!("forms");
 pub(crate) fn para(lcd: &mut impl Panel, x: i32, y: i32, w_: i32, lines: i32, lh: i32, text: &[u8], f: &'static Font4, fg: u16, bg: u16) -> i32 {
     // in bands, so the old text never blanks before the new (DISP-25)
     let mut drawn = 0;
+    let text = ferrite_ui::tr::tr(text, f);
     ferrite_ui::canvas::banded(lcd, x, y, w_, lines * lh, bg, |lcd| {
         let (mut line, mut rest) = (0, text);
         while !rest.is_empty() && line < lines {
@@ -31,7 +32,7 @@ pub(crate) fn para(lcd: &mut impl Panel, x: i32, y: i32, w_: i32, lines: i32, lh
             }
             if text4_width(&rest[..cut], f) > w_ {
                 let fits = |i: usize| text4_width(&rest[..i], f) <= w_;
-                cut = (1..cut).rev().find(|&i| rest[i] == b' ' && fits(i)).unwrap_or_else(|| w::fit(rest, f, w_).len());
+                cut = (1..cut).rev().find(|&i| rest[i] == b' ' && fits(i)).unwrap_or_else(|| w::start_of(rest, f, w_).len());
             }
             // (up where the line is shorter than the font's, its descenders in its own rows)
             let base = y + line * lh + (f.ascent as i32 + (lh - f.line_h as i32) / 2).min(lh - UNDER);
@@ -73,6 +74,7 @@ pub(crate) fn field_box(lcd: &mut impl Panel, x: i32, y: i32, w_: i32, h: i32, l
         } else {
             (x + 14 + lcd.text4_rows(x + 8, y + h / 2 + BODY_MID, label, &BODY, lc, bg, y + 2, y + h - 2), y + h / 2 + BODY_MID)
         };
+        let _own = label.is_empty().then(ferrite_ui::tr::as_is); // (a text being typed)
         let v = w::fit_name(value, &BODY_B, x + w_ - vx - if cursor { 14 } else { 4 });
         let vw = lcd.text4_rows(vx, vb, v, &BODY_B, TEXT, bg, vb - 15 - VALUE_UP, vb + 4);
         if cursor {

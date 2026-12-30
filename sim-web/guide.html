@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RT-950 Pro: руководство</title>
+<style>
+:root {
+  --bg: #14161a; --card: #1d2026; --line: #343a44; --text: #eceff3; --soft: #a9b1bc; --blue: #5aaaff; --amber: #f2c14b; --key: #262b33;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root { --bg: #f6f7f9; --card: #ffffff; --line: #d3d9e0; --text: #171a1f; --soft: #55606d; --blue: #0f62b8; --amber: #8a5a00; --key: #eceff3; color-scheme: light; }
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 20px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.page { max-width: 1160px; margin: 0 auto; padding: 32px 24px 80px; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 56px; }
+nav { position: sticky; top: 32px; align-self: start; font-size: 15px; line-height: 1.35; max-height: calc(100vh - 64px); overflow: auto; }
+nav ol { list-style: none; margin: 0; padding: 0; }
+nav a { display: block; padding: 6px 0; color: var(--soft); text-decoration: none; }
+nav a:hover { color: var(--text); text-decoration: underline; }
+h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.015em; margin: 0 0 12px; text-wrap: balance; }
+h2 { font-size: 25px; line-height: 1.2; letter-spacing: -.01em; margin: 72px 0 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+h3 { font-size: 18px; line-height: 1.3; margin: 36px 0 8px; }
+h2 + h3 { margin-top: 0; }
+p, ul, ol, table, .note { margin: 0 0 14px; }
+p, li, dd { max-width: 62ch; }
+ul, ol { padding-left: 24px; }
+li { margin-bottom: 7px; }
+a { color: var(--blue); }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 3px; }
+.soft { color: var(--soft); }
+.lead { font-size: 19px; color: var(--soft); max-width: 56ch; }
+.note { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; max-width: 66ch; }
+.note > :last-child { margin-bottom: 0; }
+.warn { border-color: var(--amber); }
+.nw { white-space: nowrap; }
+kbd { font: 600 14px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--key); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+.with { display: grid; grid-template-columns: minmax(0, 1fr) 216px; gap: 32px; align-items: start; }
+figure { margin: 4px 0 14px; }
+figure img { display: block; width: 216px; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+figure.wide, figure.wide figcaption { max-width: 620px; } figure.wide img { width: 100%; }
+figcaption { font-size: 14px; line-height: 1.35; color: var(--soft); margin-top: 7px; max-width: 216px; }
+.shots { display: flex; flex-wrap: wrap; gap: 20px 28px; margin: 8px 0 14px; }
+.shots figure { margin: 0; }
+table { border-collapse: collapse; font-size: 16px; line-height: 1.4; width: 100%; max-width: 760px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--soft); font-size: 14px; }
+td:first-child { white-space: nowrap; }
+.wrap td:first-child { white-space: normal; width: 40%; }
+.scroll { overflow-x: auto; }
+.keys { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 36px; align-items: start; }
+.keys img { width: 300px; border: 0; border-radius: 18px; }
+details { display: none; }
+@media (max-width: 900px) {
+  .page { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 20px 16px 60px; }
+  nav { display: none; }
+  details { display: block; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 12px 16px; margin: 20px 0; }
+  details ol { padding-left: 20px; margin: 10px 0 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .keys { grid-template-columns: minmax(0, 1fr); }
+  h1 { font-size: 28px; } h2 { font-size: 22px; margin-top: 52px; }
+}
+@media (max-width: 640px) {
+  .with { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  table { font-size: 15px; } th, td { padding-right: 9px; } td:first-child { white-space: normal; }
+}
+@media print {
+  :root { --bg: #fff; --card: #fff; --line: #bbb; --text: #000; --soft: #444; --blue: #000; --amber: #000; --key: #f2f2f2; color-scheme: light; }
+  body { font-size: 11pt; }
+  .page { display: block; max-width: none; padding: 0; }
+  nav, details { display: none; }
+  h2 { margin-top: 28px; break-after: avoid; } h3 { break-after: avoid; }
+  figure, tr, .note, table:not(.wrap) { break-inside: avoid; } figure img { width: 170px; } h2, h3 { margin-top: 18px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+<nav aria-label="Содержание"><ol>{{toc}}</ol></nav>
+<main>
+
+<h1>RT-950 Pro по-русски: руководство</h1>
+<p class="lead">«Kad1r950», неофициальная сборка на основе прошивки Ferrite 0.9.20. Экраны по-русски, передача открыта только на каналах LPD, PMR и Си-Би, где не нужны ни лицензия, ни регистрация.</p>
+<div class="note warn"><p>Сборка проверена в симуляторе и тестами, но на живой рации её ещё никто не запускал. Поэтому начните с раздела <a href="#check">«Первая передача»</a> и не пропускайте резервную копию при установке.</p></div>
+<p>Кнопки пишутся так: <kbd>MENU 0 9 4</kbd> значит «на главном экране нажать MENU, потом 0, 9 и 4». «Держать» значит держать кнопку около секунды.</p>
+<details><summary>Содержание</summary><ol>{{toc}}</ol></details>
+
+<h2 id="install">Установка</h2>
+<p>Нужны рация с зарядом больше половины, кабель для программирования, компьютер с Chrome, Edge или Firefox и файл <b>rt950-ru-unofficial.ffw</b>. На всё уйдёт минут пятнадцать.</p>
+
+<h3>До установки</h3>
+<ul>
+  <li>Проверьте новую рацию на заводской прошивке: включается, принимает, передаёт, все кнопки и обе ручки работают. Неисправную проще вернуть продавцу такой, какой она пришла.</li>
+  <li>Сохраните с сайта производителя заводскую прошивку, файл <b>.BTF</b>. Без него нельзя будет вернуться на заводскую.</li>
+</ul>
+
+<h3>Шаг 1. Резервная копия и официальная Ferrite</h3>
+<ol>
+  <li>Подключите кабель прямо к компьютеру, без удлинителя, и включите рацию.</li>
+  <li>Откройте <a href="https://console.ferritefw.dev">console.ferritefw.dev</a>, раздел <b>Firmware</b>, вкладку <b>Install</b>. Нажмите <b>Start install…</b>, затем <b>Connect cable…</b>.</li>
+  <li>Нажмите <b>Back up the radio</b> и подождите около четырёх минут. Затем <b>Save the backup…</b> и <b>I have saved it</b>.</li>
+  <li>Положите копию в два места и никому не отправляйте: в ней калибровка именно вашей рации.</li>
+  <li>Нажмите <b>Install Ferrite</b>, вариант <b>Standard</b>. Через минуту рация перезапустится и покажет вопросы по-английски. Отвечать на них не нужно.</li>
+</ol>
+
+<h3>Шаг 2. Русская сборка</h3>
+<div class="with">
+<div>
+<ol>
+  <li>Там же, в <b>Firmware</b>, откройте вкладку <b>Update</b> и строку <b>Advanced: install an update file (.ffw)</b>.</li>
+  <li>Нажмите <b>Choose a file…</b> и выберите rt950-ru-unofficial.ffw. Console красным напишет, что файл не подписан. Так и должно быть: сборка ваша, а не официальная.</li>
+  <li>Отметьте <b>Allow unsigned files</b>. Красная надпись сменится сведениями о файле.</li>
+  <li>Вернитесь к началу страницы. Над синей кнопкой должно стоять <b>Chosen file</b>. Нажмите <b>Install again…</b>, потом <b>Update</b> и подождите минуты две.</li>
+  <li>Рация включится по-русски и откроет настройку. Нажимайте <kbd>OK</kbd> на каждой странице. На странице «Регион» должна стоять Россия.</li>
+</ol>
+{{wide con_file|Файл выбран, галочка стоит}}
+{{wide con_top|Можно устанавливать: над кнопкой Chosen file}}
+<p class="note">Если над кнопкой написано <b>Latest</b>, файл не выбран, и рация получит официальную прошивку без русского языка и без запрета передачи. Вернитесь к строке <b>Advanced</b> и выберите файл снова.</p>
+<p>После настройки в памяти уже лежат 124 канала: LPD, PMR, Си-Би и восемь частот, которые можно только слушать.</p>
+<p><b>Если вы всё же ответили на английские вопросы,</b> откройте <kbd>MENU 0 9 4</kbd> и ручкой выберите «Россия». Каналы запишутся сами через несколько секунд, если своих ещё нет.</p>
+</div>
+{{img region|Страница «Регион» при первом включении}}
+</div>
+
+<h3>Если установка прервалась</h3>
+<p>Пустой экран не страшен: рация ждёт прошивку. Нажмите в Console <b>Try again</b>. Если рация не отвечает, выключите её, зажмите обе нижние боковые кнопки, SIDE1 и SIDE2, включите и попробуйте снова.</p>
+
+<h3>Как вернуть заводскую прошивку</h3>
+<p>В Console откройте <b>Firmware</b>, вкладку <b>Back to stock</b>. Перетащите туда копию из шага 1 и файл .BTF, подключите рацию кабелем и нажмите <b>Back to stock</b>.</p>
+
+<div class="note warn"><p><b>Не ставьте поверх официальные обновления Ferrite.</b> Пропадут и русский язык, и запрет передачи. Чтобы получить новую версию, сборку нужно сделать заново.</p></div>
+
+<h2 id="check">Первая передача</h2>
+<p>Проверьте запрет до того, как выйдете в эфир. Антенна должна быть прикручена, а лучше вместо неё поставить эквивалент нагрузки.</p>
+<div class="with">
+<div>
+<ol>
+  <li>Нажмите <kbd>V/M</kbd>, чтобы вместо канала появилась частота. Наберите <kbd>1 4 5 5 0 0</kbd> и нажмите PTT. Рация должна ответить «Передача закрыта».</li>
+  <li>Так же проверьте 446,000: <kbd>4 4 6 0 0 0</kbd>. Тоже отказ.</li>
+  <li>Вернитесь на канал кнопкой <kbd>V/M</kbd>. На «LPD 1» нажмите PTT: появится красная надпись «ПЕРЕДАЧА» и метка «РАЗР».</li>
+</ol>
+<p>Если хотя бы на одной из первых двух частот рация начала передавать, не пользуйтесь этой сборкой.</p>
+</div>
+{{img refuse|Так выглядит отказ}}
+</div>
+
+<h3>Подстройка мощности по прибору</h3>
+<div class="with">
+<div>
+<p>Мощность «Разрешенная» на LPD и PMR рассчитана, а не измерена. Если есть ваттметр, проверьте её через эквивалент нагрузки: на LPD должно быть не больше 10 мВт, на PMR не больше 0,5 Вт.</p>
+<p>Число меняется в <kbd>MENU 0 8 9</kbd>, отдельно для LPD и PMR. Запишите его: сброс настроек вернёт 1 % и 50 %.</p>
+<p class="soft">10 мВт обычный автомобильный КСВ-метр не покажет, нужен прибор с пределом в милливатты.</p>
+</div>
+{{img permit|MENU 0 8 9}}
+</div>
+
+<h2 id="keys">Кнопки</h2>
+<div class="keys">
+<img src="{{src face}}" alt="Рация спереди: слева PTT A, PTT B, SIDE1 и SIDE2, сверху две ручки, под экраном OK MENU, A·B·C, стрелки, BACK, V/M и цифры" width="315" height="506">
+<div class="scroll">
+<table>
+<tr><th>Кнопка</th><th>Нажать</th><th>Держать</th></tr>
+<tr><td>Левая ручка</td><td colspan="2">Громкость и выключатель</td></tr>
+<tr><td>Правая ручка, <span class="nw"><kbd>▲</kbd> <kbd>▼</kbd></span></td><td colspan="2">Частота или канал</td></tr>
+<tr><td><span class="nw"><kbd>◀</kbd> <kbd>▶</kbd></span></td><td colspan="2">Диапазон или зона</td></tr>
+<tr><td>PTT A</td><td colspan="2">Передача на большом слоте</td></tr>
+<tr><td>PTT B</td><td colspan="2">Передача на слоте B</td></tr>
+<tr><td>SIDE1</td><td>Слушать без шумодава, ещё раз: выключить</td><td>То же, пока держите. С ручкой: шумодав</td></tr>
+<tr><td>SIDE2</td><td>Начать или остановить скан</td><td>Частотомер. С ручкой: по 1 МГц или по 10 каналов</td></tr>
+<tr><td><kbd>OK MENU</kbd></td><td>Быстрые настройки</td><td>Всё меню</td></tr>
+<tr><td><kbd>A·B·C</kbd></td><td>Следующий слот</td><td>Правка слота</td></tr>
+<tr><td><kbd>V/M</kbd></td><td>Частота или канал</td><td>Список зон</td></tr>
+<tr><td><kbd>BACK</kbd></td><td>Назад</td><td>На главный экран</td></tr>
+<tr><td><kbd>*</kbd></td><td>Без звука. Дважды: выключить слот</td><td>Яркость, красный экран, GPS, Bluetooth</td></tr>
+<tr><td><kbd>#</kbd></td><td>Справка по кнопкам</td><td>Блокировка кнопок</td></tr>
+</table>
+</div>
+</div>
+<h3>Цифры, если держать</h3>
+<div class="scroll">
+<table>
+<tr><td><kbd>1</kbd></td><td>Панорама</td><td><kbd>6</kbd></td><td>Шаг частоты</td></tr>
+<tr><td><kbd>2</kbd></td><td>Мощность</td><td><kbd>7</kbd></td><td>Разнос: +, − или без него</td></tr>
+<tr><td><kbd>3</kbd></td><td>Шумодав</td><td><kbd>8</kbd></td><td>Разнос в мегагерцах</td></tr>
+<tr><td><kbd>4</kbd></td><td>Дежурство по нескольким слотам</td><td><kbd>9</kbd></td><td>Записать частоту как канал, а канал скопировать в VFO</td></tr>
+<tr><td><kbd>5</kbd></td><td>Тоны</td><td><kbd>0</kbd></td><td>Домашний канал</td></tr>
+</table>
+</div>
+<p>Всё это есть и в самой рации: на главном экране нажмите <kbd>#</kbd>, ещё раз <kbd>#</kbd> листает страницы.</p>
+
+<h2 id="home">Главный экран</h2>
+<div class="with">
+<div>
+<p>На рации три слота: A, B и C. Каждый слушает свой канал или частоту. Большой слот активный: ручка, цифры и PTT A работают с ним. Кнопка <kbd>A·B·C</kbd> делает активным следующий.</p>
+<ul>
+  <li><b>001 · LPD</b>: номер канала и его зона. Если написано VFO, слот стоит на произвольной частоте.</li>
+  <li><b>РАЗР</b>: разрешённая мощность. Ещё бывает <b>ПОЛН</b>, полная, <b>МИН</b> на Си-Би и <b>Без TX</b>, когда передача здесь закрыта.</li>
+  <li><b>Полоска и S1</b>: сила сигнала. Зелёная, когда рация принимает.</li>
+  <li><b>TW</b> сверху: дежурство по трём слотам. DW значит по двум.</li>
+  <li><b>Нижняя строка</b> подсказывает, что сделают кнопки на этом экране.</li>
+</ul>
+</div>
+{{img home|Слот A на канале LPD 1, B на PMR 1, C сканирует авиадиапазон}}
+</div>
+
+<h2 id="talk">Как говорить</h2>
+<div class="with">
+<div>
+<p>Держите PTT A и говорите в нескольких сантиметрах от микрофона. Отпустите, чтобы слушать.</p>
+<p>Чтобы вас услышали, на другой рации должны стоять тот же канал и тот же тон. LPD 8 здесь и восьмой канал LPD на другой рации одно и то же, с PMR и Си-Би так же.</p>
+<p>Передача сама прервётся через две минуты, за полминуты рация пискнет. Время меняется в <kbd>MENU 0 8 1</kbd>.</p>
+</div>
+{{img tx|Идёт передача}}
+</div>
+<div class="scroll">
+<table>
+<tr><th></th><th>Каналы рации</th><th>Частоты, МГц</th><th>Предел по закону</th></tr>
+<tr><td>LPD</td><td>001–068</td><td>433,075–434,750</td><td>10 мВт</td></tr>
+<tr><td>PMR</td><td>101–108</td><td>446,00625–446,09375</td><td>0,5 Вт</td></tr>
+<tr><td>Си-Би</td><td>201–240</td><td>26,965–27,405</td><td>4 Вт</td></tr>
+</table>
+</div>
+<p class="soft">Пределы: <a href="https://legalacts.ru/doc/postanovlenie-pravitelstva-rf-ot-20102021-n-1800-o-porjadke/">постановление правительства № 1800</a>, изъятия из регистрации 4, 13 и 18.</p>
+
+<h3>Мощность</h3>
+<div class="with">
+<div>
+<p>Держите <kbd>2</kbd>, чтобы переключить «Разрешенную» и «Полную», или выберите в <kbd>MENU 2</kbd>. Выбор хранится отдельно для каждого канала.</p>
+<p>«Полная» на LPD и PMR больше, чем разрешает закон без регистрации. На Си-Би выбора нет: всегда «Мин».</p>
+</div>
+{{img power|MENU 2, затем OK}}
+</div>
+
+<h3>Си-Би</h3>
+<p>Со штатной антенной на 27 МГц рацию почти не слышно, нужна антенна Си-Би. Передаёт она здесь только в FM, а AM лишь принимает. Дальнобойщиков на 15 канале можно слушать на канале 302, но ответить им в AM рация не сможет.</p>
+
+<h3>Тоны</h3>
+<p>Если собеседники включили «код» или «тон», рация без него их услышит, а они вас нет. Тон выбирается в <kbd>MENU 4</kbd>. Рядом с частотой CTCSS написан её номер от 1 до 38, как на бытовых рациях. Не знаете тон, откройте поиск тона <kbd>MENU 0 3 5</kbd> и попросите собеседника подержать передачу.</p>
+
+<h3>Если передача не идёт</h3>
+<p>Рация всегда пишет причину. Чаще всего это одна из четырёх:</p>
+<ul>
+  <li>частота не из таблицы выше;</li>
+  <li>канал записан «только приём», как каналы 301–308;</li>
+  <li>включён режим «Локтионов», а вы не на LPD;</li>
+  <li>рация соединена с Console по кабелю. PTT заработает секунд через десять после отключения.</li>
+</ul>
+
+<h2 id="channels">Каналы и зоны</h2>
+<div class="with">
+<div>
+<p>Каналы разложены по зонам, как по папкам. Зон четыре: LPD, PMR, Си-Би и «Прием». Кнопки <span class="nw"><kbd>◀</kbd> <kbd>▶</kbd></span> переходят в соседнюю зону, а если держать <kbd>V/M</kbd>, откроется список.</p>
+<p>Канал можно набрать по номеру: <kbd>2 0 9</kbd> и <kbd>OK</kbd> откроют Си-Би 9.</p>
+<p>В зоне «Прием» лежат аварийная частота авиации 121,5, дальнобойщики, речной и морской каналы вызова, любительские частоты вызова, APRS и МКС. Передавать на них нельзя.</p>
+</div>
+{{img zones|Список зон}}
+</div>
+
+<h3>Записать свою частоту</h3>
+<div class="with">
+<div>
+<ol>
+  <li><kbd>V/M</kbd>, затем шесть цифр частоты.</li>
+  <li>Держите <kbd>9</kbd>. Откроется запись канала.</li>
+  <li>Строки листают <span class="nw"><kbd>▲</kbd> <kbd>▼</kbd></span>, ручка меняет номер и зону. На строке «Имя» нажмите <kbd>OK</kbd>, чтобы его набрать.</li>
+  <li>Перейдите на строку «Запись» и нажмите <kbd>OK</kbd>.</li>
+</ol>
+</div>
+{{img save|Запись канала}}
+</div>
+
+<h3>Набрать имя</h3>
+<div class="with">
+<div>
+<p>Каждое новое нажатие той же цифры даёт следующую букву, как на кнопочном телефоне. <kbd>#</kbd> меняет раскладку по кругу: русские буквы, латинские, цифры, знаки. <kbd>*</kbd> ставит пробел, <kbd>BACK</kbd> стирает, <kbd>OK</kbd> сохраняет. В имя помещается 16 букв.</p>
+</div>
+{{img name|Русская раскладка}}
+</div>
+
+<h3>Изменить или удалить</h3>
+<div class="with">
+<div>
+<p><kbd>MENU 0 2 1</kbd>, зона, канал, <kbd>OK</kbd>. Здесь можно переименовать канал, перенести его, сменить номер, пропускать в скане, скрыть и удалить.</p>
+</div>
+{{img actions|Что можно сделать с каналом}}
+</div>
+
+<h3>С компьютера</h3>
+<p>Много каналов удобнее править в <a href="https://console.ferritefw.dev">Console</a>, раздел <b>Channels &amp; Zones</b>: <b>Read from radio</b> читает каналы, <b>Write to radio</b> записывает. Она умеет загружать списки из CHIRP и сохранять всё содержимое рации в файл, <b>Back up everything…</b></p>
+<p>Кабель не обязателен. Держите <kbd>*</kbd>, нажмите SIDE2, и включится Bluetooth. В Chrome или Edge рация видна под именем walkie-talkie. Прошивка по Bluetooth не ставится.</p>
+<p>Русские имена Console покажет латиницей. В рации они останутся русскими, пока вы не поменяете имя в самой Console. Если вернуть копию после полного сброса, имена тоже будут латиницей.</p>
+<p>Россию Console не знает и пишет <b>Europe</b>. В рации при этом остаётся Россия, и сменить регион с компьютера нельзя.</p>
+
+<h2 id="search">Поиск сигналов</h2>
+<h3>Скан</h3>
+<div class="with">
+<div>
+<p>SIDE2 начинает скан: на канале по его зоне, на частоте по диапазону. На сигнале рация останавливается, а потом идёт дальше. Ещё раз SIDE2 останавливает скан.</p>
+<p><kbd>*</kbd> пропускает мешающий сигнал до конца скана, <kbd>#</kbd> навсегда, <span class="nw"><kbd>▲</kbd> <kbd>▼</kbd></span> сразу идут дальше.</p>
+</div>
+{{img scan|Скан по зоне LPD}}
+</div>
+
+<h3>Готовые участки</h3>
+<div class="with">
+<div>
+<p>В <kbd>MENU 0 1 4</kbd> уже записаны участки для России: авиация, морской диапазон, LPD, PMR, железная дорога, речные суда и речные береговые станции. Выберите участок и нажмите SIDE2.</p>
+</div>
+{{img ranges|MENU 0 1 4}}
+</div>
+
+<h3>Панорама</h3>
+<div class="with">
+<div>
+<p>Держите <kbd>1</kbd>. Экран покажет, где рядом с вашей частотой есть сигналы, но звука в это время нет. <kbd>#</kbd> ставит маркер на самый сильный сигнал, <span class="nw"><kbd>◀</kbd> <kbd>▶</kbd></span> двигают его, <kbd>OK</kbd> переходит на эту частоту.</p>
+</div>
+{{img scope|Панорама}}
+</div>
+
+<h3>Частотомер</h3>
+<div class="with">
+<div>
+<p>Узнаёт частоту и тон чужой рации. Держите SIDE2, поднесите ту рацию вплотную и подержите её на передаче несколько секунд. <kbd>OK</kbd> перенесёт найденное в ваш слот.</p>
+</div>
+{{img counter|Частота найдена}}
+</div>
+
+<h2 id="radio">Радио и короткие волны</h2>
+<h3>FM</h3>
+<div class="with">
+<div>
+<p>Нажмите <kbd>V/M</kbd> и наберите частоту станции: <kbd>1 0 1 7</kbd> и <kbd>OK</kbd> дадут 101,7 МГц. <span class="nw"><kbd>◀</kbd> <kbd>▶</kbd></span> ищут следующую станцию. <kbd>MENU</kbd> на станции открывает шаг, таймер сна и записанные станции.</p>
+<p>Остальные слоты продолжают слушать: когда там говорят, музыка замолкает и через две секунды возвращается.</p>
+</div>
+{{img fm|FM на слоте A}}
+</div>
+
+<h3>Короткие волны</h3>
+<div class="with">
+<div>
+<p><kbd>MENU 0 3 3</kbd>. Ручка настраивает, <span class="nw"><kbd>◀</kbd> <kbd>▶</kbd></span> меняют шаг, SIDE1 переходит в следующий диапазон, SIDE2 меняет режим, <kbd>*</kbd> и <kbd>#</kbd> сужают и расширяют фильтр. Держите <kbd>3</kbd> или <kbd>1</kbd>, чтобы искать станции.</p>
+<p>USB, LSB и CW работают, если Console нашла в заводской прошивке поддержку SSB. Проверить можно в <kbd>MENU 0 9 6</kbd>. Если патч не установлен, откройте в Console <b>Firmware</b>, <b>Update</b>, <b>Add SSB…</b> и дайте ей файл .BTF.</p>
+<p>Пока открыт этот режим, остальные слоты молчат.</p>
+</div>
+{{img hf|Режим КВ}}
+</div>
+
+<h3>Что ещё есть</h3>
+<div class="scroll">
+<table>
+<tr><td><kbd>MENU 0 3 6</kbd></td><td>Спутники: когда пролетает и куда смотреть, с поправкой частоты</td></tr>
+<tr><td><kbd>MENU 0 3 7</kbd></td><td>SSTV: картинки по радио, например с МКС</td></tr>
+<tr><td><kbd>MENU 0 4 2</kbd></td><td>POCSAG: сообщения на пейджеры</td></tr>
+<tr><td><kbd>MENU 0 4 6</kbd></td><td>Телеграф: позывной репитера, переданный морзянкой, сразу буквами</td></tr>
+<tr><td><kbd>MENU 0 4 7</kbd></td><td>Охота на лис: крупный указатель силы сигнала</td></tr>
+<tr><td><kbd>MENU 0 4 1</kbd></td><td>Журнал того, что рация приняла и расшифровала</td></tr>
+</table>
+</div>
+
+<h2 id="planes">Самолёты</h2>
+<p>Переговоры пилотов идут в AM на 118–137 МГц. Наберите частоту или запустите скан участка «Авиация» из <kbd>MENU 0 1 4</kbd>. А короткие данные, которые самолёты шлют авиакомпаниям (ACARS), рация расшифровывает сама.</p>
+<div class="with">
+<div>
+<h3>Сообщения ACARS</h3>
+<p>Откройте <kbd>MENU 0 3 8</kbd>. Рация слушает 131,550 МГц, SIDE2 запускает скан по четырём частотам, которые нужны в России. <kbd>OK</kbd> открывает сообщение: рейс, авиакомпания, борт, текст и, если самолёт её передал, позиция.</p>
+<p>Принятое хранится в памяти рации и после выключения. Пока экран открыт, слоты не слушают. Лучше всего ловится у окна или на улице, с антенной, которая работает на 130 МГц.</p>
+</div>
+{{img acars|MENU 0 3 8}}
+</div>
+<h3>Слежение за рейсом и карта</h3>
+<p>В ACARS держите <kbd>MENU</kbd>. Пункт 1 начинает следить за рейсом выбранного сообщения, пункт 2 даёт набрать рейс или борт. Пока открыт экран ACARS, рация подаст сигнал на каждое новое сообщение этого самолёта. Пункт 5 показывает на карте все самолёты, приславшие позицию за последний час.</p>
+<p>Расстояния и карта появляются, когда рация знает, где вы: включён GPS или записана своя точка в <kbd>MENU 0 6 9</kbd>.</p>
+<div class="shots">
+{{img acars1|Сообщение с позицией}}
+{{img acarsopt|Держать MENU в ACARS}}
+{{img map|Пункт 5, карта}}
+</div>
+
+<h2 id="lock">Замки</h2>
+<h3>Режим «Локтионов»</h3>
+<div class="with">
+<div>
+<p>Передача остаётся только на LPD, а выключается режим четырьмя цифрами. Приём работает как обычно.</p>
+<ol>
+  <li><kbd>MENU 0 9 3 4</kbd> и <kbd>OK</kbd>.</li>
+  <li>Придумайте четыре цифры, <kbd>OK</kbd>, наберите их ещё раз, <kbd>OK</kbd>.</li>
+  <li>Чтобы выключить, откройте тот же пункт и наберите свои цифры.</li>
+</ol>
+<p>После трёх ошибок рация ждёт 30 секунд. Сброс режим не снимает. Если цифры забыты, поможет только Console: <b>Firmware</b>, <b>Update</b>, <b>Start fresh</b>. Она сотрёт в рации всё и поставит официальную Ferrite, после этого повторите <a href="#install">шаг 2</a>.</p>
+</div>
+{{img lok|Новый пароль}}
+</div>
+<h3>PIN при включении</h3>
+<p>Включается в <kbd>MENU 0 9 3 1</kbd>. Подключение по Bluetooth тоже спросит PIN, кабель не спрашивает никогда. На экране PIN видна карточка владельца, чтобы нашедший рацию мог вам позвонить. Заполняется она в настройке: <kbd>MENU 0 9 7 1</kbd>.</p>
+<h3>Кнопки от случайных нажатий</h3>
+<p>Держите <kbd>#</kbd>, и кнопки закроются, а PTT останется. Если сразу после этого нажать <kbd>*</kbd>, закроется и PTT. Открыть: снова держать <kbd>#</kbd>.</p>
+
+<h2 id="gps">GPS и APRS</h2>
+<div class="with">
+<div>
+<p>Координаты, скорость и спутники показывает <kbd>MENU 0 6 2</kbd>, кнопка <kbd>#</kbd> там запоминает место. Дорогу к нему покажет <kbd>MENU 0 6 7</kbd>. GPS включается сам, когда нужен, и ставит часы. Часовой пояс меняется в <kbd>MENU 0 6 5</kbd>, для России сразу стоит UTC+3.</p>
+<p>APRS в этой сборке только слушает: частота 144,800 любительская, и передача на ней закрыта. Список станций открывает <kbd>MENU 0 5 1</kbd>, приём включает <kbd>MENU 0 5 3</kbd>.</p>
+</div>
+{{img gps|MENU 0 6 2}}
+</div>
+
+<h2 id="power">Экран, звук, батарея</h2>
+<div class="with">
+<div>
+<ul>
+  <li><b>Яркость:</b> держите <kbd>*</kbd> и крутите ручку. Там же PTT B включает красный ночной экран.</li>
+  <li><b>Тема и вид главного экрана:</b> <kbd>MENU 0 7 1</kbd> и <kbd>MENU 0 7 2</kbd>.</li>
+  <li><b>Язык:</b> <kbd>MENU 0 7 3 6</kbd>, русский или английский.</li>
+  <li><b>Звуки кнопок и сообщений:</b> <kbd>MENU 0 7 5</kbd>.</li>
+  <li><b>Экономия батареи:</b> <kbd>MENU 9</kbd>. Чем глубже уровень, тем дольше живёт батарея, но начало чужой фразы может пропасть, до 0,8 секунды.</li>
+  <li><b>Режим экономии:</b> ниже 20 % рация сама оставляет один слот и янтарную рамку. Выйти раньше: держать вместе SIDE1 и SIDE2. Настройка: <kbd>MENU 0 7 7 2</kbd>.</li>
+</ul>
+<p>Число на батарее зелёное выше 80 %, жёлтое от 31 до 80 %, красное от 30 % и ниже.</p>
+</div>
+{{img lpm|Режим экономии}}
+</div>
+
+<h2 id="trouble">Если что-то не так</h2>
+<div class="scroll">
+<table class="wrap">
+<tr><th>Что видно</th><th>Что делать</th></tr>
+<tr><td>Нет ни одного канала</td><td><kbd>MENU 0 9 4</kbd>, ручкой выберите «Россия». Если она уже стоит, выберите соседний регион, подождите десять секунд и верните Россию.</td></tr>
+<tr><td>«TX refused (code N)» или нет длинных текстов</td><td>Не дописались данные прошивки. Поставьте тот же файл ещё раз и отметьте в Console <b>Reload all of Ferrite's own data</b>.</td></tr>
+<tr><td>Всё время шипит</td><td>Шумодав стоит на нуле. <kbd>MENU 1</kbd>, ручкой поставьте 4.</td></tr>
+<tr><td>Никого не слышно, хотя сигнал есть</td><td>Стоит тон приёма. <kbd>MENU 4</kbd>, выключите его. Или слот выключен: нажмите <kbd>*</kbd>.</td></tr>
+<tr><td>Скан часто запинается или прерывист звук</td><td>Рация делит приёмники между слотами. Держите <kbd>4</kbd>, чтобы выключить дежурство.</td></tr>
+<tr><td>Рация сама перезапускается</td><td><kbd>MENU 0 9 9 3</kbd>, выберите «Постоянная». Это известная особенность некоторых экземпляров, батареи уйдёт больше.</td></tr>
+<tr><td>Кнопка не срабатывает</td><td><kbd>MENU 0 9 1 2</kbd> показывает каждое нажатие.</td></tr>
+<tr><td>Настройки запутались</td><td><kbd>MENU 0 9 7 2</kbd>, полный сброс. Он сотрёт и каналы, а каналы для России запишет заново.</td></tr>
+<tr><td>Забыт PIN</td><td>Включите рацию, держа <kbd>MENU</kbd>. Откроется тот же сброс.</td></tr>
+<tr><td>Рация не включается</td><td>Зажмите SIDE1 и SIDE2, включите и поставьте файл заново через Console, вкладка <b>Update</b>.</td></tr>
+</table>
+</div>
+
+<h2 id="about">О сборке</h2>
+<p>«Kad1r950» это неофициальная сборка для личного пользования на основе <a href="https://github.com/FerriteFW/ferrite">Ferrite 0.9.20</a>, автор Alex Harvey. Лицензия PolyForm Noncommercial 1.0.0: пользоваться и менять можно, продавать нельзя. В <kbd>MENU 0 9 8</kbd> она называет себя неофициальной.</p>
+<p>Об ошибках этой сборки авторам Ferrite не пишите: сначала проверьте, есть ли то же самое в официальной. Полное руководство к официальной версии, на английском: <a href="https://ferritefw.dev/manual/">ferritefw.dev/manual</a>.</p>
+<p class="soft">Сборка принимает и передаёт радиосигнал. За то, где, на какой мощности и что вы передаёте, отвечаете вы.</p>
+
+</main>
+</div>
+</body>
+</html>

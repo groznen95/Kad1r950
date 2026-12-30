@@ -609,7 +609,7 @@ HASH       -> =
 9          -> =
 SIDE1      -> = | Monitor { slot: 0, on: true } | toast "Monitor" "on: tap SIDE1 again"
 SIDE2      -> =
-hold MENU  -> = | toast "No options here" ""
+hold MENU  -> Options
 hold BACK  -> Home | AcarsRx(0); VoxScreen(true)
 hold UP    -> =
 hold DOWN  -> =

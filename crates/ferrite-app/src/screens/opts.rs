@@ -43,6 +43,8 @@ pub enum Of {
     Msg,
     /// A station's row in Messages (APRS-61.8).
     Chat,
+    /// The ACARS list or a message on it.
+    Acars,
 }
 
 crate::screens::shared::mix_enum!(Of);
@@ -62,6 +64,7 @@ pub(crate) enum Simple {
     MarkHere,
     BeaconNow,
     ClearHeard,
+    ClearAcars,
 }
 
 impl Simple {
@@ -74,6 +77,7 @@ impl Simple {
             Simple::MarkHere => Op::MarkHere,
             Simple::BeaconNow => Op::BeaconNow,
             Simple::ClearHeard => Op::ClearHeard,
+            Simple::ClearAcars => Op::ClearAcars,
         }
     }
 }
@@ -103,6 +107,12 @@ pub(crate) enum Act {
     MsgDelete,
     /// On the station under the page: every message with it deleted, after a confirm (APRS-61.8, MENU-23).
     ChatDelete,
+    /// Follow the flight of the ACARS message selected under the page, one typed, or none.
+    Follow,
+    FollowTyped,
+    Unfollow,
+    /// The map of the aircraft heard.
+    Planes,
 }
 
 pub(crate) type Opt = (&'static str, Act, crate::text::Txt);
@@ -199,6 +209,14 @@ const CONTACTS: [Opt; 3] = [
     ("Station", Act::Sel(Sel::Station, false), txt!("Its page, when it is in the heard list")),
 ];
 
+const ACARS: [Opt; 5] = [
+    ("Follow this flight", Act::Follow, txt!("Its messages beep and get a dot")),
+    ("Type a flight", Act::FollowTyped, txt!("SU123, or an aircraft: RA-73001")),
+    ("Stop following", Act::Unfollow, txt!("No beep, no dot")),
+    ("Clear the list", Act::Confirm(Simple::ClearAcars), txt!("All messages, the stored ones too")),
+    ("Map", Act::Planes, txt!("Aircraft that said where they are")),
+];
+
 pub(crate) fn rows(of: Of) -> &'static [Opt] {
     match of {
         Of::Log => &LOG,
@@ -215,6 +233,7 @@ pub(crate) fn rows(of: Of) -> &'static [Opt] {
         Of::Channels => &CHANNELS,
         Of::Station => &STATION,
         Of::Contacts => &CONTACTS,
+        Of::Acars => &ACARS,
     }
 }
 
@@ -233,6 +252,7 @@ pub(crate) fn title(of: Of) -> &'static [u8] {
         Of::PagerCard => b"Pager slot",
         Of::Station => b"APRS station",
         Of::Contacts => b"Contacts",
+        Of::Acars => b"ACARS",
     }
 }
 
@@ -268,7 +288,7 @@ impl View for Options {
             (Key::Digit(d), Short) if !self.confirm && (d as usize) <= all.len() => {
                 let o = Options { row: d - 1, ..self };
                 app.screen = Screen::Options(o);
-                if matches!(all[d as usize - 1].1, Act::Open(_)) {
+                if matches!(all[d as usize - 1].1, Act::Open(_) | Act::Planes) {
                     o.key(app, KeyEvent { key: Key::Menu, press: Short }, store);
                 }
             }
@@ -294,6 +314,22 @@ impl View for Options {
                     app.back();
                     super::msgs::delete_chat(app, store);
                 }
+                Act::Follow => {
+                    app.back();
+                    super::acars::follow_selected(app, store);
+                }
+                Act::FollowTyped => {
+                    app.back();
+                    super::text::open(app, super::text::TextFor::Flight, store);
+                }
+                Act::Unfollow => {
+                    app.back();
+                    app.acars_follow(b"", store);
+                }
+                Act::Planes => {
+                    app.back();
+                    super::acars::map_selected(app, store);
+                }
                 Act::Do(k) | Act::Confirm(k) => {
                     let op = k.op();
                     if matches!(op, Op::BeaconNow | Op::Send) && app.remote_tx_refused() {
@@ -315,6 +351,7 @@ impl View for Options {
                             // DEC-22: and the pages among them
                             Op::MessagesReadAll => (app.log_unread, app.inbox, app.pages_unread) = (app.log_unread.saturating_sub(app.badge()), 0, 0),
                             Op::ClearMessages => app.inbox = 0, // APRS-46
+                            Op::ClearAcars => app.held = super::held::Held::NONE, // (its message didn't leave: all did)
                             _ => {}
                         }
                         app.show_toast(label.as_bytes(), b"done", false);

@@ -880,7 +880,7 @@ TX_BANDS = {"US": [(144, 148), (222, 225), (420, 450)], "CA": [(144, 148), (219,
             "CN": [(144, 148), (430, 440)], "LA": [(144, 148), (220, 225), (430, 440)]}
 REGIONS = {0: ("no region set", "ITU"), 1: ("the US", "US"), 2: ("Canada", "CA"), 3: ("the UK", "ITU"),
            4: ("Europe", "ITU"), 5: ("Australia", "AU"), 6: ("New Zealand", "NZ"), 7: ("Japan", "ITU"),
-           8: ("this region", "ITU"), 9: ("China", "CN"), 10: ("Latin America", "LA"), 11: ("the Philippines", "ITU")}
+           8: ("this region", "ITU"), 9: ("China", "CN"), 10: ("Latin America", "LA"), 11: ("the Philippines", "ITU"), 12: ("Russia", "ITU")}
 
 
 def region_of(byte):

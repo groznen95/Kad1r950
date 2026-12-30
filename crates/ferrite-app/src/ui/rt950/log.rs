@@ -16,13 +16,13 @@ pub(super) fn render(this: Log, app: &mut App, lcd: &mut impl Panel, cx: &Cx<imp
     let data = cx.store.data();
     // DISP-31: an event's detail and "No such event" draw different regions, so each is its own page (ferrite#516:
     // the log cleared from Console under an open event left its rows behind the empty note)
-    let gone = this.detail && data.event(this.cur.sel).is_none();
-    app.page(lcd, (this.detail, gone));
-    if !app.gate((this, data.version(), cx.dev.clock_min)) {
+    let open = if this.detail { data.event(this.cur.sel) } else { None };
+    app.page(lcd, (this.detail, this.detail && open.is_none()));
+    if !app.gate((this, data.version(), cx.dev.clock_min, ages(0..1, |_| open.as_ref().map(|e| e.ago_s)))) {
         return;
     }
     if this.detail {
-        match data.event(this.cur.sel) {
+        match open {
             Some(mut e) => {
                 crate::pager::page_named(data, &mut e); // DEC-24.1
                 detail(app, lcd, &e, this.cur.sel, cx)

@@ -200,7 +200,7 @@ macro_rules! settings_fields {
             // 0.9.20's (BOOT-20.3's 0 7 3 4)
             picture_time,
             // 0.9.20's (SCAN-30's 0 1 6): new bytes go after it
-            dual_scan,
+            dual_scan, english, lokt, lokt_pin, acars_track, low_lpd, low_pmr,
         } }
     };
 }
@@ -445,7 +445,11 @@ pub(crate) const BYTES_0917: usize = 1;
 /// 0.9.20's bytes: 0 7 3 4's Picture time (BOOT-20.3), then 0 1 6's Dual scan (SCAN-30), the last (counted in
 /// [`KEYS_DIM_AF_BYTES`] too).
 #[cfg(test)]
-pub(crate) const BYTES_0920: usize = 2;
+pub(crate) const BYTES_0920: usize = 2 + OWN_BYTES;
+
+/// This build's own bytes after them, `english` to `low_pmr`. The link leaves them out: the official Console writes
+/// settings only to a radio whose record is as long as its own.
+pub(crate) const OWN_BYTES: usize = 14;
 
 /// The format of [`App::save_state`]; a reader of a different one keeps the defaults. 2 (decision 333): a slot's
 /// zone is 2 bytes; version 1's one byte (255 no zone, 254 Local) still reads, so a settings record copied over

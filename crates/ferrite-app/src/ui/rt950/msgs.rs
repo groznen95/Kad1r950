@@ -66,7 +66,9 @@ pub(super) fn render_compose(this: Compose, app: &mut App, lcd: &mut impl Panel,
     if this.book_up(cx.store) {
         // APRS-38, DISP-28: the book is built only when the pick or the data changed, and only the rows that
         // changed repaint (it was rebuilt from flash and its whole box repainted on every pass and step).
-        if app.dirty(R_LIST_GATE, Mix::new().h(&1u8).h(&this.quick).h(&ver).get()) {
+        let d = cx.store.data();
+        let ages = ages(0..d.stations(), |i| d.station_ram(i).map(|s| s.ago_s));
+        if app.dirty(R_LIST_GATE, Mix::new().h(&1u8).h(&this.quick).h(&ver).h(&ages).get()) {
             let b = crate::screens::contacts::Book::new(cx.store.data());
             book_rows(app, lcd, cx.store.data(), &b, this.quick as u16, y, h, ver);
         }
@@ -240,6 +242,7 @@ fn field_box(lcd: &mut impl Panel, y: i32, h: i32, label: &[u8], v: &[u8], focus
                 lcd.fill(14, base - 13, 1, 16, BLUE);
             }
         } else {
+            let _own = ferrite_ui::tr::as_is();
             let wv = lcd.text4(16, base - 1, v, &UI_15B, TEXT, bg);
             if focus {
                 if pending {

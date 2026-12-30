@@ -73,10 +73,11 @@ clock-192 = []
 clock-240 = []
 
 [dependencies]
-ferrite-core.workspace = true
+ferrite-core = { workspace = true, features = ["ru-lock"] }
 usstv.workspace = true
 ferrite-ui.workspace = true
-ferrite-app.workspace = true
+# (`ru`: the screens in Russian)
+ferrite-app = { workspace = true, features = ["ru", "ru-lock"] }
 ferrite-store.workspace = true
 ferrite-radio.workspace = true
 ufmt.workspace = true

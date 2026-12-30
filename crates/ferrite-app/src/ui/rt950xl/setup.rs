@@ -129,9 +129,9 @@ pub(super) fn render(this: Setup, app: &mut App, lcd: &mut impl Panel, cx: &Cx<i
                     text_box(lcd, ROWS_4 + 42 * i as i32, 40, name.as_bytes(), v.as_bytes(), f, false);
                 }
             }
-            let mode = this.flags & (LOWER | DIGITS);
+            let mode = this.flags & TYPING;
             if app.dirty(R_ROW + 3, Mix::new().h(&mode).get()) {
-                let m = ["ABC", "abc", "123"][(mode / 4) as usize];
+                let m = crate::screens::text::MODES[(mode / 4) as usize % 6];
                 let mut t = Buf::<48>::new();
                 let _ = uwrite!(t, "{} \u{b7} # case", m); // ("# changes" ran into ◀)
                 // the letters' mode at the left, ◀ delete at the right, on the line under the fields

@@ -982,16 +982,22 @@ mod tests {
         for ebn0 in ebs {
             let runs: u32 = std::env::var("RUNS").ok().and_then(|v| v.parse().ok()).unwrap_or(60);
             let mut tl = [Tally::default(); CHAINS];
-            let mut good = 0;
+            let (mut good, mut mended, mut wrong) = (0, 0, 0);
             for r in 0..runs {
                 let x = gauss_audio(&t, 24_000, 8000.0, ebn0, r as u64 * 7919 + ebn0 as u64);
                 for (k, d) in tap(&x).iter().enumerate() {
                     classify(d, &truth, 16, &mut tl[k]);
                 }
-                good += decode(&x, 24_000).iter().any(|g| g[..] == f[..n - 1]) as u32;
+                let mut got = decode(&x, 24_000);
+                good += got.iter().any(|g| g[..] == f[..n - 1]) as u32;
+                for g in got.iter_mut().filter(|g| !parse(g).is_ok_and(|p| p.crc_ok)) {
+                    crate::acars::mend(g);
+                }
+                mended += got.iter().any(|g| g[..] == f[..n - 1]) as u32;
+                wrong += got.iter().filter(|g| g[..] != f[..n - 1] && parse(g).is_ok_and(|p| p.crc_ok)).count();
             }
             for (k, tl) in tl.iter().enumerate() {
-                std::eprintln!("{ebn0:>4} {k:>5} {:>7} {:>5} {:>9.2e} {:>9.2} {:>9.2}  {}", tl.synced, tl.clean, tl.errs as f64 / tl.bits.max(1) as f64, tl.pol_slips as f64 / tl.synced.max(1) as f64, tl.clk_slips as f64 / tl.synced.max(1) as f64, if k == 0 { std::format!("{good}/{runs}") } else { std::string::String::new() });
+                std::eprintln!("{ebn0:>4} {k:>5} {:>7} {:>5} {:>9.2e} {:>9.2} {:>9.2}  {}", tl.synced, tl.clean, tl.errs as f64 / tl.bits.max(1) as f64, tl.pol_slips as f64 / tl.synced.max(1) as f64, tl.clk_slips as f64 / tl.synced.max(1) as f64, if k == 0 { std::format!("{good}/{runs}, mended {mended}, wrongly {wrong}") } else { std::string::String::new() });
             }
         }
     }

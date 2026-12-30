@@ -1,0 +1,2282 @@
+ dBm	 дБм
+# Start	# Старт
+# adds one	# добавляет
+# in the list: back to factory	# в списке: заводские
+# makes one	# создает
+# marks one here	# ставит метку
+# writes one	# написать
+(no name)	(без имени)
+(none)	(нет)
+(tone only)	(только тон)
+* on a hit skips it this scan	* при находке: пропуск
+* or a letter: write your own	* или буква: свой текст
+* shows them all	* показать все
+* space   hold a digit: digit	* пробел  держать: цифра
+* turns it back on	* включает снова
+* unmutes, ** off	* звук, ** выкл
++ Knob	+ ручка
+0 (open)	0 (открыт)
+0 6 1 GPS, 0 6 9 fixed	0 6 1 GPS, 0 6 9 точка
+0 6 9 sets a fixed one	0 6 9 задает точку
+0-9 per slot	0-9 на слот
+0.15-64 MHz	0.15-64 МГц
+1 . , ? ! ' / - @ : +   * space	1 . , ? ! ' / - @ : +   * пробел
+1 MHz or 10 channels	1 МГц или 10 каналов
+1 digit	1 знак
+1 kHz	1 кГц
+1 km	1 км
+1 mark   hold a digit: digit	1 метка  держать: цифра
+1 min	1 мин
+1 preset	1 набор
+10 kHz	10 кГц
+10 ms	10 мс
+10 s on a frequency adds it	10 с на частоте - и она тут
+100 Hz	100 Гц
+100 kHz	100 кГц
+100 ms	100 мс
+12.5 kHz	12.5 кГц
+1290-1299 MHz	1290-1299 МГц
+136-520 MHz	136-520 МГц
+16 bytes	16 байт
+16 presets	16 наборов
+18 % on	вкл 18 %
+18-1300 MHz	18-1300 МГц
+2 digits	2 знака
+2 min	2 мин
+2.5 kHz	2.5 кГц
+20 % on	вкл 20 %
+200 kHz	200 кГц
+25 kHz	25 кГц
+3 digits	3 знака
+30 % or less	30 % и меньше
+300 ms	300 мс
+32 bytes	32 байта
+38 % on	вкл 38 %
+4 digits	4 знака
+4 presets	4 набора
+4 to 6 digits.	От 4 до 6 цифр.
+40 characters	40 знаков
+5 kHz	5 кГц
+50 kHz	50 кГц
+50 km	50 км
+500 Hz	500 Гц
+55 Hz	55 Гц
+6.25 kHz	6.25 кГц
+64 bytes	64 байта
+64-300, 430-440 MHz	64-300, 430-440 МГц
+67 characters	67 знаков
+7 Handheld	7 Рация
+70 cm	70 см
+70 cm only	только 70 см
+8.33 kHz	8.33 кГц
+885 is 88.5 Hz; any 60-260 Hz	Набор: 885 или код 1-38
+< 18 MHz: HF mode, MENU 0 3 3	< 18 МГц: КВ, MENU 0 3 3
+AGC	АРУ
+AIS position	Позиция AIS
+ALERT	ТРЕВОГА
+AM is receive only	AM: только прием
+APRS Mode	Реж. APRS
+APRS Tracker	Трекер APRS
+APRS and beacons off	APRS и маяки выкл
+APRS first	APRS важнее
+APRS frequency, MHz	Частота APRS, МГц
+APRS frequency: data only	Частота APRS: только данные
+APRS heard	APRS: слышно
+APRS message	Сообщение APRS
+APRS mode	Реж. APRS
+APRS mode off	Режим APRS выкл
+APRS mode on	Режим APRS вкл
+APRS on C	APRS на C
+APRS path	Путь APRS
+APRS settings	Настройки APRS
+About	О рации
+Actions	Действия
+Add a grid square	Добавить квадрат
+Add a repeater	Новый репитер
+Add repeater	Новый репитер
+Address book	Адресная книга
+Advanced	Дополнительно
+Advanced squelch	Тонкий шумодав
+After every position report	После каждой позиции
+After voice TX	После речи
+Again	Снова
+Age	Возраст
+Air	Авиа
+Airband	Авиация
+Airband 8.33	Авиа 8.33
+Airline	Компания
+Airport	Аэропорт
+Alarm	Сигнал
+Alarm before it rises	Сигнал до восхода
+Alarm on	Сигнал вкл
+Alert	Тревога
+Alert tones	Тоны тревоги
+Aliases	Имена
+All	Все
+All keys locked	Все кнопки
+All set	Все готово
+Allowed	Можно
+Also on	Также на
+Altitude	Высота
+Always	Всегда
+Amber	Янтарь
+Ambiguity	Округление
+Answers messages to you	Отвечает на сообщения вам
+Anticlockwise	Против часовой
+Any key	Любая кнопка
+Any key: continue	Любая кнопка: далее
+Apply	Применить
+Areas	Районы
+Arrival	Прибытие
+Arrival alarm	Сигнал прибытия
+Arrival tone	Тон прибытия
+As calibrated	По калибровке
+Aurora	Сияние
+Australia	Австралия
+Auto	Авто
+Auto below	Авто ниже
+Auto lock	Автоблок
+Auto power off	Автовыключение
+Auto reply	Автоответ
+BACK for the list	BACK: список
+BACK leaves	BACK: выход
+BACK stops it	BACK: стоп
+BT access	Доступ BT
+BT connected	BT на связи
+BT off	BT выкл
+BT on	BT вкл
+Back	Назад
+Backlight	Подсветка
+Bad code	Неверный код
+Band	Диап.
+Band scope	Панорама
+Band, or zone	Диапазон или зона
+Bandwidth	Полоса
+Bars	Полосы
+Battery	Батарея
+Battery Save	Экономия батареи
+Battery empty	Батарея пуста
+Battery levels	Уровни батареи
+Battery low	Батарея садится
+Battery too low	Батарея села
+Baud	Бод
+Bcn text	Т. маяка
+Beacon	Маяк
+Beacon comment	Комментарий маяка
+Beacon in	Маяк через
+Beacon now	Маяк сейчас
+Beacon off	Маяк выкл
+Beacon soon	Маяк скоро
+Beacons show here as they go	Тут будут ваши маяки
+Beep	Писк
+Beep volume	Громкость писка
+Below 18 MHz: save it in HF mode (hold 9).	Ниже 18 МГц: сохраните в режиме КВ (держать 9).
+Between bands	Между диап.
+Bicycle	Велосипед
+Blank: TX locked	Пусто: TX закрыт
+Bluetooth is off: 0 9 2 1	Bluetooth выкл: 0 9 2 1
+Boat	Катер
+Boot screen	Заставка
+Both	Оба
+Both sides	Обе стороны
+Both ways	В обе стороны
+Brightness	Яркость
+Broadcast	Вещание
+Broadcast FM	Радио FM
+Broadcast station	Станция FM
+Browse	Обзор
+Bulletins	Бюллетени
+Busy lock	Занятость
+Busy lockout	Блок при занятом
+Busy lockout default	Общий запрет занят.
+CB channels only	Только каналы Си-Би
+CLC codes	Коды CLC
+CRC at install	CRC установки
+CRC bad	CRC неверна
+CTCSS custom	Свой CTCSS
+CTCSS, Hz	CTCSS, Гц
+CW ID	Позывной CW
+CW decode	Декодер CW
+Cable	Кабель
+Cable port	Порт кабеля
+Cal	Калибр.
+Calibration	Калибровка
+Call	Позывной
+Callsign	Позывной
+Callsign and ID	Позывной и ID
+Callsign over 6	Позывной длиннее 6
+Can't span 18 MHz: one side only	Нельзя через 18 МГц
+Can't span 64 MHz	Нельзя через 64 МГц
+Can't span 64 MHz: one side only	Нельзя через 64 МГц
+Can't start yet	Пока не начать
+Can't transmit	Передача закрыта
+Can't tune: 18-630, 756-1300 MHz	Только 18-630, 756-1300 МГц
+Canada	Канада
+Cancel	Отмена
+Capcode	Капкод
+Capcode filter	Фильтр капкодов
+Car	Машина
+Carrier drop	Несущая ушла
+Case	Регистр
+Category	Вид
+Change	Смена
+Change PIN	Сменить PIN
+Changed	Изменено
+Changed: TX locked	Изменено: TX закрыт
+Channel	Канал
+Channel browser	Список каналов
+Channel editor	Правка канала
+Channel entry	Ввод канала
+Channel frequency, MHz	Частота канала, МГц
+Channel name	Имя канала
+Channel number	Номер канала
+Channel shows	Вид канала
+Channel-only	Только каналы
+Channel-only mode	Только каналы
+Channels	Каналы
+Channels are 1 to 4000	Каналы от 1 до 4000
+Channels you tune, use or hear	Каналы, что вы слушали
+Chat	Чат
+Chat deleted	Чат удален
+Check	Проверка
+Checked during scans	Проверяются в скане
+Checking for a tone	Проверка тона
+Checks	Проверки
+China	Китай
+Chip	Чип
+Chirp	Чирп
+Choose	Выбрать
+Civil authority	Власти
+Clarifier	Расстройка
+Clear	Очистить
+Clear all	Сброс всех
+Clear the heard list	Очистить список
+Clear the log	Очистить журнал
+Clear the recent list?	Очистить недавние?
+Clear the skip list?	Очистить пропуски?
+Clock	Часы
+Clockwise	По часовой
+Close	Закрыть
+Close by, for a few seconds	Рядом, на пару секунд
+Closed	Закрыт
+Closed in RU	Закрыто в РФ
+Colour	Цвет
+Colour theme only	Только цветная тема
+Comment	Коммент.
+Compose	Написать
+Confirm	Подтвердить
+Connected	На связи
+Connections	Соединения
+Console writes pictures here	Картинки пишет Console
+Contact	Контакт
+Contact callsign	Позывной контакта
+Contact name	Имя контакта
+Contact saved	Контакт сохранен
+Contacts	Контакты
+Coordinates	Координаты
+Copied to VFO	Скопировано в VFO
+Copy	Копия
+Copy VFO/channel	Копия VFO/канал
+Copy to VFO	Копия в VFO
+Copy to VFO?	Копировать в VFO?
+Copy to slot	Копировать в слот
+Counter	Частотомер
+Course	Курс
+Crossband repeater	Кроссбенд-репитер
+Crystal trim	Подстройка кварца
+Current PIN	Текущий PIN
+Custom	Свой
+Custom path	Свой путь
+Cyberpunk	Киберпанк
+Cycling	Велосипед
+DCS custom	Свой DCS
+DCS inverted	DCS инверс.
+DCS normal	DCS прямой
+DCS, inverted	DCS, инверсный
+DCS, normal	DCS, прямой
+DTMF decode	Декодер DTMF
+DTMF mem	Память DTMF
+DTMF memories	Память DTMF
+DTMF memory	Память DTMF
+DTMF memory name	Имя памяти DTMF
+DTMF saved	DTMF сохранен
+DTMF sequence	Набор DTMF
+Dark	Темная
+Dark after	Гаснет через
+Date and time	Дата и время
+Daylight	Дневная
+De-emphasis	Деэмфазис
+Decided by	Решает
+Decimal	Градусы
+Decode	Декодер
+Decode log	Журнал приема
+Decoder settings	Настройки декодера
+Decoders	Декодеры
+Decoders and alerts	Декодеры и тревоги
+Decodes and alerts land here	Тут будут декоды и тревоги
+Delay	Задержка
+Delete	Удалить
+Delete all messages	Удалить все сообщения
+Delete chat	Удалить чат
+Delete message	Удалить сообщение
+Delete this channel?	Удалить канал?
+Delete this range?	Удалить участок?
+Delete this zone?	Удалить зону?
+Deleted	Удалено
+Deviation	Девиация
+Dialer	Набор
+Digi	Диги
+Digipeat	Дигипитер
+Digits follow the menu path	Цифры ведут по меню
+Dim	Тускло
+Dim is off	Тускло: выкл
+Direction	Направление
+Disconnecting	Отключаюсь
+Display	Экран
+Display, sound, power	Экран, звук, питание
+Distance	Дистанц.
+Distress	Бедствие
+Do it	Выполнить
+Done	Готово
+Doppler	Доплер
+Down	Вниз
+Drawn with your callsign	Рисует ваш позывной
+Driving	Машина
+Dry TX	TX вхолостую
+Dry TX: no RF	Вхолостую: без ВЧ
+Dual scan	Двойной скан
+Duplex	Дуплекс
+Duty, 10 min	Нагрузка, 10 мин
+Dwell	Задержка
+Dynamic	Динамич.
+E-mail	Почта
+Edit	Правка
+Edit name	Изменить имя
+Edit the slot	Правка слота
+Emergency frequencies still ask for a second PTT.	Аварийные частоты требуют второго PTT.
+Emergency frequency	Аварийная частота
+Empty	Пусто
+Empty memory	Пустая память
+En route	В пути
+End	Конец
+End tone	Роджер
+Enter PIN	Введите PIN
+Entering HF mode	Вход в режим КВ
+Europe	Европа
+Event	Событие
+Event log	Журнал событий
+Event log MENU	МЕНЮ журнала
+Events	События
+Every 2 s	2 с
+Every capcode	Все капкоды
+Everyone (*)	Все (*)
+Exact	Точно
+Extend	Шире
+Extend TX	Расширить TX
+FIPS codes	Коды FIPS
+FM broadcast	Радио FM
+FULL	ПОЛН
+FX.25 on TX	FX.25 на TX
+Factory	Заводские
+Factory text	Сброс
+Failed	Ошибка
+Fast rate	Частый
+Fast speed	Быстрая скорость
+Fast: back to stock	Быстро: в заводскую
+Fault: off, then on	Сбой: выкл и вкл
+Filter	Фильтр
+Finish the update	Завершите обновление
+Finishing writes, then off.	Запись, затем выключение.
+Fixed	Точка
+Fixed position	Своя точка
+Fixed position set	Точка задана
+Flashing	Мигает
+For	Срок
+For USB, LSB and CW	Для USB, LSB и CW
+Format	Формат
+Fox	Лиса
+Fox hunt	Охота на лис
+Freq	Част.
+Frequency	Частота
+Frequency counter	Частотомер
+Frequency entry	Ввод частоты
+Frequency, MHz	Частота, МГц
+From	От
+From GPS	От GPS
+From a ground station	С наземной станции
+From calibration	Из калибровки
+From the sun	По солнцу
+Full	Полная
+Full menu	Все меню
+Function	Функция
+GPS and time	GPS и время
+GPS fix	Фикс GPS
+GPS is off	GPS выключен
+GPS off	GPS выкл
+GPS off during	GPS выкл при
+GPS position	Позиция GPS
+GPS settings	Настройки GPS
+Global	Общ.
+Global: radio's, MENU 0 8 8 2	Общий: рации, MENU 0 8 8 2
+Global: the radio's, MENU 0 8 4	Общий: рации, MENU 0 8 4
+Go	Перейти
+Go on	Далее
+Go there	Перейти
+Go to	Перейти
+Goes	Сотрется
+Graffiti wall	Стена граффити
+Green	Зеленый
+Grid	Квадрат
+Grid square	Квадрат
+Group	Группа
+Group messages	Группы
+HF	КВ
+HF MENU	МЕНЮ КВ
+HF TX locked	TX на КВ закрыт
+HF channel	Канал КВ
+HF locked	КВ закрыт
+HF memories	Память КВ
+HF memory	Память КВ
+HF mode	Режим КВ
+HF needs the relay	КВ нужно реле
+HIGH	МАКС
+HOLD	СТОП
+Half	Половина
+Hang	Удержание
+Hear	Слышать
+Heard	Слышно
+Heard 88.5	Слышен 88.5
+Hearing yourself through it	Слышать себя через него
+Help; pause watch	Справка; пауза
+Hidden channels	Скрытые каналы
+Hide	Скрыть
+High	Макс
+Hits	Находки
+Hold	Держать
+Hold #	Держ.#
+Hold # for 3 s to reset	Держать # 3 с: сброс
+Hold *	Держ.*
+Hold 0	Держ.0
+Hold 0 on home tunes it	0 на главном: настройка
+Hold 9	Держ.9
+Hold 9 in HF mode saves one	В режиме КВ: держать 9
+Hold 9 on a VFO to save one	На VFO: держать 9
+Hold 9 on broadcast saves one	На радио FM: держать 9
+Hold ABC	Держ.ABC
+Hold BACK	Держ.BACK
+Hold BACK to leave	Держать BACK: выход
+Hold MENU	Держ.MENU
+Hold V/M	Держ.V/M
+Hold a digit on home	Держать цифру на главном
+Hold: unlock	Держать: разблок.
+Holds	Удержания
+Home	Главный
+Home channel	Домашний канал
+Home keys	Кнопки главного
+Home layout	Вид главного
+Home, from anywhere	На главный экран
+House	Дом
+ICAO name	Имя ICAO
+ID off	ID выкл
+IF FOUND, PLEASE CONTACT	НАШЕДШЕГО ПРОСИМ СВЯЗАТЬСЯ
+Ice	Лед
+Idle	Ожидание
+Imperial	Мили, футы
+In scans	В скане
+In service	В строю
+Inbox	Входящие
+Insert	Вставить
+Installed	Установлен
+Invalid: TX locked	Неверно: TX закрыт
+Issued	Выдано
+Japan	Япония
+Jeep	Джип
+Jobs	Задачи
+KISS on: the app sends	KISS вкл: шлет программа
+KISS port	Порт KISS
+Keep	Оставить
+Keep both held.	Держите обе.
+Keep off	Не включать
+Keep the other radio keyed	Держите PTT другой рации
+Kept	Останется
+Key beep	Писк кнопок
+Key light	Свет кнопок
+Key lock	Блок кнопок
+Key test	Тест кнопок
+Key the other radio	Нажмите PTT другой рации
+Key the other radio longer	Держите PTT другой дольше
+Keying...	Включение...
+Keypad	Клавиатура
+Keypad locked	Кнопки закрыты
+Keys	Кнопки
+Keys and RX	Кнопки и RX
+Keys and lock	Кнопки и блок
+Keys are ignored while Console writes. BACK cancels.	Пока пишет Console, кнопки не работают. BACK: отмена.
+Keys unlocked	Кнопки открыты
+Keys, RX and TX	Кнопки, RX, TX
+Knob	Ручка
+Knob step: AM 1-10 kHz.	Шаг ручки: AM 1-10 кГц.
+Knob: move it to another zone	Ручка: в другую зону
+Knob: the quick messages again	Ручка: быстрые сообщения
+Knob: to the next free number	Ручка: свободный номер
+LEDs	LED
+LIMIT	РАЗР
+LOCAL	МЕСТН
+LOW	МИН
+LOW POWER	ЭКОНОМИЯ
+Last 	Было 
+Last 30 min	За 30 мин
+Last hit	Находка
+Last hits	Находки
+Last pass	Прошлый пролет
+Latin America	Латинская Америка
+Latitude	Широта
+Layout	Вид
+Leave	Выйти
+Leaving	Выход
+Left	Влево
+Left and right: other sources	Влево и вправо: источники
+Left or right: the satellites	Влево и вправо: спутники
+Length	Длина
+Level	Уровень
+Level 1	Ур. 1
+Level 2	Ур. 2
+Level 3	Ур. 3
+Levels	Уровни
+Limited	Разрешенная
+Link	Связь
+Link status	Состояние связи
+List	Список
+Listen	Прием
+Listen first	Сначала слушайте
+Listening for CTCSS and DCS	Ищу CTCSS и DCS
+Listening for pages	Жду пейджинг
+Listening for yourself	Жду ваш сигнал
+Listening...	Слушаю...
+Listens on the APRS frequency	Слушает частоту APRS
+Load them from Ferrite Console	Загрузите из Ferrite Console
+Loading SSB patch	Гружу патч SSB
+Loads	Загрузка
+Local	Рядом
+Local time	Местное время
+Local zone	Местная зона
+Location	Место
+Location code	Код района
+Location codes	Коды районов
+Locked:	Закрыто:
+Locked: MCU check	Закрыто: проверка MCU
+Locked: calibration	Закрыто: калибровка
+Log	Журнал
+Logo	Логотип
+Longitude	Долгота
+Look	Вид
+Look up a callsign	Найти позывной
+Low	Мин
+Low Power Mode	Режим экономии
+Lowest pass	Ниже не брать
+MCU clock	Частота MCU
+MCU temp	Темп. MCU
+MENU 0 1 4 lists them	Список: MENU 0 1 4
+MENU 0 6 1 turns it on	Включить: MENU 0 6 1
+MENU 0 6 7 lists them	Список: MENU 0 6 7
+MENU 0 7 6 sets them	Задать: MENU 0 7 6
+MENU, then the number	MENU, затем номер
+MHz	МГц
+MODE   SIDE2 next	РЕЖИМ   SIDE2 далее
+Mailbox	Ящик
+Manual	Вручную
+Manual lock	Ручной блок
+Map	Карта
+Marine	Морской
+Marine DSC	Морской DSC
+Mark	Метка
+Mark all read	Все прочитаны
+Mark here	Метка здесь
+Marker	Маркер
+Matches	Совпало
+Max	Макс
+Measuring	Измеряю
+Memories	Память
+Memory	Память
+Menu by number	Меню по номеру
+Menu nos	Номера
+Menu numbers	Номера меню
+Menu timeout	Выход из меню
+Message	Сообщ.
+Message card	Карточка сообщ.
+Message deleted	Сообщение удалено
+Message queued	Сообщение в очереди
+Message rejected	Сообщение отвергнуто
+Message retries	Повторы сообщений
+Message sound	Звук сообщения
+Message volume	Громкость сообщ.
+Messages	Сообщения
+Metric	Метры
+Mic	Микр.
+Mic gain	Усиление микр.
+Mid	Средн
+Min	Мин
+Mode	Режим
+Monitor	Монитор
+Monitor off	Монитор выкл
+Monitor on or off	Монитор вкл/выкл
+Monitor while held	Монитор, пока держите
+More	Еще
+More settings	Еще настройки
+Motorcycle	Мотоцикл
+Move	Выбор
+Msg	Сообщ
+Msgs	Сообщ.
+Mute slot; point	Без звука; точка
+Mute speaker	Без динамика
+Muted	Тихо
+Muted while you talk (HD)	Без звука при речи (HD)
+My station	Моя станция
+NEARBY	РЯДОМ
+Name	Имя
+Named only	Только с именем
+Narrow	Узкая
+Nautical	Морские
+Nearby	Рядом
+Nearby sorts by distance from it	От нее считается расстояние
+Nearest waypoint	Ближайшая точка
+Needs a GPS fix	Нужен фикс GPS
+Needs a GPS fix, or set 0 6 9	Нужен GPS или точка 0 6 9
+Needs a callsign	Нужен позывной
+Neon	Неон
+Never	Никогда
+Never sent on air.	В эфир не идет.
+New	Новое
+New PIN	Новый PIN
+New PIN again	Новый PIN еще раз
+New Zealand	Новая Зеландия
+New range	Нов. участок
+New zone	Новая зона
+Next	Далее
+Next ID	Следующий ID
+Next slot, A-B-C	След. слот, A-B-C
+Night red	Красная
+Night/day	Ночь/день
+No	Нет
+No GPS fix	Нет фикса GPS
+No GPS fix here	Тут нет GPS
+No GPS fix: no distance	Нет GPS: нет расстояния
+No HF memories	Нет памяти КВ
+No RDS	Нет RDS
+No TX	Без TX
+No answer	Нет ответа
+No beacons sent since power-on	Маяков с включения не было
+No callsign	Нет позывного
+No callsign: set one to send	Для передачи задайте позывной
+No channels	Нет каналов
+No channels here	Тут нет каналов
+No channels with a position	Нет каналов с позицией
+No channels yet	Каналов пока нет
+No contacts	Нет контактов
+No fix	Нет фикса
+No fix yet	Фикса еще нет
+No free number: all 4000 channels are used.	Все 4000 каналов заняты.
+No hits yet	Находок пока нет
+No home channel	Дом. канал не задан
+No item	Нет пункта
+No messages	Нет сообщений
+No messages with text	Нет сообщений с текстом
+No messages yet	Сообщений пока нет
+No options here	Тут нет настроек
+No pages yet	Вызовов нет
+No passes in 24 h	За 24 ч нет пролетов
+No passes yet	Пролетов пока нет
+No picture	Нет картинки
+No position	Нет позиции
+No position yet	Позиции пока нет
+No position: GPS is off	Нет позиции: GPS выкл
+No preset: deleted meanwhile	Участок уже удален
+No range presets	Нет участков
+No reading yet	Данных пока нет
+No remote TX	Удал. TX нет
+No room	Нет места
+No satellites	Нет спутников
+No satellites in view	Спутников не видно
+No skip list	Нет пропусков
+No split TX	Сплит закрыт
+No stations heard yet	Станций пока не слышно
+No stations saved	Станций не сохранено
+No such event	Нет события
+No such message	Нет сообщения
+No such preset	Нет участка
+No such station	Нет станции
+No such waypoint	Нет точки
+No text	Нет текста
+No tone	Нет тона
+No tone heard	Тон не слышен
+No waypoints	Нет точек
+No word	Нет слова
+No word: # to spell it	Нет слова: # по буквам
+No zone	Нет зоны
+No zones	Нет зон
+Noise floor	Уровень шума
+None	Нет
+None yet	Пока нет
+None: # marks one here	Нет: # ставит метку
+Normal	Обычный
+North up	Север вверху
+Not amateur	Не любительская
+Not checked	Не проверено
+Not checked: locked	Не проверено: закрыто
+Not connected	Нет связи
+Not deleted	Не удалено
+Not in HF mode	Не в режиме КВ
+Not in region	Не для региона
+Not in this build	Нет в сборке
+Not installed	Не установлен
+Not measured	Не измерено
+Not now	Не сейчас
+Not read	Не прочитано
+Not read yet	Еще не прочитано
+Not run	Не запускалось
+Not saved	Не сохранено
+Not saved:	Не сохранено:
+Not sending	Не передаю
+Not sent	Не отправлено
+Not sent:	Не отправлено:
+Not set	Не задано
+Nothing heard yet	Пока ничего не слышно
+Nothing logged	Журнал пуст
+Nothing received yet	Пока ничего не принято
+Nothing recent	Недавних нет
+Nothing since power-on	С включения ничего
+Nothing skipped	Пропусков нет
+Nothing to map	Нечего показать
+Nothing to scan	Нечего сканировать
+Nothing to send	Нечего отправить
+Nothing to send yet	Пока нечего отправить
+Nothing to skip	Нечего пропускать
+Nothing yet	Пока ничего
+Now	Сейчас
+Number	Номер
+OFF	ВЫКЛ
+OK runs it. On home:	OK: пуск. На главном:
+OK sends, BACK goes back	OK: отправить, BACK: назад
+OK sets the TX frequency	OK: частота TX
+OK uses the heard tone.	OK: взять слышимый тон.
+OK writes one	OK: написать
+OK: type the name, 16 at most	OK: имя, до 16 знаков
+Off	Выкл
+Off duty	Не в работе
+Off: # turns it on	Выкл: # включает
+Off: HF needs the relay	Выкл: КВ нужно реле
+Off: KISS needs it	Выкл: нужен для KISS
+Offset	Разнос
+Offset, MHz	Разнос, МГц
+On	Вкл
+On a compass	На компасе
+On key press	По кнопке
+On transmit	При передаче
+On unkey	После TX
+On, waiting	Вкл, ждет
+On/off	Вкл/выкл
+On: plays at each PTT key-up	Вкл: звучит при каждом PTT
+Open	Откр.
+Open band scope	Открыть панораму
+Open: you hear it	Открыт: слышно
+Options	Настройки
+Other	Другой
+Out of range: APRS takes 64-300 or 430-440 MHz	Вне пределов: 64-300 или 430-440 МГц
+Out of range: pagers take 136-520 MHz	Вне пределов: пейджер 136-520 МГц
+Out of range: ranges take 18-1300 MHz	Вне пределов: 18-1300 МГц
+Over 80 %	Выше 80 %
+Over the line	Выше порога
+Owner card	Карточка
+PASSING 	ПРОЛЕТ 
+PIN and lock	PIN и блокировка
+PIN lock	Запрос PIN
+PINs differ	PIN не совпали
+POCSAG pager	Пейджер POCSAG
+PTT again to transmit	Еще раз PTT: передача
+PTT held at power-on	PTT нажат при включении
+PTT is tested here, not transmitted. Codes without a name show as Unmapped.	PTT тут только проверяется, передачи нет. Коды без имени: Нет имени.
+PTT stuck	PTT залип
+PTT too	И PTT
+PTT works	PTT работает
+Packet	Пакет
+Page	Вызов
+Pager	Пейджер
+Pager capcode	Капкод пейджера
+Pager first	Пейджер важнее
+Pager frequency, MHz	Частота пейджера, МГц
+Pager off	Пейджер выкл
+Pager on	Пейджер вкл
+Pager settings	Настройки пейджера
+Pages	Вызовы
+Pass	Пролет
+Pass gone	Пролета нет
+Pass over	Пролет окончен
+Passed	Прошло
+Passes	Пролеты
+Path	Путь
+Pause	Пауза
+Pause time	Время паузы
+Paused: HF mode	Пауза: режим КВ
+Peak	Пик
+Per band: MENU 0 9 9 1	По диапазонам: MENU 0 9 9 1
+Permit	Разрешение
+Permit volume	Громкость разреш.
+Person	Человек
+Phase	Фаза
+Philippines	Филиппины
+Phone	Телефон
+Phosphor	Фосфор
+Pick	Выбор
+Picture	Картинка
+Picture off	Выкл
+Picture time	Время картинки
+Pitch	Тон
+Plasma	Плазма
+Plot	График
+Point	Точка
+Popups	Всплывающие
+Position	Позиция
+Position source	Источник позиции
+Power	Мощность
+Power reduced	Мощность снижена
+Power saving	Экономия
+Power-on text	При включении
+Power: this channel is RX only	Мощность: канал только RX
+Pre-emphasis	Предыскажения
+Preset	Набор
+Press # for help	# - справка
+Press a key	Нажмите кнопку
+Prev/next	Другой
+Previous	Назад
+Primary entry point	Главная запись
+Priority	Приор.
+Priority 1	Приоритет 1
+Priority 2	Приоритет 2
+Priority check	Опрос приор.
+Quick	Быстро
+Quick menu	Быстрое меню
+Quick message	Быстрое сообщение
+Quick messages	Быстрые сообщения
+Quick settings	Быстрые настройки
+Quiet	Тихо
+Quindar	Квиндар
+READY 	ГОТОВ 
+RX and TX	RX и TX
+RX and TX tone set	Тон RX и TX задан
+RX high-pass	ФВЧ приема
+RX muted	RX тихо
+RX noise gate	Гейт шума RX
+RX only	Только RX
+RX set. Set the TX tone too?	RX задан. Задать и тон TX?
+RX tone	Тон RX
+RX tone set	Тон RX задан
+RX, TX, heartbeat	RX, TX, пульс
+RX-only build	Сборка без TX
+Radio mic	Микрофон рации
+Radio monitor	Фоновый прием
+Radio's	Как в рации
+Radium	Радий
+Range	Участок
+Range end, MHz	Конец участка, МГц
+Range name	Имя участка
+Range presets	Участки
+Range start, MHz	Начало участка, МГц
+Ranges	Участки
+Ready	Готово
+Receive	Прием
+Receive only	Только прием
+Receiving	Прием
+Recent	Свежие
+Recent 	Недавние 
+Recent list	Недавние
+Red	Красный
+Red, idle	Кр., ждет
+Refused	Отказ
+Region	Регион
+Region default	По региону
+Region not set	Регион не задан
+Relay	Ретрансл.
+Release	Отпустите
+Release to stop	Отпустите: стоп
+Release: done	Отпустить
+Release: home	Отпустите: главный
+Remote	Удаленно
+Remote PTT ended	Удаленный PTT снят
+Rename	Имя
+Renumber	Сменить номер
+Repeat	Повтор
+Repeater	Репитер
+Repeater output, MHz	Выход репитера, МГц
+Repeater stopped	Репитер остановлен
+Repeaters	Репитеры
+Reply	Ответить
+Reply to	Отвечать
+Reset	Сброс
+Reset done	Сброс выполнен
+Reset the radio?	Сбросить рацию?
+Resetting in 1 s	Сброс через 1 с
+Resetting in 2 s	Сброс через 2 с
+Resetting in 3 s	Сброс через 3 с
+Resume	Продолжение
+Return to	Вернуться к
+Returning	Возврат
+Reverse	Реверс
+Right	Вправо
+Rises	Восход
+Rises in	Восход через
+Row	Строка
+Run	Пуск
+Run setup again	Настроить заново
+Russia	Россия
+S-meter	S-метр
+SAME alerts aren't sent here	Тут SAME не передают
+SCAN	СКАН
+SCN	СКН
+SLOT	СЛОТ
+SPI flash	Флеш SPI
+SPI parts	Части SPI
+SPLIT	РАЗН
+SSB patch	Патч SSB
+SSTV picture	Картинка SSTV
+STEREO	СТЕРЕО
+Sat	Спутн.
+Satellite	Спутник
+Satellites	Спутники
+Sats	Спутн.
+Save	Запись
+Save as channel	Сохранить канал
+Save contact	Сохранить контакт
+Save this HF frequency	Сохранить частоту КВ
+Save this VFO as a channel	Сохранить VFO как канал
+Save waypoint	Сохранить точку
+Saved	Сохр.
+Saved stations	Станции
+Saving...	Сохраняю...
+Scan	Скан
+Scan all	Скан всех
+Scan hits	Находки скана
+Scan inputs	Скан входов
+Scan start or stop	Скан: пуск и стоп
+Scan stopped	Скан остановлен
+Scanning	Сканирую
+Scope	Панорама
+Scope centre, MHz	Центр панорамы, МГц
+Scope off: APRS listens	Панорама выкл: слушает APRS
+Scope off: Pager listens	Панорама выкл: пейджер
+Scope off: scanning	Панорама выкл: скан
+Scope on	Панорама вкл
+Scope paused	Панорама: пауза
+Scope settings	Настройки панорамы
+Screen dark: battery, every 5 s	Экран темный: раз в 5 с
+Scroll	Листать
+Search	Поиск
+Searching	Ищу
+Seek	Поиск
+Self-test	Самотест
+Send	Отпр.
+Send again	Отправить снова
+Send an email	Отправить почту
+Sending SSTV	Передаю SSTV
+Sending stopped	Передача прервана
+Sent	Отправлено
+Sent to who messages you	Уйдет тому, кто вам пишет
+Sequence	Набор
+Set	Задать
+Set by hand	Вручную
+Set in Console	Задать в Console
+Set the TX tone too?	Задать и тон TX?
+Set them: ch N pos= or the link	Задать: ch N pos= или связь
+Sets in	Заход через
+Setup	Настройка
+Setup and reset	Настройка и сброс
+Shared VHF	Общий УКВ
+Shift	Разнос
+Shortcut	Быстрая кнопка
+Shortcuts	Быстрые кнопки
+Shortcuts - long press (hold)	Быстрые кнопки (держать)
+Show hidden channels	Показать скрытые
+Shown on an empty message	Видны в пустом сообщении
+Shown on home	На главном
+Shows every packet, RAM only	Все пакеты, только в RAM
+Side keys	Боковые кнопки
+Side+PTT	Бок+PTT
+Sidetone	Самоконтроль
+Signal lost	Сигнал пропал
+Signal now	Сигнал сейчас
+Silence	Тишина
+Simplex	Симплекс
+Simplex: shifts are ignored	Симплекс: разнос не нужен
+Skip	Пропуск
+Skip always	Всегда мимо
+Skip list	Пропуски
+Skip list full	Пропуски заполнены
+Skipped	Пропущено
+Skips	Пропуски
+Sky	Небо
+Sleep timer	Таймер сна
+Slot	Слот
+Slot B	Слот B
+Slot C held by	Слот C занят:
+Slow rate	Редкий
+Slow speed	Малая скорость
+Smart	Умный
+Smart beacon	Умный маяк
+Smart beacons	Умные маяки
+Sodium	Натрий
+Software	Программа
+Sort by distance	По расстоянию
+Sounds	Звуки
+Source	Источник
+Space	Пробел
+Speaker	Динамик
+Speaker mic	Тангента
+Special	Особый
+Speed	Скорость
+Spk mic	Тангента
+Split	Сплит
+Split:	Сплит:
+Split: TX frequency, MHz	Сплит: частота TX, МГц
+Squelch	Шумодав
+Squelch is 0 on a side	Шумодав 0 на стороне
+Squelch, active slot	Шумодав, активный слот
+Stack free	Стек свободен
+Start	Начало
+Start delay	Задержка старта
+Start under end: the range runs upward	Начало должно быть ниже конца
+State	Состояние
+Station	Станция
+Status	Статус
+Status page	Страница статуса
+Steady	Горит
+Step	Шаг
+Stop	Стоп
+Stop on hit	Стоп
+Stop remote	Стоп удаленно
+Stop sending	Не отправлять
+Store not ready	Память не готова
+Strongest nearby signal	Сильнейший сигнал рядом
+Sub-tone gain	Уровень субтона
+Subtone level	Уровень субтона
+Supply	Питание
+Sweep speed	Скорость обзора
+Switching off safely.	Безопасное выключение.
+Symbol	Символ
+System	Система
+TEXT	ТЕКСТ
+THIS RADIO BELONGS TO	ВЛАДЕЛЕЦ РАЦИИ
+TRANSMIT	ПЕРЕДАЧА
+TX 64-1000 MHz only	TX: 64-1000 МГц
+TX delay	Задержка TX
+TX high-pass	ФВЧ передачи
+TX needs the HF relay	TX нужно реле КВ
+TX power	Мощность TX
+TX tone	Тон TX
+TX too	И TX
+TX windows	Окна TX
+Tail	Хвост
+Tail removal	Без хвоста
+Takes	Занимает
+Talk	Эфир
+Talk permit	Тон разрешения
+Tap	Нажать
+Target	Где
+Telemetry	Телеметрия
+Terminal	Терминал
+Test	Тест
+Test card	Тест-таблица
+Text	Текст
+Text a phone	SMS на телефон
+Text pack missing: install this version's .ffw with Ferrite Console.	Нет текстов: установите .ffw этой сборки через Ferrite Console.
+Text pack missing: install this version's update file (.ffw) again with Ferrite Console or flash.py.	Нет текстов: установите .ffw этой сборки через Ferrite Console или flash.py.
+Text rate	Част. т.
+The PIN set on this radio.	PIN этой рации.
+The app sends	Шлет программа
+The chip	Чип
+The full manual	Полная инструкция
+The heard list changed	Список изменился
+The list changed	Список изменился
+The log was cleared	Журнал очищен
+The patch in flash doesn't match a known stock version. Use it for USB, LSB and CW? You can change this in MENU 0 9 6.	Патч не совпал ни с одной известной версией. Включить его для USB, LSB и CW? Изменить: MENU 0 9 6.
+The receiver's filter.	Фильтр приемника.
+The same digits once more.	Те же цифры еще раз.
+Theme	Тема
+They show here as they're heard	Появятся, когда услышу
+This may be illegal where you are, and it can interfere with services people rely on.	Это может быть незаконно и мешать важным службам.
+This radio has a PIN.	На рации есть PIN.
+Thresholds	Пороги
+Time	Время
+Time zone	Часовой пояс
+Timeout	Лимит
+To	Кому
+To VFO	В VFO
+Tone	Тон
+Tone burst	Тон-вызов
+Tone gate	По тону
+Tone not checked	Тон не проверен
+Tone saved	Тон сохранен
+Tone search	Поиск тона
+Tone sounding	Тон звучит
+Tones	Тоны
+Tools	Инструменты
+Tracker	Трекер
+Tracker on	Трекер вкл
+Traffic	Трафик
+Transmit	Передача
+Transmit allowed on both	Передача на обоих
+Transmit on slot B	Передача на слоте B
+Transmit wherever the radio can, not only on your region's amateur bands.	Передача везде, где может рация. В этой сборке не действует: запрет РФ остается.
+Transmit, active slot	Передача, акт. слот
+Transmitting	Передача
+Transponder	Транспондер
+Trigger	Порог
+Trim	Подстройка
+Trims	Подстройки
+Truck	Грузовик
+Tune	Настр.
+Tune or step channels	Частота или канал
+Tuned	Настроено
+Turn angle	Угол поворота
+Turn off	Выключить
+Turn on	Включить
+Turn slope	Крутизна поворота
+Turn time	Время поворота
+Two-tone down	Два тона вниз
+Two-tone up	Два тона вверх
+Type	Ввод
+Type freq or channel	Частота или номер
+Type it	Ввести
+Typing: T9	Ввод: T9
+UHF	ДМВ
+UHF TX locked	TX на ДМВ закрыт
+UP	ВВ
+US and Canada only	Только США и Канада
+US/CA only	США/КА
+Ultraviolet	Ультрафиолет
+Undo	Откат
+Undone	Возвращено
+Unit	Единица
+United Kingdom	Великобритания
+United States	США
+Units	Единицы
+Unknown SSB patch	Неизвестный патч SSB
+Unlock	Открыть
+Unmapped	Нет имени
+Unofficial	Неофициальная
+Unread, every 2 s	Новое, раз в 2 с
+Unskip	Вернуть
+Until	До
+Up	Вверх
+Update	Обновление
+Uplink power	Мощность вверх
+Uplink: High	Вверх: макс
+Uptime	Работает
+Use	Взять
+Use as fixed position	Сделать своей точкой
+Use fix	Взять фикс
+Use heard	Взять тон
+Use it	Взять
+Use the calibration as it is?	Принять калибровку как есть?
+Used:	Взято:
+User trims	Свои подстройки
+VFO only	Только VFO
+VFO or channel	VFO или канал
+VFO set	VFO задан
+VFO to channel	VFO в канал
+VHF TX locked	TX на УКВ закрыт
+Valid	Верно
+Van	Фургон
+Verified	Проверено
+Version	Версия
+Vessel	Судно
+Views	Виды
+WEATHER ALERT	ПОГОДНАЯ ТРЕВОГА
+WFM is broadcast: RX only	WFM - вещание: только RX
+WFM on A	WFM на A
+WFM on B	WFM на B
+WIDE1-1, my call	WIDE1-1, свой
+WX	Погода
+Wait	Ждите
+Wake on	Будит
+Waking	Просыпаюсь
+Walking	Пешком
+Watch	Дежурство
+Watch + activity	Дежурство+эфир
+Watch and scan	Дежурство и скан
+Watch off	Дежурство выкл
+Watch off: relay	Дежурство выкл: реле
+Watch on/off	Дежурство вкл/выкл
+Watch paused	Дежурство: пауза
+Waterfall row	Строка водопада
+Waypoint	Точка
+Waypoint added	Точка добавлена
+Waypoint arrival	Прибытие к точке
+Waypoint marked	Точка отмечена
+Waypoints	Точки
+Weather	Погода
+Weather alert (SAME)	Тревога (SAME)
+Weather alerts	Погодные тревоги
+Weather for a place	Погода для места
+Weather service	Метеослужба
+Welcome to Kad1r950	Это Kad1r950
+With screen	С экраном
+Word	Слово
+Wpt	Точка
+Write	Написать
+Write a message	Написать сообщение
+Write cancelled	Запись отменена
+Write done	Запись готова
+Writes	Записей
+Writing	Запись
+Writing the update to the radio's flash. Keep the cable in; the radio restarts when it's done.	Пишу обновление. Не вынимайте кабель; рация перезапустится сама.
+Wrong PIN	Неверный PIN
+Xenon	Ксенон
+Yellow	Желтый
+Yes	Да
+You are responsible for every transmission.	За каждую передачу отвечаете вы.
+Your callsign	Ваш позывной
+Your channels and settings are waiting in the old layout. Connect the cable and open Ferrite Console to finish the update. Until then nothing is saved.	Каналы и настройки ждут в старом формате. Подключите кабель и откройте Ferrite Console. До этого ничего не сохраняется.
+Your stock .BTF	Ваш заводской .BTF
+Zone	Зона
+Zone 	Зона 
+Zone full	Зона полна
+Zone name	Имя зоны
+Zones	Зоны
+Zoom	Масштаб
+acked	дошло
+add a callsign	укажите позывной
+after you release PTT	когда отпустите PTT
+again: 4-digit MHz	еще: 4 цифры МГц
+air	авиа
+all skipped	все пропущено
+already scanned	уже в скане
+already transmitting	уже передача
+always on	всегда вкл
+any	любой
+auto	авто
+band scope	панорама
+battery low	мало заряда
+broadcast	радио
+broadcast playing	играет радио
+cable connected	кабель подключен
+callsign over 6	позывной длиннее 6
+callsign-SSID	позывной-SSID
+cancelled	отменено
+card	карта
+changed channel	канал сменен
+channel	канал
+channel busy	канал занят
+channel to VFO	канал в VFO
+checking	проверка
+chosen	выбран
+comma	запятая
+comment limit	предел текста
+dBm	дБм
+day	день
+delete	удалить
+deleted meanwhile	уже удален
+digits	цифры
+direct	прямо
+down	вниз
+emergency frequency	аварийная частота
+emergency: PTT twice	авария: PTT дважды
+empty	пусто
+factory	заводск.
+failed	ошибка
+falling	падает
+for every scan	всегда
+from Ferrite Console	из Ferrite Console
+from here	отсюда
+from the next key-up	со следующей передачи
+good	хорошо
+hang	пауза
+has no position	без позиции
+heard	слышно
+hold # to leave	держать #: выход
+hold # to unlock	держать #: открыть
+hold 3	держ.3
+hold 4	держ.4
+hold 7	держ.7
+hold 9	держ.9
+hold SIDE1+2: off	SIDE1+2: выкл
+home	главный
+idle	ждет
+in use	занят
+is empty	пусто
+is taken	занят
+jumps to the home channel	на домашний канал
+km	км
+knob: slot	ручка: слот
+later	позже
+left the list	нет в списке
+letters	буквы
+listening	слушаю
+listening both	слушаю оба
+little	мало
+marine	морской
+message	сообщ.
+mi	миль
+muted	тихо
+my	мой
+nearest first	ближние первыми
+needs a GPS fix	нужен фикс GPS
+needs other relay	нужно другое реле
+new	нов
+newest first	новые сверху
+nmi	м.миль
+no GPS fix	нет фикса GPS
+no callsign	нет позывного
+no callsign set	позывной не задан
+no channels in it	нет каналов
+no fix	нет фикса
+no longer there	уже нет
+no tone	нет тона
+no zone	нет зоны
+none free	нет свободных
+none set	не задано
+none yet	пока нет
+not airband	не авиа
+not calibrated there	там нет калибровки
+not heard back	ответа не слышно
+not in the heard list	нет среди слышных
+not in this build	нет в сборке
+not in use	не занят
+not listening	не слушаю
+not possible now	сейчас нельзя
+not saved	не сохранено
+nothing to set	нечего задать
+nothing yet	пока ничего
+now	сейчас
+off	выкл
+off: downlink open	выкл: прием открыт
+on	вкл
+on carrier	по несущей
+on its tone	по тону
+on the radio only	только в рации
+on: SIDE1 opens	вкл: SIDE1 открывает
+on: tap SIDE1 again	вкл: еще раз SIDE1
+one side only	одна сторона
+open	откр
+out of range	вне пределов
+outside the band plan	вне плана частот
+over 6 characters: no APRS	длиннее 6: без APRS
+paused	пауза
+pending	ждет
+position	позиция
+power	мощность
+receive only	лишь прием
+receive only here	тут только прием
+receive-only build	сборка без TX
+receive-only channel	канал только RX
+receiving	прием
+red	кр.
+relay	реле
+release PTT first	отпустите PTT
+repeater running	репитер работает
+save as a channel	сохранить канал
+saved as a waypoint	сохранено как точка
+scan off	скан выкл
+scan on	скан вкл
+scanning	сканирую
+set a callsign first	задайте позывной
+setting comes next	настройка далее
+shown	показаны
+skip	мимо
+slot changed	слот сменен
+slot is under 64 MHz	слот ниже 64 МГц
+slot under 64 MHz	слот ниже 64 МГц
+soon	скоро
+space	пробел
+status	статус
+stop repeater first	остановите репитер
+stopped	стоп
+sun too low	солнце низко
+telemetry	телеметрия
+this channel is RX only	канал только на прием
+this scan only	только в этом скане
+tight	впритык
+timed out	таймаут
+tone search	поиск тона
+transmit locked	передача закрыта
+transmitter cooling	передатчик остывает
+type a message	введите текст
+type every digit	введите все цифры
+type the digits	введите цифры
+up	вверх
+used when there's no fix	когда нет фикса GPS
+via digi	через диги
+wait a moment, then retune	подождите, перестройте
+where it rises	где взойдет
+with text	с текстом
+you	вы
+yours	ваши
+zones and views	зоны и виды
+Language	Язык
+Russian	Русский
+Loktionov	Локтионов
+New code	Новый пароль
+New code again	Пароль еще раз
+4 digits, to turn it off.	4 цифры, чтобы выключить.
+The code that turns it off.	Пароль для выключения.
+Codes differ	Пароли не совпали
+Wrong code	Неверный пароль
+LPD only	Только LPD
+At power on	При включении
+Power on + unlock	Вкл + блокир.
+3 attempts left	Осталось попыток: 3
+2 attempts left	Осталось попыток: 2
+1 attempt left	Осталось попыток: 1
+# s	# с
+# min	# мин
+# h	# ч
+# d	# дн
+# m	# м
+# cm	# см
+# mm	# мм
+# km	# км
+# km/h	# км/ч
+# mi	# миль
+# nmi	# м.миль
+# mph	# миль/ч
+# kn	# узл
+# ft	# фут
+# hPa	# гПа
+# Hz	# Гц
+# kHz	# кГц
+# MHz	# МГц
+# ms	# мс
+# dB	# дБ
+# dBm	# дБм
+# V	# В
+# KB	# КБ
+# MB	# МБ
+# h #	# ч #
+# h # min	# ч # мин
+#h #m	#ч #м
+#m	#м
+#s	#с
+#h#	#ч#
+# km/h,	# км/ч,
+{} ago	{} назад
+earlier	раньше
+far	далеко
+(# min)	(# мин)
+# /hr	# /ч
+SNR #	С/Ш #
+SNR # dB	С/Ш # дБ
+# dBuV	# дБмкВ
+#° in {}	#° через {}
+Az #°	Аз #°
+El #°	Выс #°
+Az #° El #°, sets in {}	Аз #° Выс #°, заход {}
+Max #° in {}	Пик #°: {}
+Max #° passed	Пик #° прошел
+max #° in {}	пик #°: {}
+Max #° {}	Пик #° {}
+UP #° {}	ВЫС #° {}
+rises {}	восх. {}
+#°, rises {}	#°, восход {}
+moving {}	идет {}
+moving {} a second	идет {} в сек
+moving right	идет вправо
+moving left	идет влево
+moving up	идет вверх
+moving down	идет вниз
+#° right	#° вправо
+#° left	#° влево
+#° above it	на #° выше
+#° below it	на #° ниже
+magnetic {}	магн. {}
+arms with {} first	сначала {}
+trim {}	подстр. {}
+mode {}	режим {}
+ack {}	подтв. {}
+Elements # d	Данные # дн
+Predicting # of #...	Расчет # из #...
+Predicting...	Расчет...
+Next pass {} high	Пролет {}
+# passes	пролетов: #
+# passes in # h	# пролет. за # ч
+# min pass	пролет # мин
+on it	на нем
+Every # min	Кажд. # мин
+Every # s	Кажд. # с
+After # s	Через # с
+Level #	Ур. #
+Fixed #	Фикс. #
+Global (#)	Общ. (#)
+CH #	Кан. #
+EDIT	ИЗМ.
+EDIT {}	ПРАВКА {}
+Slot {}	Слот {}
+slot {}	слот {}
+Slot {} is off	Слот {} выкл
+Slot {} off	Слот {} выкл
+Slot {} muted	Слот {} без звука
+Slot {} unmuted	Слот {} со звуком
+{} muted #	{} тихо #
+slot {} restored	слот {} снова
+Side #	Стор. #
+Side #:	Стор. #:
+Side #: receive only	Стор. #: только прием
+Side #: AM, receive only	Стор. #: AM, только прием
+Side # can't transmit there	Стор. #: передачи там нет
+Zone #	Зона #
+Memory #	Память #
+memory #	память #
+Quick message #	Быстрое сообщ. #
+Part # of #: {}	Часть # из #: {}
+Checking {}	Проверка: {}
+Go: {}	Идти: {}
+From {}	От {}
+to {}	к {}
+Format: {}	Формат: {}
+Typing: {}	Ввод: {}
+Typed {}	Набран {}
+Line # of #	Строка # из #
+Line # of #, # left	Строка # из #, еще #
+# left	еще #
+# on {}, {}	# на {}, {}
+Listening	Прием
+Listening on {}, {}	Слушаю {}, {}
+Mode: {} (# next)	Режим: {} (# далее)
+{}, receiving	{}, прием
+{}, waiting for sync	{}, жду синхр.
+Receiving {}	Прием {}
+Send in {}	Отправить: {}
+Sending {}	Передача {}
+Sends on slot {}	Передача: слот {}
+To send {}	К отправке {}
+Received in {}	Принято: {}
+# s, timeout # s	# с, лимит # с
+# of #	# из #
+# of # KB	# из # КБ
+# of # presets	# из # участков
+# of # passed	Пройдено # из #
+# of # keys seen	Проверено # из #
+# presets	Участков: #
+# preset	# участок
+# channels	Каналов: #
+# channel	# канал
+# ch	# кан.
+# new	# нов.
+# new from {}	Новых: # от {}
+# new page	# новая стр.
+# new pages	Новых стр.: #
+# page	# сообщ.
+# pages	# сообщ.
+# hits	Нах. #
+# hit	# нах.
+# heard	# слыш.
+heard #x	принят #x
+# sent	Послано: #
+# skips	Пропусков: #
+# skipped	# пропущ.
+# unread	Новых: #
+# used	Взято: #
+# kept	Хранится: #
+# hidden	скрыто: #
+# hidden: empty or repeats	Скрыто #: пустые, повторы
+# saved	Сохр.: #
+# max	макс. #
+# sats	# спут.
+# in view	Видно: #
+# fixed	испр. #
+FX.#, # fixed	FX.#, испр. #
+#D fix	Фикс #D
+Fix	Фикс
+sleep # s	сон # с
+Sleep # s	Сон # с
+# stations	Станций: #
+# station	# станция
+# waypoints	Точек: #
+# waypoint	# точка
+# areas	# р-нов
+# area	# р-н
+# codes	Кодов: #
+# code	# код
+# events	# соб.
+# event	# соб.
+# messages	Сообщений: #
+# message	# сообщение
+# blocks	блоков: #
+block #	блок #
+# parity	ошибок: #
+# chars	знаков: #
+# malformed	Испорчено: #
+# malformed since power-on, the last: {}	Испорчено с включения: #. Последний: {}
+# more	еще #
++# more	еще #
++# zones	+# зон
+# zones	Зон: #
+# zones at most	Не больше # зон
+# farther	Дальше: #
+# bars	# пол.
+# step	шаг #
+# kHz step	шаг # кГц
+# kHz, on it	# кГц, на нем
+# kHz, off it	# кГц, мимо
+# attempts left	Осталось попыток: #
+Wait # s	Ждите # с
+Writing, # %	Запись, # %
+Not decoded: # B, peak #%	Не принят: # Б, пик #%
+, last {} ago	, последний {} назад
+, signal +# dB	, сигнал +# дБ
+, # off	, сдвиг #
+Last beacon {} ago	Маяк был {} назад
+Last beacon digi'd by {}	Маяк ретранслировал {}
+Beacon digi'd by {}	Ретранслировал {}
+Last {}	Был {}
+Sent {}	Послан {}
+Heard {}	Слышен {}
+heard {}	слышен {}
+last {}	был {}
+C held by {}	C занят: {}
+Pager #	Пейджер #
+Capcode #	Капкод #
+Broadcast plays on {}	Радио играет: {}
+Battery under load # V	Батарея под нагрузкой # В
+Battery #%, ~# h at {}	Батарея #%, ~# ч на {}
+Supply # V, unattended	Питание # В, без присмотра
+OK (above # V)	Норма (выше # В)
+Amber # V	Желтый # В
+red <# V	красный <# В
+Supply # V	Питание # В
+CW in # min	CW через # мин
+One-way TX # MHz	TX одна сторона # МГц
+None with a position in # km	Нет с позицией в # км
+within # km	в пределах # км
+Now: RX {}	Сейчас: RX {}
+Strongest {}	Макс. {}
+Strongest none	Макс. нет
+Peak -	Пик -
+Peak {}	Пик {}
+TX refused (code #)	Отказ в TX (код #)
+Unknown #	Неизвестно #
+Manual chapter #	Глава # руководства
+# changes	# меняет
+rain # mm	дождь # мм
+rain #"	дождь #"
+data (#{})	данные (#{})
+try #/#	поп. #/#
+# ms of #, then the mic	# мс из #, потом микр.
+# MHz carries APRS packets; voice blocks them.	# МГц занята пакетами APRS, голос им мешает.
+# MHz is kept for distress and rescue.	# МГц только для бедствия и спасения.
+# UTC, day #	# UTC, день #
+now # s	сейчас # с
+ETA # min	прибытие # мин
+ETA # h #	прибытие # ч #
+ETA # h # min	прибытие # ч # мин
+CB #	Си-Би #
+# to # MHz	# - # МГц
+# kHz to # MHz	# кГц - # МГц
+# to # %	# - # %
+Split #	Сплит #
+Saved as CH #	Сохранен, канал #
+saved as CH #	сохранен, канал #
+Zone # added	Зона # добавлена
+Zone # removed	Зона # убрана
+{} is off	{} выкл
+Measured #	Измерено #
+No channel	Нет канала
+Aircraft data report	Данные самолета
+Committed	Занят
+Every 10	Кажд. 10
+none	нет
+done	готово
+deleted	удалено
+no position	нет позиции
+Link on	Связь есть
+NE	СВ
+SE	ЮВ
+SW	ЮЗ
+NW	СЗ
+{} (not in the table)	{} (нет в таблице)
+Svc	Сл.
+Services	Службы
+Voice	Голос
+You:	Вы:
+{} not sent:	{} не послан:
+Noise {}	Шум {}
+audio opens past the blue line, live	звук - за синей чертой
+CW  data  phone	CW  цифр. голос
+Go to {}	Идти: {}
+Band {}	Диап. {}
+Zone {}	Зона {}
+{} MENU	{} MENU
+APRS messages	Сообщения APRS
+APRS slot	Слот APRS
+Pager slot	Слот пейджера
+APRS station	Станция APRS
+HF mode, MENU # # #	Режим КВ, MENU # # #
+{} and {}, one chip	{} и {}, один чип
+{} and {}, two chips	{} и {}, два чипа
+one chip	один чип
+two chips	два чипа
+gust {}	порыв {}
+Changed lately. OK opens {}; arrows pick another.	Недавнее. OK откроет: {}; стрелки - выбор.
+Memory # {}	Память # {}
+Floor {}, signal {}	Фон {}, сигнал {}
+Noise floor {}	Уровень шума {}
+Floor {}	Фон {}
+CH # {}	Кан. # {}
+WFM # on {}	WFM # на {}
+for # min	на # мин
+{}, muted	{}, без звука
+C muted, {}	C тихо, {}
+KISS off	KISS выкл
+{} to {} dBm	{}..{} дБм
+Delete chat?	Удалить чат?
+Delete message?	Удалить сообщение?
+Delete all messages?	Удалить все сообщения?
+Clear the heard list?	Очистить список?
+Clear the log?	Очистить журнал?
+Below # MHz: save it in HF mode (hold #).	Ниже # МГц: сохраните в режиме КВ (держать #).
+Below # MHz	Ниже # МГц
+{} FX.#, # fixed	{} FX.#, испр. #
+Beacon in {}	Маяк через {}
+Can't tune	Вне диап.
+Single + scope	Один + спектр
+{}: coming	{}: скоро
+{}: VFO only	{}: только VFO
+#/# {}	#/# {}
+# {}	# {}
+Primary	Основной
+Generic	Общий
+Phone/net	Тел./сеть
+Boat/RV	Лодка/дом
+Mobile	В авто
+Balloon/air	Шар/воздух
+object {}	объект {}
+by {}	через {}
+sets {}	заход {}
+of #	из #
+Measured {}	Измерено {}
+Searching #	Ищу #
+Marked #	Метка #
+# with text	# текст.
+# msgs	# шт.
+radio	общ.
+# Battery Save	# Эконом. батареи
+APRS mode, muted	Реж. APRS тихо
+{} and # more	{} и еще #
+MCU: failed	MCU: сбой
+AM below 18 MHz only	Только AM ниже 18 МГц
+The last 10 frequencies. # clears.	Последние 10 частот. # - стереть.
+Copyright 2026 Alex Harvey. Free for any noncommercial use: PolyForm Noncommercial 1.0.0. To update, hold PF1 + PF2 while switching on.	Copyright 2026 Alex Harvey. Бесплатно для некоммерческих целей: PolyForm Noncommercial 1.0.0. Обновление: включить, держа PF1 + PF2.
+Azimuth	Азимут
+Elevation	Угол места
+point to	навести
+tilt up	поднять
+rising	восходит
+Course up	Курс вверху
+moving	едет
+fixed	на месте
+# times	# раз
+# time	# раз
+default {}	завод. {}
+AM wide	AM шир.
+FM wide	FM шир.
+Beacon: no fix	Маяк: нет фикса
+HID	СКР
+Released	Отпущена
+Pressed	Нажата
+code #	код #
+Adv	Доп.
+Opts	Опции
+REPEATERS	РЕПИТЕРЫ
+SIMPLEX	СИМПЛЕКС
+MARINE	МОРСКОЙ
+WEATHER	ПОГОДА
+AIR	АВИА
+EMPTY	ПУСТО
+rises N	восх. С
+rises E	восх. В
+rises S	восх. Ю
+rises W	восх. З
+NNE	ССВ
+ENE	ВСВ
+ESE	ВЮВ
+SSE	ЮЮВ
+SSW	ЮЮЗ
+WSW	ЗЮЗ
+WNW	ЗСЗ
+NNW	ССЗ
+m	м
+too long	слишком длинный
+too short	слишком короткий
+not AX.25	не AX.25
+bad position	плохая позиция
+bad symbol	плохой символ
+bad Mic-E	плохой Mic-E
+bad message	плохое сообщение
+bad object	плохой объект
+bad NMEA	плохой NMEA
+bad timestamp	плохое время
+Follow this flight	Следить за рейсом
+Type a flight	Ввести рейс или борт
+Stop following	Не следить
+Following	Слежение
+Flight or aircraft	Рейс или борт
+Airline: free text	Текст авиакомпании
+Weather request	Запрос погоды
+Airline designated	Формат авиакомпании
+Airline defined	Формат авиакомпании
+OOOI/position	OOOI/позиция
+Oceanic clearance	Океан. разрешение
+Oceanic clearance request	Запрос океан. разрешения
+Departure clearance	Разрешение на вылет
+Departure clearance request	Запрос на вылет
+ATIS report	Сводка ATIS
+FANS CPDLC	Диспетчер (CPDLC)
+ADS-C report	Доклад ADS-C
+To the cockpit printer	На принтер в кабине
+Message to/from crew	Сообщение экипажа
+MIAM data	Данные MIAM
+Link test	Проверка связи
+Departure/arrival report	Вылет или прилет
+ETA report	Время прибытия
+Clock update	Сверка часов
+Delay report	Задержка рейса
+Out, with fuel	Отъехал, топливо
+Out, with destination	Отъехал, куда летит
+Off report	Взлетел
+Off, with destination	Взлетел, куда летит
+On report	Сел
+In, with fuel	На стоянке, топливо
+Arrival information	Данные о прилете
+Diversion report	Уход на запасной
+Media advisory	Смена канала связи
+Ground station squitter	Маяк наземной станции
+No information	Без информации
+General response	Подтверждение
+Unknown label	Неизвестный тип
+Fault report	Отчет о сбоях
+Flight computer message	Бортовой компьютер
+data	данные
+data ({})	данные ({})
+aircraft	самолет
+ground	земля
+from ground	с земли
+CRC ok	CRC верна
+blocks missing	не все блоки
+text cut	текст обрезан
+Nothing to follow	Не за чем следить
+# msg	# сообщ.
+N #km	С #км
+# km N	# км С
+#km N	#км С
+# km N #°	# км С #°
+N #mi	С #миль
+# mi N	# миль С
+#mi N	#миль С
+# mi N #°	# миль С #°
+N #nmi	С #м.миль
+# nmi N	# м.миль С
+#nmi N	#м.миль С
+# nmi N #°	# м.миль С #°
+N #nm	С #м.м
+# nm N	# м.м С
+#nm N	#м.м С
+# nm N #°	# м.м С #°
+N #m	С #м
+# m N	# м С
+#m N	#м С
+# m N #°	# м С #°
+N #ft	С #фут
+# ft N	# фут С
+#ft N	#фут С
+# ft N #°	# фут С #°
+N far	С далеко
+#° N	#° С
+N #°	С #°
+NE #km	СВ #км
+# km NE	# км СВ
+#km NE	#км СВ
+# km NE #°	# км СВ #°
+NE #mi	СВ #миль
+# mi NE	# миль СВ
+#mi NE	#миль СВ
+# mi NE #°	# миль СВ #°
+NE #nmi	СВ #м.миль
+# nmi NE	# м.миль СВ
+#nmi NE	#м.миль СВ
+# nmi NE #°	# м.миль СВ #°
+NE #nm	СВ #м.м
+# nm NE	# м.м СВ
+#nm NE	#м.м СВ
+# nm NE #°	# м.м СВ #°
+NE #m	СВ #м
+# m NE	# м СВ
+#m NE	#м СВ
+# m NE #°	# м СВ #°
+NE #ft	СВ #фут
+# ft NE	# фут СВ
+#ft NE	#фут СВ
+# ft NE #°	# фут СВ #°
+NE far	СВ далеко
+#° NE	#° СВ
+NE #°	СВ #°
+E #km	В #км
+# km E	# км В
+#km E	#км В
+# km E #°	# км В #°
+E #mi	В #миль
+# mi E	# миль В
+#mi E	#миль В
+# mi E #°	# миль В #°
+E #nmi	В #м.миль
+# nmi E	# м.миль В
+#nmi E	#м.миль В
+# nmi E #°	# м.миль В #°
+E #nm	В #м.м
+# nm E	# м.м В
+#nm E	#м.м В
+# nm E #°	# м.м В #°
+E #m	В #м
+# m E	# м В
+#m E	#м В
+# m E #°	# м В #°
+E #ft	В #фут
+# ft E	# фут В
+#ft E	#фут В
+# ft E #°	# фут В #°
+E far	В далеко
+#° E	#° В
+E #°	В #°
+SE #km	ЮВ #км
+# km SE	# км ЮВ
+#km SE	#км ЮВ
+# km SE #°	# км ЮВ #°
+SE #mi	ЮВ #миль
+# mi SE	# миль ЮВ
+#mi SE	#миль ЮВ
+# mi SE #°	# миль ЮВ #°
+SE #nmi	ЮВ #м.миль
+# nmi SE	# м.миль ЮВ
+#nmi SE	#м.миль ЮВ
+# nmi SE #°	# м.миль ЮВ #°
+SE #nm	ЮВ #м.м
+# nm SE	# м.м ЮВ
+#nm SE	#м.м ЮВ
+# nm SE #°	# м.м ЮВ #°
+SE #m	ЮВ #м
+# m SE	# м ЮВ
+#m SE	#м ЮВ
+# m SE #°	# м ЮВ #°
+SE #ft	ЮВ #фут
+# ft SE	# фут ЮВ
+#ft SE	#фут ЮВ
+# ft SE #°	# фут ЮВ #°
+SE far	ЮВ далеко
+#° SE	#° ЮВ
+SE #°	ЮВ #°
+S #km	Ю #км
+# km S	# км Ю
+#km S	#км Ю
+# km S #°	# км Ю #°
+S #mi	Ю #миль
+# mi S	# миль Ю
+#mi S	#миль Ю
+# mi S #°	# миль Ю #°
+S #nmi	Ю #м.миль
+# nmi S	# м.миль Ю
+#nmi S	#м.миль Ю
+# nmi S #°	# м.миль Ю #°
+S #nm	Ю #м.м
+# nm S	# м.м Ю
+#nm S	#м.м Ю
+# nm S #°	# м.м Ю #°
+S #m	Ю #м
+# m S	# м Ю
+#m S	#м Ю
+# m S #°	# м Ю #°
+S #ft	Ю #фут
+# ft S	# фут Ю
+#ft S	#фут Ю
+# ft S #°	# фут Ю #°
+S far	Ю далеко
+#° S	#° Ю
+S #°	Ю #°
+SW #km	ЮЗ #км
+# km SW	# км ЮЗ
+#km SW	#км ЮЗ
+# km SW #°	# км ЮЗ #°
+SW #mi	ЮЗ #миль
+# mi SW	# миль ЮЗ
+#mi SW	#миль ЮЗ
+# mi SW #°	# миль ЮЗ #°
+SW #nmi	ЮЗ #м.миль
+# nmi SW	# м.миль ЮЗ
+#nmi SW	#м.миль ЮЗ
+# nmi SW #°	# м.миль ЮЗ #°
+SW #nm	ЮЗ #м.м
+# nm SW	# м.м ЮЗ
+#nm SW	#м.м ЮЗ
+# nm SW #°	# м.м ЮЗ #°
+SW #m	ЮЗ #м
+# m SW	# м ЮЗ
+#m SW	#м ЮЗ
+# m SW #°	# м ЮЗ #°
+SW #ft	ЮЗ #фут
+# ft SW	# фут ЮЗ
+#ft SW	#фут ЮЗ
+# ft SW #°	# фут ЮЗ #°
+SW far	ЮЗ далеко
+#° SW	#° ЮЗ
+SW #°	ЮЗ #°
+W #km	З #км
+# km W	# км З
+#km W	#км З
+# km W #°	# км З #°
+W #mi	З #миль
+# mi W	# миль З
+#mi W	#миль З
+# mi W #°	# миль З #°
+W #nmi	З #м.миль
+# nmi W	# м.миль З
+#nmi W	#м.миль З
+# nmi W #°	# м.миль З #°
+W #nm	З #м.м
+# nm W	# м.м З
+#nm W	#м.м З
+# nm W #°	# м.м З #°
+W #m	З #м
+# m W	# м З
+#m W	#м З
+# m W #°	# м З #°
+W #ft	З #фут
+# ft W	# фут З
+#ft W	#фут З
+# ft W #°	# фут З #°
+W far	З далеко
+#° W	#° З
+W #°	З #°
+NW #km	СЗ #км
+# km NW	# км СЗ
+#km NW	#км СЗ
+# km NW #°	# км СЗ #°
+NW #mi	СЗ #миль
+# mi NW	# миль СЗ
+#mi NW	#миль СЗ
+# mi NW #°	# миль СЗ #°
+NW #nmi	СЗ #м.миль
+# nmi NW	# м.миль СЗ
+#nmi NW	#м.миль СЗ
+# nmi NW #°	# м.миль СЗ #°
+NW #nm	СЗ #м.м
+# nm NW	# м.м СЗ
+#nm NW	#м.м СЗ
+# nm NW #°	# м.м СЗ #°
+NW #m	СЗ #м
+# m NW	# м СЗ
+#m NW	#м СЗ
+# m NW #°	# м СЗ #°
+NW #ft	СЗ #фут
+# ft NW	# фут СЗ
+#ft NW	#фут СЗ
+# ft NW #°	# фут СЗ #°
+NW far	СЗ далеко
+#° NW	#° СЗ
+NW #°	СЗ #°
+Air rescue	Авиа SOS
+Truckers	Дальнобой
+River 5	Речной 5
+Marine 16	Морской 16
+Calling 2 m	Вызов 2 м
+Calling 70 cm	Вызов 70 см
+ISS	МКС
+Railway	Ж/Д
+River boats	Река, суда
+River shore	Река, берег
+CB	Си-Би
+digits type · # letters/digits	цифры · # буквы/цифры
+Clear the list	Очистить список
+Clear the list?	Очистить список?
+OK confirms · BACK keeps it	OK: да · BACK: нет
+TX none	TX нет
+via {}	ч/з {}
+70cm	70 см
+VHF	УКВ
+HT	Рация
+weather	погода
+3rd party	чужой пакет
+3rd party {}	пакет от {}
+ack	подтв.
+rej	отказ
+rej {}	отказ {}
+object	объект
+item	предмет
+item {}	предмет {}
+query	запрос
+query {}	запрос {}
+other	другое
+Experimental	Эксперимент
+please report	работа не проверена
+A side on HF needs the relay	Для КВ нужно реле
+No transmit in this build	Сборка без передачи
+RV	Автодом
+Ding	Динь
+Mail	Почта
+Droid	Дроид
+knob	Руч.
+#/# sats	#/# сп.
+# to #	# - #
+LPD, PMR, CB	LPD, PMR, Си-Би
+Heard # s ago	Прием # с назад
+Heard # min ago	Прием # мин назад
+Heard # h ago	Прием # ч назад
+Out of range	Вне пределов
+pagers take 136-520 MHz	пейджер 136-520 МГц
+ranges take 18-1300 MHz	18-1300 МГц
+APRS takes 64-300 or 430-440 MHz	64-300, 430-440 МГц
+Off the grid	Не по сетке
+APRS takes 5 kHz steps	шаг APRS 5 кГц
+Start under end	Начало выше конца
+the range runs upward	нужно ниже
+No preset	Нет участка
+< 18 MHz	< 18 МГц
+18-630, 756-1300 MHz	18-630, 756-1300 МГц
+I-Gate/net	I-Gate/сеть
+Hybrid mode: the app sends	Гибрид: шлет программа
+Hybrid mode	Гибридный режим
+KISS on	KISS включен
+the app sends	шлет программа
+Beacon waiting: HF	Маяк ждет: КВ
+Beacon waiting	Маяк ждет
+Beacon manual	Маяк вручную
+phone pos (sent)	тел. (шлем)
+phone pos (not sent)	тел. (не шлем)
+fixed pos	своя точка
+Named capcodes	Капкоды с именем
+CB channels skipped	Каналы Си-Би пропущены
+broadcast muted	вещание выкл
+Dual scan off	Двойной скан выкл
+slot C is in use	слот C занят
+* all · 0 all but PTT	* все · 0 кроме PTT
+SAME test	Проверка SAME
+No text pack	Нет текстов
+reinstall the .ffw	ставьте .ffw заново
+Off in # s	Выкл. через # с
+press a key	нажмите кнопку
+APRS Hybrid	APRS гибрид
+WFM on C	WFM на C
+Picture saved	Картинка сохранена
+SSTV sent	SSTV отправлено
+SSTV stopped	SSTV прервано
+Too long	Слишком долго
+TX timeout	Лимит передачи
+release PTT	отпустите PTT
+# contacts	# контактов
+send one in Console	загрузите в Console
+Power byte: # #, #	Байт мощности: # #, #
+Power order: # #	Порядок мощн.: # #
+200 MHz TX locked	TX на 200 МГц закрыт
+UHF locked	ДМВ закрыт
+VHF locked	УКВ закрыт
+200 MHz locked	200 МГц закрыт
+Long press (hold)	Долгое нажатие
+** turns it off	выключить: **
+Updating...	Обновление...
+Before restart	До перезапуска
+45 characters	45 знаков
+2032 already	уже 2032
+left out	скрыты
+loaded, not saved	не сохранен
+Can't span 18 MHz	Нельзя через 18 МГц
+incomplete	неполная
+{}, incomplete	{}, неполная
+{}, received	{}, принята
+from the link	по связи
+side retuned	сторона сменила частоту
+A·B first	A·B важнее
+All but PTT	Все кроме PTT
+Tone off · in the event log	Тон выкл · в журнале
+Knob: step · OK: type it	Ручка: шаг · OK: ввод
+chip 1	чип 1
+SI4732 exp	SI4732 опыт
+function # ({})	функция # ({})
+Routine	Обычный
+Safety	Безопасность
+Urgency	Срочность
+No clock yet	Нет времени
+GPS time, or set it at 0 6 6	С GPS или задать: 0 6 6
+A GPS fix, or the fixed one (0 6 9)	Фикс GPS или своя точка: 0 6 9
+Low: hard to hear	Низко: слышно плохо
+time ±1 min	время ±1 мин
+Doppler on	Доплер вкл
+timeout {}	лимит {}
+true bearing	истинный азимут
+PTT talks here	PTT - говорить тут
+PIN set	PIN задан
+PIN lock off	PIN-замок выкл
+PIN locked # s	PIN закрыт на # с
+Remote keys	Удаленные кнопки
+never transmit	не передают
+satellites	спутники
+APRS frequency	частота APRS
+no keepalive	нет отклика
+link closed	связь закрыта
+PTT on the radio	PTT на рации
+restored	возвращен
+opened over the link	открыта по связи
+to send a beacon	чтобы послать маяк
+ID needs a callsign (setup)	Для ID нужен позывной
+AM, receive only	AM, только прием
+ID as {}	ID: {}
+needs {}	нужен {}
+#% of #%	#% из #%
+Slot C held by {}	Слот C занят: {}
+Last beacon not heard back	Маяк никто не повторил
+Go to waypoint	Идти к точке
+Below 18 MHz	Ниже 18 МГц
+Signal	Сигнал
+CH # skipped	Кан. # пропущен
+Digipeated	Ретранслировано
+Uplink: Low	Вверх: мин
+Uplink: Mid	Вверх: сред
+@number message	@номер сообщение
+address message	адрес сообщение
+CQ group message	CQ группа сообщение
+message (? for help)	сообщение (?: справка)
+Format: place	Формат: место
+Format: callsign	Формат: позывной
+Permitted power	Разрешенная мощность
+Permitted	Мощность
+# aircraft	Самолетов: #
+SYM	знаки
+Home ch.	Домашний
+To zone	В зону
+Has set	Зашел
+The manual	Справка
+[#] Manual	Инструкция
+[#] Start	Пуск
+[◂▸] Manual	Инструкция
+[0] Point	Навести
+[OK] Start	Начать
+[OK] Move	Перенос
+[1] Mark	Знак
+[SIDE1] Listen	Слушать
+[OK] Listen	Слушать
+[◂▸] Trim	Подстр.
+Loud	Громко
+Is set	Задан
+No PIN	Без PIN
+Shift +/-	Разнос +/-
+Constant	Постоянная
+Answer	Ответ
+always Low on CB	на Си-Би всегда Мин
+no transmit here	здесь передачи нет
+Limited · channel	Разреш. · канал
+Limited · VFO	Разреш. · VFO
+Slot {} on	Слот {} вкл
+Message not sent:	Сообщ. не послано:
+moving right, {} a second	идет вправо, {} в сек
+moving left, {} a second	идет влево, {} в сек
+block {}	блок {}
+Short press	Короткое нажатие
+Long press	Долгое нажатие
+wind {}	ветер {}
+{}, gust {}	{}, порыв {}
+marine +#	морской +#
+air +#	авиа +#
+[▴▾] Direction	Куда

@@ -47,7 +47,7 @@ pub(crate) mod forms {
     /// The editor head's rows (top, bottom, baseline) and the head's left edge; the head's width bounds (the RM-08's
     /// 16 px: "VFO · Airband" is 130 px).
     pub(crate) const EH: (i32, i32, i32, i32) = (21, 39, 35, 26);
-    pub(crate) const HC: (i32, i32) = (66, 98);
+    pub(crate) const HC: (i32, i32) = (66, if cfg!(feature = "ru") { 105 } else { 98 });
 
     /// How much further left the entry head's badge sits (the 16 px head is wider).
     pub(crate) const BADGE_DX: i32 = 0;

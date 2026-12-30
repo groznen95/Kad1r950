@@ -96,6 +96,7 @@ fn acting(app: &App) -> Option<(Screen, Option<usize>, bool)> {
     let over = match app.screen {
         Screen::Options(Options { of: Of::Contacts, .. }) => matches!(list(under), Some(Screen::Contacts(_))),
         Screen::Options(Options { of: Of::Waypoints, .. }) => matches!(list(under), Some(Screen::Gps(_))),
+        Screen::Options(Options { of: Of::Acars, .. }) => matches!(list(under), Some(Screen::Acars(_))),
         Screen::Confirm(Confirm { ask: Ask::DeletePreset(_), .. })
         | Screen::Text(Text { to: TextFor::Preset(_), .. })
         | Screen::Entry(Entry { to: EntryFor::Setting(FreqSet::RangeStart(_) | FreqSet::RangeEnd(_)), .. }) => matches!(list(under), Some(Screen::ScanLists(_))),
@@ -184,7 +185,7 @@ pub(crate) fn follow(app: &mut App, store: &impl ChannelStore) -> bool {
         }
         Screen::Acars(a) => {
             let Some(l) = d.acars() else { return false };
-            h.step(ACARS, a.cur.sel, l.len(), l.version(), &|i| l.get(i, &mut []).map(|(m, _)| m.seq as u32))
+            h.step(ACARS, a.cur.sel, super::acars::count(store), l.version(), &|i| super::acars::message(store, i, &mut []).map(|(m, ..)| m.seq as u32))
         }
         Screen::Browse(b) => {
             let ver = Mix::new().h(&store.chan_version()).h(&(if b.nearby() { ver } else { 0 })).get();
@@ -217,7 +218,7 @@ pub(crate) fn follow(app: &mut App, store: &impl ChannelStore) -> bool {
         (Now::Gone, Screen::Contacts(c)) => (b"Contact", Screen::Contacts(super::contacts::Contacts { cur: within(c.cur, d.contacts()) })),
         (Now::Gone, Screen::Gps(g)) => (b"Waypoint", Screen::Gps(Gps { page: GpsPage::Waypoints, cur: within(g.cur, d.waypoints()) })),
         (Now::Gone, Screen::ScanLists(s)) => (b"Range", Screen::ScanLists(ScanLists { page: Page::Presets, cur: within(s.cur, d.presets() as u16) })),
-        (Now::Gone, Screen::Acars(a)) => (b"Message", Screen::Acars(Acars { detail: false, line: 0, cur: within(a.cur, d.acars().map_or(0, |l| l.len())), ..a })),
+        (Now::Gone, Screen::Acars(a)) => (b"Message", Screen::Acars(Acars { detail: false, line: 0, cur: within(a.cur, super::acars::count(store)), ..a })),
         (Now::Gone, Screen::Browse(b)) => (b"Channel", Screen::Browse(browse::after_delete(b, store, app))),
         _ => return false,
     };

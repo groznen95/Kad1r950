@@ -10,6 +10,16 @@ use ferrite_ui::text::Buf;
 use ferrite_ui::widgets::{self as w, Row};
 use ufmt::uwrite;
 
+/// A recent setting's name on its chip: the longer Russian ones cut short, so three fit.
+fn chip_name(s: &'static str) -> &'static [u8] {
+    #[cfg(feature = "ru")]
+    if !ferrite_ui::tr::english() {
+        let short = [("Power", "Мощн."), ("Watch", "Дежур."), ("Battery Save", "Эконом."), ("Busy lock", "Занято")];
+        return short.iter().find(|x| x.0 == s).map_or(s, |x| x.1).as_bytes();
+    }
+    s.as_bytes()
+}
+
 /// [`Advanced`]'s drawing.
 pub(super) fn render(this: Advanced, app: &mut App, lcd: &mut impl Panel, cx: &Cx<impl ChannelStore>) {
     let (row, dev) = (this.row, cx.dev);
@@ -18,7 +28,7 @@ pub(super) fn render(this: Advanced, app: &mut App, lcd: &mut impl Panel, cx: &C
     if app.dirty(R_TOP, Mix::new().h(&recent).h(&sel).get()) {
         w::field(lcd, 0, 54, 21, 40, 35, b"", const { &w::st(&UI_12, SUB, BG, Align::Left) });
         w::field(lcd, 8, 46, 21, 40, 35, b"Recent", &w::st(&UI_12, if sel.is_some() { BLUE } else { SUB }, BG, Align::Left));
-        let names: [&[u8]; 3] = recent.map(|r| r.map_or(b"".as_slice(), |i| i.label().as_bytes()));
+        let names: [&[u8]; 3] = recent.map(|r| r.map_or(b"".as_slice(), |i| chip_name(i.label())));
         if names[0].is_empty() {
             w::field(lcd, 54, 178, 21, 40, 35, b"nothing yet", const { &w::st(&UI_12, DIM, BG, Align::Left) });
         } else {
@@ -35,7 +45,7 @@ pub(super) fn render(this: Advanced, app: &mut App, lcd: &mut impl Panel, cx: &C
     let mut p = Buf::<16>::new();
     match recent[sel.unwrap_or(0)].filter(|_| sel.is_some()) {
         Some(item) => {
-            let mut t = Buf::<48>::new();
+            let mut t = Buf::<64>::new();
             t.set(b"Changed lately. OK opens ");
             t.push(item.name().as_bytes());
             t.push(b"; arrows pick another.");

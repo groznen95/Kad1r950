@@ -524,6 +524,54 @@ fn first_boot_after_setup_seeds_the_regions_presets() {
     }
 }
 
+/// Russia's first boot: LPD, PMR and CB by their numbers, each on a licence-free channel, and places to listen to that
+/// never transmit; its scan ranges.
+#[test]
+fn russia_gets_its_channels() {
+    use ferrite_core::txplan::{ru_band, Region, RuBand};
+    let mut a = app();
+    let s = mount(SimFlash::new());
+    a.settings_mut().set_region(Some(Region::Russia));
+    a.settings_mut().setup_done = true;
+    assert!(s.save(&a));
+    let zones: Vec<_> = (0..s.zones()).map(|z| (s.zone_name(z).unwrap().as_bytes().to_vec(), s.zone_len(z))).collect();
+    // (in the screens' language, and whole)
+    let own = |s: &str| {
+        let n = ferrite_app::data::own_name::<16>(s.as_bytes());
+        assert_eq!(n.as_bytes(), ferrite_app::data::own_name::<40>(s.as_bytes()).as_bytes(), "{s} is cut");
+        n.as_bytes().to_vec()
+    };
+    assert_eq!(zones, [("LPD", 68), ("PMR", 8), ("CB", 40), ("Listening", 8)].map(|(z, n)| (own(z), n)));
+    for (z, band) in [(0, RuBand::Lpd), (1, RuBand::Pmr), (2, RuBand::Cb)] {
+        let all: Vec<_> = (0..s.zone_len(z)).map(|i| s.zone_at(z, i).unwrap()).collect();
+        assert!(all.iter().all(|c| ru_band(c.rx) == Some(band) && c.cfg.offset == 0), "{band:?}");
+        let mut f: Vec<_> = all.iter().map(|c| c.rx).collect();
+        f.sort();
+        f.dedup();
+        assert_eq!(f.len(), all.len(), "{band:?}: a frequency twice");
+    }
+    for (num, name, f) in [
+        (0, "LPD 1", 43_307_500),
+        (67, "LPD 68", 43_475_000),
+        (107, "PMR 8", 44_609_375),
+        (208, "CB 9", 2_706_500),
+        (214, "CB 15", 2_713_500),
+        (222, "CB 23", 2_725_500),
+        (223, "CB 24", 2_723_500),
+        (239, "CB 40", 2_740_500),
+        (300, "Air rescue", 12_150_000),
+        (303, "Marine 16", 15_680_000),
+        (305, "Calling 70 cm", 43_350_000),
+    ] {
+        let c = s.get(num).unwrap();
+        assert_eq!((c.name().to_vec(), c.rx), (own(name), f));
+    }
+    assert!((0..8).all(|i| s.zone_at(3, i).unwrap().flags & ferrite_app::chan::FLAG_RX_ONLY != 0));
+    let names: Vec<_> = (0..s.presets()).map(|i| s.preset(i).unwrap().name.as_bytes().to_vec()).collect();
+    assert_eq!(names, ["2 m", "70 cm", "Airband", "Marine", "PMR446", "LPD", "Railway", "River boats", "River shore"].map(own));
+    assert!(names.iter().all(|n| n.len() <= 12));
+}
+
 /// Writes past the last channel number fail; a zone deleted through the channel queue (CHAN-12) leaves its
 /// channels in no zone; an existing zone written again is renamed in place; 512 zones and 16 presets at most. The
 /// store writer checks again what the screens checked: a renumber onto a channel stored meanwhile, or an edit of
@@ -578,6 +626,53 @@ fn channel_lookups() {
     s.used(998);
     s.tuned(6);
     assert_eq!((s.recent(0), s.recent(1), s.recent(2), s.recent(3)), (Some(6), Some(998), Some(5), None));
+}
+
+/// Russia picked on a radio another region was set up on (the official build hasn't got it): its channels and the ranges
+/// not there come then, once, and never over channels of one's own; the same when setup is done on a later power-on.
+#[test]
+fn russia_picked_later_brings_its_channels() {
+    use ferrite_core::txplan::Region;
+    let set_up = |a: &mut App, r, done| {
+        a.settings_mut().set_region(Some(r));
+        a.settings_mut().setup_done = done;
+    };
+    let mut a = app();
+    let s = mount(SimFlash::new());
+    set_up(&mut a, Region::Europe, true);
+    assert!(s.save(&a));
+    let europe = snap(&s).presets;
+    let s = mount(unmount(s));
+    s.restore(&mut a);
+    assert!(s.save(&a));
+    assert_eq!((s.first_boot(), s.count()), (false, 0), "nothing while the region stays");
+    set_up(&mut a, Region::Russia, true);
+    assert!(s.save(&a));
+    assert_eq!((s.count(), s.zones()), (124, 4));
+    let all = snap(&s).presets;
+    assert!(all.starts_with(&europe) && all.len() == europe.len() + 4, "Europe's kept, four more");
+    // deleted is deleted
+    (0..s.zones()).for_each(|_| assert!(s.request(Op::DeleteZone(0))));
+    (0..MAX_CHANNELS).for_each(|n| assert!(s.by_num(n).is_none() || s.apply(ChanWrite::Delete(n))));
+    assert!(s.save(&a));
+    assert_eq!(s.count(), 0);
+    // channels of one's own
+    set_up(&mut a, Region::Europe, true);
+    assert!(s.save(&a));
+    assert!(s.apply(ChanWrite::Put { ch: channel(5, NO_ZONE, 14_550_000, "Mine", DEFAULT_CFG), from: None }));
+    set_up(&mut a, Region::Russia, true);
+    assert!(s.save(&a));
+    assert_eq!((s.count(), snap(&s).presets.len()), (1, all.len()));
+    // the power off in the middle of the first setup, done on the next power-on
+    let s = mount(SimFlash::new());
+    set_up(&mut a, Region::Russia, false);
+    assert!(s.save(&a));
+    let s = mount(unmount(s));
+    s.restore(&mut a);
+    assert_eq!((s.first_boot(), s.count()), (false, 0));
+    set_up(&mut a, Region::Russia, true);
+    assert!(s.save(&a));
+    assert_eq!((s.count(), s.presets()), (124, 9));
 }
 
 /// WX-1: a first boot that already has range presets (the simulator's sample radio) keeps its own after setup and
@@ -708,8 +803,12 @@ fn power_cuts_during_the_first_format() {
         n
     };
     assert!(total > 10);
-    let used = [LAYOUT_HEADER, MIGRATE_MARK, SETTINGS, TRIMS, PRESETS, SATELLITES, PAGER_NAMES, CHANNELS, ZONES, APRS, CONTACTS, HEARD, MESSAGES, WAYPOINTS, EVENT_LOG, SCRATCH_RING];
-    let addr = |i: usize| if i < ferrite_store::sim::LOW { i as u32 } else { ferrite_store::sim::HIGH.start + (i - ferrite_store::sim::LOW) as u32 };
+    let used = [LAYOUT_HEADER, MIGRATE_MARK, SETTINGS, TRIMS, PRESETS, SATELLITES, PAGER_NAMES, CHANNELS, ZONES, APRS, CONTACTS, HEARD, MESSAGES, WAYPOINTS, EVENT_LOG, ACARS_LOG, SCRATCH_RING];
+    let addr = |i: usize| match i.checked_sub(SimFlash::at(ACARS_LOG.start)) {
+        Some(o) => ACARS_LOG.start + o as u32,
+        None if i < ferrite_store::sim::LOW => i as u32,
+        None => ferrite_store::sim::HIGH.start + (i - ferrite_store::sim::LOW) as u32,
+    };
     let kept = |i: usize| !used.iter().any(|r| r.contains(&addr(i)));
     assert!(kept(SSB_PATCH.start as usize) && kept(CALIBRATION.start as usize) && kept(MAILBOX.start as usize));
     for cut in [1, 2, total / 3, total / 2, total - 2, total - 1] {

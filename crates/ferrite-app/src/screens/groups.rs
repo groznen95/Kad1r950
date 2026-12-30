@@ -93,6 +93,45 @@ macro_rules! cable_log {
     };
 }
 
+/// MENU 0 7 3 6 and 0 9 3 4: this build's own rows, last in their lists.
+#[cfg(feature = "ru")]
+macro_rules! language_row {
+    () => {
+        concat!("Language|Russian|", txtc!("Russian or English."), "\0")
+    };
+}
+#[cfg(not(feature = "ru"))]
+macro_rules! language_row {
+    () => {
+        ""
+    };
+}
+#[cfg(feature = "ru-lock")]
+macro_rules! lokt_row {
+    () => {
+        concat!("Loktionov|Off|", txtc!("Transmit on LPD only. A 4-digit code turns it off."), "\0")
+    };
+}
+#[cfg(not(feature = "ru-lock"))]
+macro_rules! lokt_row {
+    () => {
+        ""
+    };
+}
+/// MENU 0 8 9: LPD's and PMR's permitted powers, last in Transmit.
+#[cfg(feature = "ru-lock")]
+macro_rules! permitted_row {
+    () => {
+        concat!("Permitted power|1 %|", txtc!("LPD's and PMR's, set by a power meter."), "\0")
+    };
+}
+#[cfg(not(feature = "ru-lock"))]
+macro_rules! permitted_row {
+    () => {
+        ""
+    };
+}
+
 /// MENU 0 3 9: the RM-08's Bluetooth group's row in Tools, with its module (`bt-audio`) only.
 #[cfg(feature = "bt-audio")]
 macro_rules! bt_row {
@@ -148,7 +187,7 @@ impl Help {
 }
 
 /// SND-3: the beep volume (0 7 5 2), three DAC levels (decision 100).
-const BEEP_VOLS: [&str; 4] = ["Low", "Mid", "High", "Max"]; // SND-3.1: Max
+const BEEP_VOLS: [&str; 4] = ["Low", "Mid", if cfg!(feature = "ru") { "Loud" } else { "High" }, "Max"]; // SND-3.1: Max (in Russian High is Max)
 const G1: Items = items!(
     "Watch|A+B|", txtc!("Which slots are heard besides the active one."),
     "Resume|5 s|", txtc!("When a stopped scan moves on."),
@@ -230,6 +269,7 @@ const G8: Items = items!(
     "Callsign and ID|Empty|", txtc!("Your callsign, and CW ID."),
     "Busy lockout default|Off|", txtc!("For new channels and the VFO."),
     "Advanced||", txtc!("Subtone level, tail, Extend TX, Dry TX, audio filters."),
+    ; permitted_row!()
 );
 const G9: Items = items!(
     "Keys and lock|Manual lock|", txtc!("Auto lock, key test, shortcuts, PTT B."),
@@ -248,7 +288,7 @@ pub(crate) const GROUP_ITEMS: [Items; 9] = [G1, G2, G3, G4, G5, G6, G7, G8, G9];
 const SHORT: [&str; 9] = ["Scan", "Channels", "Tools", "Decoders", "APRS", "GPS", "Display", "Transmit", "System"];
 
 /// The third-level lists, by group and item.
-pub(crate) const SUBS: [((u8, u8), Items); 24 + cfg!(feature = "bt-audio") as usize] = [
+pub(crate) const SUBS: [((u8, u8), Items); 24 + cfg!(feature = "bt-audio") as usize + cfg!(feature = "ru-lock") as usize] = [
     ((1, 7), items!(
         "Pause time|1 min|", txtc!("# on home pauses watch this long."),
         "Direction|Up|", txtc!("Scan up or down."),
@@ -325,6 +365,7 @@ pub(crate) const SUBS: [((u8, u8), Items); 24 + cfg!(feature = "bt-audio") as us
         "Boot screen|Logo|", txtc!("Logo, the owner card, or your picture after the logo."),
         "Picture time|2.5 s|", txtc!("How long your picture shows; any key skips it."),
         "Airband 8.33|ICAO name|", txtc!("8.33 kHz airband as ICAO name 118.010 or frequency 118.008."),
+        ; language_row!()
     )),
     ((7, 4), items!(
         "Timeout|1 min|", txtc!("Backlight off after this."),
@@ -398,6 +439,7 @@ pub(crate) const SUBS: [((u8, u8), Items); 24 + cfg!(feature = "bt-audio") as us
         "PIN lock|Off|", txtc!("Ask for the PIN at power on, or unlock too."),
         "Channel-only mode|Off|", txtc!("Hide VFO and editing."),
         "Change PIN|None|", txtc!("Type a new PIN; the old one first."),
+        ; lokt_row!()
     )),
     ((9, 7), items!(
         "Run setup again||", txtc!("The first-boot questions."),
@@ -412,6 +454,11 @@ pub(crate) const SUBS: [((u8, u8), Items); 24 + cfg!(feature = "bt-audio") as us
     )),
     #[cfg(feature = "bt-audio")]
     ((3, 9), crate::z_bluetooth::ITEMS),
+    #[cfg(feature = "ru-lock")]
+    ((8, 9), items!(
+        "LPD|1 %|", txtc!("Share of 1 W. Measure: up to 10 mW."),
+        "PMR|50 %|", txtc!("Share of 1 W. Measure: up to 0.5 W."),
+    )),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -851,7 +898,7 @@ pub(crate) fn all_values() -> std::vec::Vec<([u8; 3], std::vec::Vec<std::string:
 /// that change only on the radio: PIN, region, Extend TX), and for most of them all the menu needs. A new
 /// setting is one row here (and its field, default and place in `persist.rs`).
 #[cfg_attr(target_os = "none", link_section = ".slow_rodata")]
-static SETTINGS: [Setting; 117 + cfg!(feature = "bench") as usize + 5 * cfg!(feature = "bt-audio") as usize] = [
+static SETTINGS: [Setting; 117 + cfg!(feature = "ru") as usize + 2 * cfg!(feature = "ru-lock") as usize + cfg!(feature = "bench") as usize + 5 * cfg!(feature = "bt-audio") as usize] = [
     field!([1, 1, 0], special),
     field!([1, 2, 0], special),
     field!([1, 3, 0], scan_prio: u8, Kind::Round(SCAN_PRIOS, prio_text), Nothing),
@@ -926,6 +973,8 @@ static SETTINGS: [Setting; 117 + cfg!(feature = "bench") as usize + 5 * cfg!(fea
     field!([7, 3, 3], boot_card: u8, pick!(BOOT_SCREENS), Nothing),
     field!([7, 3, 4], picture_time: u8, pick!(PICTURE_TIMES), Nothing), // BOOT-20.3
     field!([7, 3, 5], air_freq: bool, Kind::Flip(&AIR_833), Nothing), // VFO-18.3
+    #[cfg(feature = "ru")]
+    field!([7, 3, 6], english: bool, Kind::Flip(&["Russian", "English"]), Nothing),
     field!([7, 4, 1], backlight: u8, Kind::Round(BACKLIGHT_TIMES.len() as u8, backlight_text), Nothing),
     field!([7, 4, 2], special),
     field!([7, 4, 3], tx_light: bool, Kind::Flip(&ON_OFF), Nothing),
@@ -975,12 +1024,16 @@ static SETTINGS: [Setting; 117 + cfg!(feature = "bench") as usize + 5 * cfg!(fea
     field!([8, 8, 7], preemph: bool, Kind::Flip(&ON_OFF), AudioFilters),
     field!([8, 8, 8], rx_hpf: bool, Kind::Flip(&ON_OFF), AudioFilters),
     field!([8, 8, 9], deemph: bool, Kind::Flip(&ON_OFF), AudioFilters),
+    #[cfg(feature = "ru-lock")]
+    field!([8, 9, 1], low_lpd: u8, Kind::Level(1, 100, 1, pct_text), Nothing),
+    #[cfg(feature = "ru-lock")]
+    field!([8, 9, 2], low_pmr: u8, Kind::Level(1, 100, 1, pct_text), Nothing),
     field!([9, 1, 1], auto_lock: u8, Kind::Round(AUTO_LOCK_TIMES.len() as u8, auto_lock_text), Nothing), // KEY-20
     field!([9, 1, 4], ptt_b: u8, pick!(PTT_B_MODES), Nothing), // KEY-7.1
     field!([9, 2, 1], bt: bool, Kind::Flip(&ON_OFF), Nothing),
     field!([9, 2, 3], cable_port: u8, pick!(CABLE_PORTS), Nothing),
     field!([9, 5, 0], sq_soft: bool, Kind::Flip(&["Chip", "Software"]), Nothing), // SQL-18.3, SQL-18.7: Chip first, the default
-    field!([9, 9, 3], mcu_fixed: bool, Kind::Flip(&["Dynamic", "Fixed"]), Nothing), // PWR-26.5
+    field!([9, 9, 3], mcu_fixed: bool, Kind::Flip(&["Dynamic", if cfg!(feature = "ru") { "Constant" } else { "Fixed" }]), Nothing), // PWR-26.5 (a fixed position is another word)
     #[cfg(feature = "bench")]
     field!([9, 9, 4], cable_log: bool, Kind::Flip(&ON_OFF), Nothing), // TERM-28: bench builds only
     // The RM-08's Bluetooth group (0 3 9): 0 9 2 1's setting again (the terminal has it there), the two levels.
@@ -1344,6 +1397,7 @@ pub(crate) fn wired(app: &App, dev: &Device, p: &[u8], b: &mut Buf<24>) -> Optio
         [7, 3] => return wired(app, dev, &[7, 3, 1], b),
         [7, 5] => return wired(app, dev, &[7, 5, 1], b),
         [8, 5] => return wired(app, dev, &[8, 5, 3], b), // Dialer and Memories have no value: the speed
+        [8, 9] => return wired(app, dev, &[8, 9, 1], b),
         // TONE-21: the talk permit's row opens its editor and shows On or Off (switched there with #)
         [7, 5, 7] => {
             b.set(ON_OFF[app.set.permit_on as usize].as_bytes());
@@ -1436,12 +1490,17 @@ pub(crate) fn wired(app: &App, dev: &Device, p: &[u8], b: &mut Buf<24>) -> Optio
             pick(b, &ON_OFF, s.chan_only as u8);
             s.chan_only
         }
+        #[cfg(feature = "ru-lock")]
+        [9, 3, 4] => {
+            pick(b, &ON_OFF, s.lokt as u8);
+            s.lokt
+        }
         [9, 3] | [9, 3, 1] => {
             pick(b, &PIN_MODES, s.pin_mode);
             s.pin_mode != 0
         }
         [9, 3, 3] => {
-            b.set(if s.pin_len > 0 { b"Set" } else { b"None" });
+            b.set(if s.pin_len == 0 { b"None".as_slice() } else if cfg!(feature = "ru") { b"Is set" } else { b"Set" });
             s.pin_len > 0
         }
         _ => {
@@ -1559,6 +1618,12 @@ pub(crate) fn change(app: &mut App, p: &[u8], d: i32) -> bool {
         [8, 8, 5] if !app.remote_in => app.set_dry_tx(!app.dry_tx()),
         [8, 8, 5] => return false,
         [9, 3, 2] if !s.chan_only => app.set_chan_only(), // PIN-5: leaving is hold #
+        #[cfg(feature = "ru-lock")]
+        [9, 3, 4] => {
+            let pin = super::pin::Pin::lokt(app);
+            app.open(Dest::Pin);
+            app.screen = Screen::Pin(pin);
+        }
         [9, 3] | [9, 3, 1] => {
             let m = cycle(s.pin_mode, d, PIN_MODES.len());
             if m != 0 && s.pin_len == 0 {
