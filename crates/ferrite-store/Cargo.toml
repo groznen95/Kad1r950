@@ -1,0 +1,28 @@
+[package]
+name = "ferrite-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Ferrite's SPI-flash store: a fixed memory map of settings (A/B), channel, zone and preset records, safe against a power cut at any byte"
+
+[features]
+# The simulated NOR flash (with power cuts): the simulator and the tests. The firmware turns it off.
+default = ["std"]
+std = []
+
+[dependencies]
+ferrite-core.workspace = true
+ferrite-app.workspace = true
+ferrite-ui.workspace = true
+
+[dev-dependencies]
+ferrite-fuzzkit.workspace = true
+ferrite-ui = { workspace = true, features = ["std"] }
+# The images of `tests/upgrade`: what each release's flash held, and the flash, compressed.
+miniz_oxide = "0.8"
+serde_json = "1"
+
+[lints]
+workspace = true
