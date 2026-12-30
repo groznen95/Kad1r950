@@ -1863,7 +1863,7 @@ const SHORT_NAMES_HERE: &str = if crate::fonts::SBAR_SQUEEZE {
      RX tone\0Tone\0Reverse\0Rev\0Side+PTT\0Side\0Sounds\0Sound\0Update\0Upd\0Weather\0WX\0\
      Menu nos\0Menu\0EDIT A\0EDIT\0EDIT B\0EDIT\0EDIT C\0EDIT\0Writing\0Link\0Permit\0TX\0"
 } else {
-    "My station\0Station\0"
+    "My station\0Station\0The manual\0Help\0"
 };
 
 /// `name`'s short form in one of the tables.
