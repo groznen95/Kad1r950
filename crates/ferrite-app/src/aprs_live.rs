@@ -739,7 +739,7 @@ impl AprsLive {
     /// A message to everyone heard: kept at the front, unless the same sender's same text is kept already (its
     /// retries and the digipeaters' copies). Whether it is new.
     fn notice(&self, from: &Buf<10>, to: &[u8], text: &[u8], now_s: u32) -> bool {
-        let text = Buf::<67>::from(&text[..text.len().min(67)]);
+        let text = heard::<67>(text);
         if self.notices.iter().any(|n| n.get().is_some_and(|n| n.from == *from && n.text == text && now_s.wrapping_sub(n.at_s) < NOTICE_S)) {
             return false;
         }
@@ -937,7 +937,7 @@ impl AprsLive {
             Ok(Packet::ThirdParty(t)) => (Kind::ThirdParty, t.src, b""),
             Ok(Packet::Capabilities(_) | Packet::Other { .. }) | Err(_) => (Kind::Other, b"", b""),
         };
-        self.traffic.push(kind, via, call.as_bytes(), to, text);
+        self.traffic.push(kind, via, call.as_bytes(), to, heard::<67>(text).as_bytes());
     }
 
     /// The reset (BOOT-14): the heard list, our messages being tried, everything waiting to go and the beacon
@@ -1141,7 +1141,7 @@ impl AprsLive {
                         self.auto_reply(&call, me, now_s, cfg); // APRS-57
                     }
                 } else if m.kind == MessageKind::Message && to_everyone(m.addressee) && self.notice(&call, m.addressee, m.text, now_s) {
-                    rx.notice = Some((call, Buf::from(m.addressee), Buf::from(&m.text[..m.text.len().min(67)]))); // APRS-6.4
+                    rx.notice = Some((call, Buf::from(m.addressee), heard(m.text))); // APRS-6.4
                 }
             }
             Ok(Packet::Other { kind: b'?', data }) => {
@@ -1244,7 +1244,7 @@ impl AprsLive {
                     }
                     return;
                 }
-                let text = Buf::<67>::from(&m.text[..m.text.len().min(67)]);
+                let text = heard::<67>(m.text);
                 if !self.seen_before(from, m.id, &text, now_s) {
                     rx.inbound = Some((*from, text));
                     rx.inbound_id = Buf::from(m.id.unwrap_or(b""));
@@ -1916,6 +1916,13 @@ pub fn miss_logged(m: &ferrite_core::audio::uafsk::Miss) -> bool {
     m.addresses
 }
 
+/// A station's words, cut to their room, Russian letters in one byte each ([`ferrite_core::name::heard`]).
+fn heard<const N: usize>(s: &[u8]) -> Buf<N> {
+    let mut b = Buf::new();
+    ferrite_core::name::heard(s).take(N).for_each(|c| b.push(&[c]));
+    b
+}
+
 /// What a position, object, item or status report tells about its station: into the heard entry (position,
 /// symbol) and its details (course, altitude, Mic-E, comment). Shared by a station heard on air and one inside
 /// third-party traffic (APRS-58.1).
@@ -1940,14 +1947,19 @@ fn station_details(p: &Packet, info: &[u8], h: &mut Heard, d: &mut Det) {
             // APRS-23: a weather report's fields stay at the start of the comment for the station screen.
             match wx {
                 Some(t) => d.comment.push(&t[..t.len().min(40)]),
-                None => comment.bytes().take(40).for_each(|b| d.comment.push(&[b])),
+                None => {
+                    // (40 Russian letters are 80 bytes in UTF-8)
+                    let mut c = Buf::<80>::new();
+                    comment.bytes().take(80).for_each(|b| c.push(&[b]));
+                    d.comment = heard(c.as_bytes());
+                }
             }
             if !d.comment.is_empty() {
                 d.known |= DET_COMMENT;
             }
         }
         Packet::Status { text, .. } => {
-            d.comment = Buf::from(&text[..text.len().min(40)]);
+            d.comment = heard(text);
             d.known |= if d.comment.is_empty() { 0 } else { DET_COMMENT };
         }
         _ => {}
@@ -2034,6 +2046,23 @@ mod tests {
             let (f, n) = frame(b"VE3AA", b"APRS", &[], &info);
             a.receive(&f[..n], 1, b"VE3XYZ", &AprsCfg::DEFAULT);
             assert_eq!(a.station(0).unwrap().alt_m, Some(m));
+        }
+    }
+
+    /// A Russian message and comment, from UTF-8 and from Windows-1251: the same words, 67 and 40 letters of them.
+    #[test]
+    fn russian_texts() {
+        let one = |s: &str| ferrite_core::name::heard(s.as_bytes()).collect::<std::vec::Vec<u8>>();
+        let (msg, note) = ("Привет ".repeat(9) + "Ёлка", "Дежурю на канале ".repeat(3));
+        for utf8 in [true, false] {
+            let b = |s: &str| if utf8 { s.as_bytes().to_vec() } else { s.chars().map(|c| if c == 'Ё' { 0xA8 } else { one(c.encode_utf8(&mut [0; 4]))[0] }).collect() };
+            let a = AprsLive::new();
+            let (f, n) = frame(b"R2AAA", b"APRS", &[], &[&b"!5545.51N/03754.20E>"[..], &b(&note)].concat());
+            a.receive(&f[..n], 1, b"R3XYZ-7", &AprsCfg::DEFAULT);
+            assert_eq!(a.station(0).unwrap().comment.as_bytes(), &one(&note)[..40]);
+            let (f, n) = frame(b"R2AAA", b"APRS", &[], &[&b":R3XYZ-7  :"[..], &b(&msg), b"{7"].concat());
+            let (_, text) = a.receive(&f[..n], 2, b"R3XYZ-7", &AprsCfg::DEFAULT).inbound.expect("to us");
+            assert_eq!(text.as_bytes(), one(&msg));
         }
     }
 

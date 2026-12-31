@@ -1,6 +1,7 @@
 //! CW heard (DEC-25): whether the CW decoder may run, and a callsign it heard into the event log.
 
 use crate::data::{Event, Src};
+use crate::screens::alert::AlertInfo;
 use crate::App;
 use ferrite_core::msg::CwDone;
 use ferrite_ui::text::Buf;
@@ -20,9 +21,12 @@ impl App {
     /// it holds a callsign (the callsign as the record's name, the text heard as its text), stored read (no toast, no
     /// inbox count: the card showed it). None for no callsign, or the same one on the same frequency within
     /// [`RELOG_S`].
+    ///
+    /// An empty text is an emergency beacon ([`ferrite_core::elt`]): the alert screen, and its record, no more often either.
     pub fn cw_done(&mut self, d: &CwDone) -> Option<Event> {
         let text = d.text.text();
-        let call = ferrite_core::cwrx::callsign(text.as_bytes())?;
+        let beacon = d.text.is_empty();
+        let call = if beacon { b"SOS" } else { ferrite_core::cwrx::callsign(text.as_bytes())? };
         let now = self.up_s();
         // FNV-1a over the callsign, then the frequency: 8 bytes of RAM, not the text's 13
         let h = call.iter().chain(&d.freq.to_le_bytes()).fold(0x811C_9DC5u32, |h, &b| (h ^ b as u32).wrapping_mul(0x0100_0193));
@@ -31,7 +35,12 @@ impl App {
             return None;
         }
         self.cw_logged = (h, now.max(1));
-        Some(Event { part: 0, src: Src::Cw, ago_s: 0, freq: d.freq, slot: d.slot, unread: false, id: 0, x: 0, y: 0, pos: None, name: Buf::from(call), text: Buf::from(text.as_bytes()) })
+        if beacon {
+            let mut a = AlertInfo { kind: 3, slot: d.slot, freq: d.freq, ..AlertInfo::NONE };
+            a.event.set(b"Distress signal heard");
+            self.raise_alert(&a);
+        }
+        Some(Event { part: 0, src: Src::Cw, ago_s: 0, freq: d.freq, slot: d.slot, unread: beacon, id: 0, x: 0, y: 0, pos: None, name: Buf::from(call), text: Buf::from(if beacon { b"Emergency beacon" } else { text.as_bytes() }) })
     }
 }
 
@@ -49,6 +58,18 @@ mod tests {
         let mut h = Heard::NONE;
         text.iter().for_each(|&c| h.push(c));
         CwDone { slot: 1, freq, text: h }
+    }
+
+    /// An emergency beacon: the alert over any screen and an unread record, once in [`super::RELOG_S`].
+    #[test]
+    fn emergency_beacon() {
+        let mut a = app();
+        a.now = 60_000;
+        let d = CwDone { slot: 1, freq: ferrite_core::elt::FREQ, text: Heard::NONE };
+        let e = a.cw_done(&d).expect("logged");
+        assert!(e.unread && e.name.as_bytes() == b"SOS" && e.freq == 12_150_000);
+        assert_eq!(a.screen().name(), "Alert");
+        assert!(a.cw_done(&d).is_none());
     }
 
     /// DEC-25 (0 4 6): off by default; on, it is wanted, never in Low Power Mode.

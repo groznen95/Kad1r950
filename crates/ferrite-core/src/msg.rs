@@ -417,6 +417,10 @@ pub enum DspCmd {
     Cw(u8),
 }
 
+/// With a slot in [`DspCmd::Cw`]: it is on 121.5 MHz in AM, so not Morse but an emergency beacon is listened for
+/// ([`crate::elt`]); one heard comes back as the character 0.
+pub const ELT: u8 = 0x40;
+
 /// [`DspCmd::Cw`]: no slot to decode.
 pub const CW_NONE: u8 = 0xFF;
 
@@ -435,6 +439,8 @@ pub enum DecoderKind {
     Dsc,
     /// DEC-25: keyed-tone Morse on the slot heard ([`DspCmd::Cw`]); never while APRS wants the slot (DEC-18).
     Cw,
+    /// The slot heard is on 121.5 MHz ([`ELT`]); as CW, never while APRS wants the slot.
+    Elt,
 }
 
 /// The receiver's state now, published by the Radio task, drawn by the UI.

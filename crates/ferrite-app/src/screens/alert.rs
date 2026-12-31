@@ -26,7 +26,7 @@ const FLASH_MS: u32 = 500;
 pub const NO_TIME: u16 = 0xFFFF;
 
 /// What kind of alert: the header line.
-pub const KINDS: [&str; 3] = ["WEATHER ALERT", "DSC DISTRESS", "JAMMING ALARM"];
+pub const KINDS: [&str; 4] = ["WEATHER ALERT", "DSC DISTRESS", "JAMMING ALARM", "EMERGENCY BEACON"];
 
 /// The last alert, as the decoder reported it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

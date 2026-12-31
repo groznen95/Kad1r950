@@ -44,13 +44,48 @@ pub fn one_byte(mut s: &[u8]) -> impl Iterator<Item = u8> + '_ {
     })
 }
 
+/// A text off the air with its Russian letters in one byte each, as a name has them: from UTF-8, or from Windows-1251
+/// (known by not being UTF-8). ё becomes е: its byte is one a UTF-8 letter may go on with.
+pub fn heard(s: &[u8]) -> impl Iterator<Item = u8> + '_ {
+    // (cut off inside a letter is still UTF-8)
+    let utf8 = core::str::from_utf8(s).map_or_else(|e| e.error_len().is_none(), |_| true);
+    let mut s = s;
+    core::iter::from_fn(move || {
+        let (c, rest) = match *s {
+            [0xD0, 0x81, ref r @ ..] if utf8 => (0xC5, r),
+            [0xD1, 0x91, ref r @ ..] if utf8 => (0xE5, r),
+            [0xD0, c @ 0x90..=0xBF, ref r @ ..] if utf8 => (c + 0x30, r),
+            [0xD1, c @ 0x80..=0x8F, ref r @ ..] if utf8 => (c + 0x70, r),
+            [0xC0..=0xFF] if utf8 => return None, // (the letter cut off)
+            [c @ 0x80..=0xBF, ref r @ ..] if !utf8 => {
+                let c = match c {
+                    0xA8 => 0xC5,
+                    0xB8 => 0xE5,
+                    0xB9 => b'N',
+                    0x91 | 0x92 => b'\'',
+                    0x84 | 0x93 | 0x94 | 0xAB | 0xBB => b'"',
+                    0x96 | 0x97 => b'-',
+                    0x85 => b'.',
+                    0xA0 => b' ',
+                    _ => b'?',
+                };
+                (c, r)
+            }
+            [c, ref r @ ..] => (c, r),
+            [] => return None,
+        };
+        s = rest;
+        Some(c)
+    })
+}
+
 /// А to Я in Latin, three letters each.
 const LATIN: &[u8; 96] = b"A  B  V  G  D  E  Zh Z  I  Y  K  L  M  N  O  P  R  S  T  U  F  Kh Ts Ch Sh Sch   Y     E  Yu Ya ";
 
 /// A name in Latin letters ("Дача": "Dacha"), for what takes no others: Ferrite Console.
 pub fn latin(s: &[u8], put: &mut dyn FnMut(&[u8])) {
-    for &c in s {
-        if c < 0xC0 {
+    for (i, &c) in s.iter().enumerate() {
+        if russian(&s[i..]).is_none() {
             put(&[c]);
             continue;
         }
@@ -81,6 +116,19 @@ mod tests {
         assert_eq!(l("Дача 2, Щукино"), "Dacha 2, Schukino");
         assert!(one_byte("éё·".as_bytes()).all(|c| !name_char(c)));
         assert_eq!(l("абвгдежзийклмнопрстуфхцчшщъыьэюя"), "abvgdezhziyklmnoprstufkhtschshschyeyuya");
+    }
+
+    /// The same words from UTF-8 and Windows-1251; what is neither letter stays, and a cut-off letter goes.
+    #[test]
+    fn heard_texts() {
+        let h = |s: &[u8]| heard(s).collect::<std::vec::Vec<u8>>();
+        let one = |s: &str| one_byte(s.as_bytes()).collect::<std::vec::Vec<u8>>();
+        assert_eq!(h("Ещё моё, Ёлка 73!".as_bytes()), one("Еще мое, Елка 73!"));
+        assert_eq!(h(b"\xc5\xf9\xb8 \xec\xee\xb8, \xa8\xeb\xea\xe0 73!"), one("Еще мое, Елка 73!"));
+        assert_eq!(h(b"\xab\xc4\xe0\xbb \x97 \xb95"), one("\"Да\" - N5"));
+        assert_eq!(h("21 °C, Да".as_bytes()), ["21 °C, ".as_bytes(), &one("Да")].concat());
+        assert_eq!(h(&"Да".as_bytes()[..3]), one("Д"));
+        assert_eq!(h(b"Hello ~"), b"Hello ~");
     }
 
     /// CHAN-31: the set is A-Z, a-z, 0-9, space, - . / _ # + & ( ) ' ! and А-я; anything else maps to '-'.

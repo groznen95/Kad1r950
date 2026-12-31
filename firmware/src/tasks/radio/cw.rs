@@ -1,7 +1,7 @@
 //! CW heard (DEC-25): which slot the DSP task's CW decoder listens to, and its characters onto that slot's card.
 
 use super::*;
-use ferrite_core::msg::{DspCmd, CW_NONE};
+use ferrite_core::msg::{DspCmd, CW_NONE, ELT};
 
 impl Radio {
     /// DEC-25: every tick, while 0 4 6 is on (and nothing needs the capture, DEC-25.4: the UI's `cw_wanted`), the
@@ -16,7 +16,12 @@ impl Radio {
         #[cfg(not(feature = "tx"))]
         let xb = false;
         let mode = self.hf.is_some() || self.sat.is_some() || self.acars.is_some() || xb || self.scope.is_some() || self.counter.is_some() || self.tsearch.is_some();
-        let want = if !self.cw_on || mode || self.live.tx.keyed {
+        let elt = |s: usize| self.slots[s].am && self.live.slots[s].freq == ferrite_core::elt::FREQ;
+        let want = if mode || self.live.tx.keyed {
+            CW_NONE
+        } else if let Some(s) = (0..SLOTS).find(|&s| self.live.slots[s].squelch_open && elt(s)) {
+            s as u8 | ELT // (whatever 0 4 6 says)
+        } else if !self.cw_on {
             CW_NONE
         } else {
             (0..SLOTS).find(|&s| self.live.slots[s].squelch_open && !self.slots[s].am).map_or(CW_NONE, |s| s as u8)
@@ -28,7 +33,10 @@ impl Radio {
             }
         }
         while let Ok(c) = crate::tasks::dsp::CW_RX.try_receive() {
-            if let Some(t) = self.cw.get_mut(self.cw_last as usize) {
+            if c == 0 {
+                let (slot, freq) = (self.cw_last & !ELT, ferrite_core::elt::FREQ);
+                let _ = crate::chan::CW_DONE.try_send(ferrite_core::msg::CwDone { slot, freq, text: ferrite_core::cwrx::Heard::NONE });
+            } else if let Some(t) = self.cw.get_mut((self.cw_last & !ELT) as usize) {
                 t.char(c, now);
             }
         }

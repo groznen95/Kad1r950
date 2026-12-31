@@ -88,6 +88,9 @@ pub mod build {
 /// Answers carry the request's type with this bit set.
 pub const ANSWER: u8 = 0x80;
 
+/// An aircraft's bytes in [`msg::PLANES`].
+pub const PLANE: usize = 28;
+
 /// Requests, PC to radio. The numbers are part of the published protocol: never reuse one.
 pub mod msg {
     /// Start a session: protocol version, then the client's name. The answer's third byte says whether the session
@@ -206,6 +209,11 @@ pub mod msg {
     /// (`SUBSCRIBE` 0) or is quiet for [`super::event::QUIET_MS`]; the scope it opened then closes. `invalid` and the
     /// reason when it can't.
     pub const SCOPE: u8 = 0x3C;
+    /// Aircraft near here for the map, from the PC (this build's own, no other Ferrite's: far from the numbers it gives out):
+    /// flags (1: show the map, from the home or the ACARS screen), then up to 8 of [`super::PLANE`] bytes: flight and registration (8 characters each, 0-padded),
+    /// latitude, longitude (i32 each, 1e-7 degree), altitude (i16, 10 m), speed (u16, km/h). One not sent again goes off
+    /// the map in a few minutes.
+    pub const PLANES: u8 = 0x6F;
     /// Events this session wants pushed (LINK-46): a [`super::event`] mask (0 ends them), then optionally the UI's
     /// least gap in 100 ms units and flags ([`super::event::RENEW`]). Answer: the mask, the Live View dictionary's
     /// version, the next UI sequence number.

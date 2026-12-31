@@ -35,8 +35,6 @@ use ufmt::uwrite;
 
 /// A station last heard longer ago than this (s) is dimmed: out of the card's "/hr" count (APRS-17.2).
 const OLD_S: u32 = 3600;
-/// An aircraft that said where it is longer ago than this (s) is dimmed; after an hour ([`OLD_S`]) it is not shown.
-const AIR_OLD_S: u32 = 600;
 /// The ring spacings the zoom steps through, in tenths of the unit; the outer ring is the third: 1.5 to 150, for
 /// aircraft to 450 (as far as one high up is heard).
 const SPACING: [u16; 11] = [5, 10, 20, 30, 50, 100, 200, 300, 500, 1000, 1500];
@@ -181,8 +179,9 @@ fn each(store: &impl ChannelStore, show: u8, near: &NearList, (here, now_s): At,
     if show == AIRCRAFT {
         for p in store.data().acars().into_iter().flat_map(|a| a.planes()) {
             let ago = now_s.wrapping_sub(p.at_s);
-            if ago <= OLD_S {
-                put(Pick { chan: false, key: p.key }, p.pos, ago > AIR_OLD_S);
+            let (dim, gone) = p.ages();
+            if ago <= gone {
+                put(Pick { chan: false, key: p.key }, p.pos, ago > dim);
             }
         }
     } else if show != CHANNELS {
@@ -338,8 +337,12 @@ impl Map {
             let _ = uwrite!(t[T_MORE], "{} MHz", Txt(f.as_bytes()));
         } else if let Some(p) = (Map { sel: x.pick, ..self }).plane(store) {
             t[T_NAME].set(p.name());
-            age_text(app.up_s().wrapping_sub(p.at_s), &mut b);
-            let _ = uwrite!(t[T_MORE], "{} ago", Txt(b.as_bytes()));
+            if let Some((alt, kmh)) = p.net {
+                let _ = uwrite!(t[T_MORE], "{} m, {} km/h", alt as i32 * 10, kmh);
+            } else {
+                age_text(app.up_s().wrapping_sub(p.at_s), &mut b);
+                let _ = uwrite!(t[T_MORE], "{} ago", Txt(b.as_bytes()));
+            }
         } else if let Some((_, s)) = (Map { sel: x.pick, ..self }).station(store) {
             t[T_NAME].set(s.call.as_bytes());
             age_text(s.ago_s, &mut b);
@@ -364,7 +367,7 @@ impl Map {
     /// onto the active slot, and home; with the APRS slot active, which takes none, it asks which one.
     fn ok(self, app: &mut App, store: &impl ChannelStore) {
         if self.show == AIRCRAFT {
-            if self.sel != Pick::NONE {
+            if self.sel != Pick::NONE && self.plane(store).is_some_and(|p| p.net.is_none()) {
                 super::acars::open_plane(app, store, self.sel.key);
             }
             return;
@@ -725,7 +728,7 @@ impl View for Map {
         let ago = |p: &crate::acars::Plane| app.up_s().wrapping_sub(p.at_s);
         let age = me.plane(cx.store).map_or(age, |p| ages(0..1, |_| Some(ago(&p))));
         let air = cx.store.data().acars().filter(|_| me.show == AIRCRAFT).map_or(0, |a| {
-            a.planes().fold(Mix::new(), |m, p| m.b(p.name()).h(&p.pos).n((ago(&p) > AIR_OLD_S) as u32 + (ago(&p) > OLD_S) as u32)).get()
+            a.planes().fold(Mix::new(), |m, p| m.b(p.name()).h(&p.pos).n((ago(&p) > p.ages().0) as u32 + (ago(&p) > p.ages().1) as u32).h(&p.net)).get()
         });
         // CHAN-29.2: nothing is read while what the page is made from is the same
         if !up && app.gate((me, cx.store.data().version(), cx.store.chan_version(), (cx.dev.clock_min, age, air), at, app.set.units, app.set.show_hidden)) {

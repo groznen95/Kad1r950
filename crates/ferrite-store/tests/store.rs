@@ -541,7 +541,7 @@ fn russia_gets_its_channels() {
         assert_eq!(n.as_bytes(), ferrite_app::data::own_name::<40>(s.as_bytes()).as_bytes(), "{s} is cut");
         n.as_bytes().to_vec()
     };
-    assert_eq!(zones, [("LPD", 68), ("PMR", 8), ("CB", 40), ("Listening", 8)].map(|(z, n)| (own(z), n)));
+    assert_eq!(zones, [("LPD", 68), ("PMR", 8), ("CB", 40), ("Listening", 8), ("Short wave", 8), ("Moscow air", 18), ("Grozny air", 3)].map(|(z, n)| (own(z), n)));
     for (z, band) in [(0, RuBand::Lpd), (1, RuBand::Pmr), (2, RuBand::Cb)] {
         let all: Vec<_> = (0..s.zone_len(z)).map(|i| s.zone_at(z, i).unwrap()).collect();
         assert!(all.iter().all(|c| ru_band(c.rx) == Some(band) && c.cfg.offset == 0), "{band:?}");
@@ -562,11 +562,18 @@ fn russia_gets_its_channels() {
         (300, "Air rescue", 12_150_000),
         (303, "Marine 16", 15_680_000),
         (305, "Calling 70 cm", 43_350_000),
+        (402, "Time 14996", 1_499_600),
+        (407, "Weather 11318", 1_131_800),
+        (504, "SVO ATIS arr", 12_207_500),
+        (517, "Moscow App", 13_400_000),
+        (602, "GRV ATIS", 12_720_000),
     ] {
         let c = s.get(num).unwrap();
         assert_eq!((c.name().to_vec(), c.rx), (own(name), f));
     }
-    assert!((0..8).all(|i| s.zone_at(3, i).unwrap().flags & ferrite_app::chan::FLAG_RX_ONLY != 0));
+    assert!((3..s.zones()).all(|z| (0..s.zone_len(z)).all(|i| s.zone_at(z, i).unwrap().flags & ferrite_app::chan::FLAG_RX_ONLY != 0)));
+    let skipped: Vec<_> = (0..700).filter(|&n| s.get(n).is_some_and(|c| c.skip())).collect();
+    assert_eq!(skipped, [504, 505, 510, 514, 516, 602], "the ATIS");
     let names: Vec<_> = (0..s.presets()).map(|i| s.preset(i).unwrap().name.as_bytes().to_vec()).collect();
     assert_eq!(names, ["2 m", "70 cm", "Airband", "Marine", "PMR446", "LPD", "Railway", "River boats", "River shore"].map(own));
     assert!(names.iter().all(|n| n.len() <= 12));
@@ -648,7 +655,7 @@ fn russia_picked_later_brings_its_channels() {
     assert_eq!((s.first_boot(), s.count()), (false, 0), "nothing while the region stays");
     set_up(&mut a, Region::Russia, true);
     assert!(s.save(&a));
-    assert_eq!((s.count(), s.zones()), (124, 4));
+    assert_eq!((s.count(), s.zones()), (153, 7));
     let all = snap(&s).presets;
     assert!(all.starts_with(&europe) && all.len() == europe.len() + 4, "Europe's kept, four more");
     // deleted is deleted
@@ -672,7 +679,7 @@ fn russia_picked_later_brings_its_channels() {
     assert_eq!((s.first_boot(), s.count()), (false, 0));
     set_up(&mut a, Region::Russia, true);
     assert!(s.save(&a));
-    assert_eq!((s.count(), s.presets()), (124, 9));
+    assert_eq!((s.count(), s.presets()), (153, 9));
 }
 
 /// WX-1: a first boot that already has range presets (the simulator's sample radio) keeps its own after setup and

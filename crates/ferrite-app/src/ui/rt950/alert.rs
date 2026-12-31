@@ -22,7 +22,7 @@ pub(super) fn render(this: Alert, app: &mut App, lcd: &mut impl Panel, cx: &Cx<i
     if app.dirty(R_TOP, Mix::new().h(&a.kind).h(&a.event).h(&a.areas).get()) {
         lcd.fill_r(6, 26, 228, 268, 2, ALERT_BG);
         w::warn_icon(lcd, 16, 34, RED, ALERT_BG);
-        lcd.text4(34, 45, KINDS[a.kind as usize % 3].as_bytes(), &UI_12B, RED, ALERT_BG);
+        lcd.text4(34, 45, KINDS[a.kind as usize % KINDS.len()].as_bytes(), &UI_12B, RED, ALERT_BG);
         let ev: &[u8] = if a.event.is_empty() { b"Alert" } else { a.event.as_bytes() };
         w::wrap(lcd, 15, 210, 52, 96, 70, 21, ev, &UI_15B, TEXT, ALERT_BG);
         w::field(lcd, 15, 210, 98, 116, 112, a.areas.as_bytes(), const { &w::st(&UI_12B, TEXT, ALERT_BG, Align::Left) });

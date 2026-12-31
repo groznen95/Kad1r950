@@ -664,7 +664,8 @@ pub(super) fn heard_at<S: ChannelStore>(st: &S, p: &[u8], o: &mut Out) -> (Statu
             i += 1;
             continue;
         }
-        let Some(s) = d.station(i) else { break };
+        let Some(mut s) = d.station(i) else { break };
+        s.comment = super::told(s.comment.as_bytes());
         if o.n + station_len(&s, symbols) > MAX_PAYLOAD {
             break;
         }
@@ -690,7 +691,8 @@ pub(super) fn msgs_at<S: ChannelStore>(st: &S, p: &[u8], o: &mut Out) -> (Status
     };
     let mut i = from;
     while i < n {
-        let Some(m) = d.message(i) else { break };
+        let Some(mut m) = d.message(i) else { break };
+        m.text = super::told(m.text.as_bytes());
         if o.n + message_len(&m) > MAX_PAYLOAD {
             break;
         }
@@ -773,16 +775,17 @@ pub(super) fn msg_delete<S: ChannelStore>(app: &mut App, st: &S, p: &[u8], o: &m
     let Some((peer, text)) = two_texts(p) else { return Status::BadArg };
     let d = st.data();
     let found = (0..d.messages()).find(|&i| {
-        d.message(i).is_some_and(|x| x.inbound == (flags & 1 != 0) && x.peer.as_bytes().eq_ignore_ascii_case(peer) && x.text.as_bytes() == text)
+        d.message(i).is_some_and(|x| x.inbound == (flags & 1 != 0) && x.peer.as_bytes().eq_ignore_ascii_case(peer) && super::told::<67>(x.text.as_bytes()).as_bytes() == text)
     });
     match found {
         Some(i) => {
-            let new = d.message(i).is_some_and(|m| m.inbound && m.state == MsgState::Unread);
+            let m = d.message(i);
+            let new = m.as_ref().is_some_and(|m| m.inbound && m.state == MsgState::Unread);
             if !d.request(Op::DeleteMessage(i)) {
                 return Status::Busy;
             }
             app.inbox = app.inbox.saturating_sub(new as u8); // INBOX-3.1
-            app.card_done(peer, Some(text));
+            app.card_done(peer, Some(m.as_ref().map_or(text, |m| m.text.as_bytes())));
             Status::Ok
         }
         None => {

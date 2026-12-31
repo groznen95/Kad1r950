@@ -30,6 +30,8 @@ pub enum Decoder {
     Acars(crate::acarsrx::Demod) = 4,
     /// CW IDs (DEC-25), on the slot heard while 0 4 6 is on and APRS doesn't want the slot.
     Cw(udsp::cw::Decoder) = 5,
+    /// An emergency beacon, on the slot heard while it is on 121.5 MHz.
+    Elt(crate::elt::Elt) = 6,
 }
 
 /// One variant of [`Decoder`] as the language lays it out under `repr(u8)`: the tag, then the decoder.
@@ -81,7 +83,7 @@ pub enum Found<'a> {
     SstvEnd(bool),
     /// ACARS-11: a frame's bytes after SOH, up to its CRC.
     Acars(&'a [u8]),
-    /// DEC-25: a Morse character (A-Z, 0-9, punctuation, b' ' between words).
+    /// DEC-25: a Morse character (A-Z, 0-9, punctuation, b' ' between words); 0: an emergency beacon.
     Cw(u8),
 }
 
@@ -142,6 +144,7 @@ impl Decoder {
             #[cfg(not(target_os = "none"))]
             (Claim::None, DecoderKind::Dsc) => set_dsc(self),
             (Claim::None, DecoderKind::Cw) => set_cw(self),
+            (Claim::None, DecoderKind::Elt) => set_elt(self),
         }
     }
 
@@ -181,6 +184,7 @@ impl Decoder {
             Decoder::Sstv(d) => push_sstv(d, block, &mut found),
             Decoder::Acars(d) => push_acars(d, block, &mut found),
             Decoder::Cw(d) => push_cw(d, block, &mut found),
+            Decoder::Elt(d) => push_elt(d, block, &mut found),
         }
     }
 }
@@ -219,6 +223,20 @@ fn set_cw(d: &mut Decoder) {
     put::<udsp::cw::Decoder>(d, 5, |s| {
         s.write(udsp::cw::Decoder::new(RATE_HZ));
     });
+}
+
+#[inline(never)]
+fn set_elt(d: &mut Decoder) {
+    put::<crate::elt::Elt>(d, 6, |s| {
+        s.write(crate::elt::Elt::new());
+    });
+}
+
+#[inline(never)]
+fn push_elt<F: FnMut(Found)>(d: &mut crate::elt::Elt, block: &[i16], found: &mut F) {
+    if d.feed(block) {
+        found(Found::Cw(0));
+    }
 }
 
 #[inline(never)]
@@ -265,7 +283,7 @@ pub fn wanted(aprs: crate::msg::DecoderKind, cw: u8) -> crate::msg::DecoderKind 
     if aprs != DecoderKind::Off {
         aprs
     } else if cw != crate::msg::CW_NONE {
-        DecoderKind::Cw
+        if cw & crate::msg::ELT != 0 { DecoderKind::Elt } else { DecoderKind::Cw }
     } else {
         DecoderKind::Off
     }
@@ -364,12 +382,13 @@ mod tests {
     fn set_puts_each_kind_in_place() {
         use crate::msg::DecoderKind as K;
         type Is = fn(&Decoder) -> bool;
-        let want: [(Claim, K, Is); 6] = [
+        let want: [(Claim, K, Is); 7] = [
             (Claim::Sstv, K::Off, |d| matches!(d, Decoder::Sstv(_))),
             (Claim::Acars, K::Afsk, |d| matches!(d, Decoder::Acars(_))),
             (Claim::None, K::Afsk, |d| matches!(d, Decoder::Afsk(_))),
             (Claim::None, K::Dsc, |d| matches!(d, Decoder::Dsc(_))),
             (Claim::None, K::Cw, |d| matches!(d, Decoder::Cw(_))),
+            (Claim::None, K::Elt, |d| matches!(d, Decoder::Elt(_))),
             (Claim::None, K::Off, |d| matches!(d, Decoder::Off)),
         ];
         extern crate std;
@@ -389,6 +408,7 @@ mod tests {
         use crate::msg::{DecoderKind, CW_NONE};
         assert_eq!(wanted(DecoderKind::Afsk, 1), DecoderKind::Afsk, "APRS first");
         assert_eq!(wanted(DecoderKind::Off, 1), DecoderKind::Cw);
+        assert_eq!(wanted(DecoderKind::Off, 1 | crate::msg::ELT), DecoderKind::Elt);
         assert_eq!(wanted(DecoderKind::Off, CW_NONE), DecoderKind::Off, "no slot heard");
         assert_eq!(wanted(DecoderKind::Afsk, CW_NONE), DecoderKind::Afsk);
         let mut d = Decoder::Off;

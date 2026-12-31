@@ -137,7 +137,9 @@ pub struct Plane {
     /// Its registration as the map knows it (0: none here).
     pub key: u16,
     /// Its flight, else its registration.
-    name: [u8; 7],
+    name: [u8; 8],
+    /// From the PC (the link's `PLANES`), not heard: its altitude (10 m) and speed (km/h).
+    pub net: Option<(i16, u16)>,
     pub pos: crate::data::Pos,
     pub at_s: u32,
 }
@@ -145,6 +147,11 @@ pub struct Plane {
 impl Plane {
     pub fn name(&self) -> &[u8] {
         acars::field(&self.name)
+    }
+
+    /// How long after its place (s) it is dimmed, and gone: the PC says each every few seconds.
+    pub fn ages(&self) -> (u32, u32) {
+        if self.net.is_some() { (60, 180) } else { (600, 3600) }
     }
 }
 
@@ -165,7 +172,7 @@ impl Default for AcarsLive {
 
 impl AcarsLive {
     pub const fn new() -> Self {
-        const NONE: Plane = Plane { key: 0, name: [0; 7], pos: crate::data::Pos { lat: 0, lon: 0 }, at_s: 0 };
+        const NONE: Plane = Plane { key: 0, name: [0; 8], net: None, pos: crate::data::Pos { lat: 0, lon: 0 }, at_s: 0 };
         AcarsLive { log: RefCell::new(Log::new()), planes: RefCell::new([NONE; PLANES]) }
     }
 
@@ -206,15 +213,19 @@ impl AcarsLive {
             return;
         }
         let Some((lat, lon)) = acars::position(f.text()) else { return };
-        let key = crate::screens::aprs::call_key(f.reg());
-        let flight = acars::field(&f.flight).trim_ascii();
-        let by = if flight.is_empty() { f.reg() } else { flight };
-        let mut name = [0; 7];
-        name[..by.len()].copy_from_slice(by);
+        self.put_plane(acars::field(&f.flight).trim_ascii(), f.reg(), crate::data::Pos { lat, lon }, None, now_s);
+    }
+
+    /// An aircraft's place: heard, or from the PC.
+    pub fn put_plane(&self, flight: &[u8], reg: &[u8], pos: crate::data::Pos, net: Option<(i16, u16)>, now_s: u32) {
+        let key = crate::screens::aprs::call_key(reg);
+        let by = if flight.is_empty() { reg } else { flight };
+        let mut name = [0; 8];
+        name.iter_mut().zip(by).for_each(|(d, &c)| *d = c);
         let mut l = self.planes.borrow_mut();
         // its own place, else a free one, else the oldest's
         if let Some(p) = l.iter_mut().min_by_key(|p| (p.key != key, p.key != 0, p.at_s)) {
-            *p = Plane { key, name, pos: crate::data::Pos { lat, lon }, at_s: now_s };
+            *p = Plane { key, name, net, pos, at_s: now_s };
         }
     }
 

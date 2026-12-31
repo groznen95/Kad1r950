@@ -1713,7 +1713,7 @@ HF mode, MENU # # #	Режим КВ, MENU # # #
 one chip	один чип
 two chips	два чипа
 gust {}	порыв {}
-Changed lately. OK opens {}; arrows pick another.	Недавнее. OK откроет: {}; стрелки - выбор.
+Changed lately. OK opens {}; arrows pick another.	Недавнее. OK: {}; стрелки - выбор.
 Memory # {}	Память # {}
 Floor {}, signal {}	Фон {}, сигнал {}
 Noise floor {}	Уровень шума {}
@@ -2280,3 +2280,40 @@ wind {}	ветер {}
 marine +#	морской +#
 air +#	авиа +#
 [▴▾] Direction	Куда
+Short wave	КВ
+Time 4996	Время 4996
+Time 9996	Время 9996
+Time 14996	Время 14996
+Weather 2869	Погода 2869
+Weather 6617	Погода 6617
+Weather 8888	Погода 8888
+Weather 8939	Погода 8939
+Weather 11318	Погода 11318
+Moscow air	Москва
+Grozny air	Грозный
+Moscow App	Москва подход
+SVO Tower 1	Шерем. вышка 1
+SVO Tower 2	Шерем. вышка 2
+SVO Radar	Шерем. круг
+SVO Ground	Шерем. руление
+SVO ATIS arr	Шерем. АТИС пр.
+SVO ATIS dep	Шерем. АТИС выл.
+DME Tower 1	Домод. вышка 1
+DME Tower 2	Домод. вышка 2
+DME Radar	Домод. круг
+DME Ground	Домод. руление
+DME ATIS	Домод. АТИС
+VKO Tower	Внуково вышка
+VKO Radar	Внуково круг
+VKO Ground	Внуково руление
+VKO ATIS	Внуково АТИС
+ZIA Tower	Жуков. вышка
+ZIA ATIS	Жуков. АТИС
+GRV Tower	Грозный вышка
+GRV Ground	Грозный старт
+GRV ATIS	Грозный АТИС
+APRS takes 64-300 or 430-440	64-300, 430-440
+EMERGENCY BEACON	АВАРИЙНЫЙ МАЯК
+Distress signal heard	Слышен сигнал бедствия
+Emergency beacon	Аварийный маяк
+# m, # km/h	# м, # км/ч

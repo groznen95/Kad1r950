@@ -1885,12 +1885,14 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
     }
 
     /// Russia: its licence-free channels by their numbers, LPD 1-68 on channels 1-68, PMR 1-8 on 101-108 and CB 1-40 on
-    /// 201-240, then a few places on the air to listen to, receive only, on 301-308: a zone each.
+    /// 201-240, then places on the air to listen to, receive only: on 301-308, on short wave 401-408, Moscow's airports
+    /// on 501-518 and Grozny's on 601-603. A zone each.
     fn seed_ru(&self) -> Result {
         use ferrite_app::slot::{SlotCfg, DEFAULT_CFG};
         use ferrite_core::txplan::{ru_freq, RuBand};
         /// Name, frequency, mode (`slot::MODES`).
-        const LISTEN: [(&[u8], Freq10, u8); 8] = [
+        type Place = (&'static [u8], Freq10, u8);
+        const LISTEN: [Place; 8] = [
             (b"Air rescue", mhz(121) + 50_000, 2),
             (b"Truckers", mhz(27) + 13_500, 2), // CB 15, in AM
             (b"River 5", mhz(300) + 20_000, 0), // calling and safety
@@ -1900,25 +1902,63 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             (b"APRS", mhz(144) + 80_000, 0),
             (b"ISS", mhz(145) + 80_000, 0),
         ];
-        let zones: [(&[u8], u16, u16, Option<RuBand>); 4] =
-            [(b"LPD", 0, 68, Some(RuBand::Lpd)), (b"PMR", 100, 8, Some(RuBand::Pmr)), (b"CB", 200, 40, Some(RuBand::Cb)), (b"Listening", 300, LISTEN.len() as u16, None)];
-        for (name, first, n, band) in zones {
+        /// The time signal RWM in CW, and the weather for aircraft (VOLMET, in Russian) in USB: for the SSB patch.
+        const SHORT_WAVE: [Place; 8] = [
+            (b"Time 4996", 499_600, 5),
+            (b"Time 9996", 999_600, 5),
+            (b"Time 14996", 1_499_600, 5),
+            (b"Weather 2869", 286_900, 3), // Syktyvkar, Novosibirsk, Samara, at night
+            (b"Weather 6617", 661_700, 3), // St Petersburg, Rostov
+            (b"Weather 8888", 888_800, 3), // as 2869
+            (b"Weather 8939", 893_900, 3), // as 6617
+            (b"Weather 11318", 1_131_800, 3), // as 2869, by day
+        ];
+        // The airports' frequencies are those two lists or more agree on (Dec 30, 2026), not read in the AIP itself.
+        const MOSCOW: [Place; 18] = [
+            (b"SVO Tower 1", mhz(131) + 50_000, 2),
+            (b"SVO Tower 2", mhz(118) + 70_000, 2),
+            (b"SVO Radar", mhz(122) + 70_000, 2),
+            (b"SVO Ground", mhz(121) + 80_000, 2),
+            (b"SVO ATIS arr", mhz(122) + 7_500, 2),
+            (b"SVO ATIS dep", mhz(125) + 12_500, 2),
+            (b"DME Tower 1", mhz(118) + 60_000, 2),
+            (b"DME Tower 2", mhz(119) + 70_000, 2),
+            (b"DME Radar", mhz(127) + 70_000, 2),
+            (b"DME Ground", mhz(119), 2),
+            (b"DME ATIS", mhz(128) + 30_000, 2),
+            (b"VKO Tower", mhz(118) + 30_000, 2),
+            (b"VKO Radar", mhz(126), 2),
+            (b"VKO Ground", mhz(120) + 45_000, 2),
+            (b"VKO ATIS", mhz(131) + 85_000, 2),
+            (b"ZIA Tower", mhz(125) + 25_000, 2),
+            (b"ZIA ATIS", mhz(127) + 75_000, 2),
+            (b"Moscow App", mhz(134), 2),
+        ];
+        const GROZNY: [Place; 3] = [(b"GRV Tower", mhz(120) + 20_000, 2), (b"GRV Ground", mhz(119), 2), (b"GRV ATIS", mhz(127) + 20_000, 2)];
+        let zone = |name: &[u8]| self.new_zone(own_name::<16>(name).as_bytes(), &ZoneCfg { shown: true, dwell: 255, ..ZoneCfg::default() });
+        let bands: [(&[u8], u16, u16, RuBand); 3] = [(b"LPD", 0, 68, RuBand::Lpd), (b"PMR", 100, 8, RuBand::Pmr), (b"CB", 200, 40, RuBand::Cb)];
+        for (name, first, n, band) in bands {
             let z = self.zones.get();
-            self.new_zone(own_name::<16>(name).as_bytes(), &ZoneCfg { shown: true, dwell: 255, ..ZoneCfg::default() })?;
+            zone(name)?;
             for k in 0..n {
                 let mut c = ferrite_app::chan::channel(first + k, z, 0, "", DEFAULT_CFG);
-                if let Some(b) = band {
-                    c.rx = ru_freq(b, k as u8 + 1).unwrap_or(0);
-                    let mut b = Name::new();
-                    numbered(&mut b, name, k as u32 + 1);
-                    c.set_name(own_name::<16>(b.as_bytes()).as_bytes());
-                } else {
-                    let (name, rx, mode) = LISTEN[k as usize];
-                    c.rx = rx;
-                    c.set_name(own_name::<16>(name).as_bytes());
-                    c.cfg = SlotCfg { mode, narrow: ferrite_app::slot::mode_narrow(mode), ..DEFAULT_CFG };
-                    c.flags |= ferrite_app::chan::FLAG_RX_ONLY;
-                }
+                c.rx = ru_freq(band, k as u8 + 1).unwrap_or(0);
+                let mut b = Name::new();
+                numbered(&mut b, name, k as u32 + 1);
+                c.set_name(own_name::<16>(b.as_bytes()).as_bytes());
+                self.write_ch(c.num, &ch_encode(&c, &[0xFF; CH_LEN]))?;
+            }
+        }
+        let places: [(&[u8], u16, &[Place]); 4] = [(b"Listening", 300, &LISTEN), (b"Short wave", 400, &SHORT_WAVE), (b"Moscow air", 500, &MOSCOW), (b"Grozny air", 600, &GROZNY)];
+        for (name, first, all) in places {
+            let z = self.zones.get();
+            zone(name)?;
+            for (num, &(name, rx, mode)) in (first..).zip(all) {
+                let mut c = ferrite_app::chan::channel(num, z, rx, "", SlotCfg { mode, narrow: ferrite_app::slot::mode_narrow(mode), ..DEFAULT_CFG });
+                c.set_name(own_name::<16>(name).as_bytes());
+                // (ATIS never stops talking: a scan would stay on it)
+                let atis = name.windows(4).any(|w| w == b"ATIS");
+                c.flags |= ferrite_app::chan::FLAG_RX_ONLY | if atis { ferrite_app::chan::FLAG_SKIP } else { 0 };
                 self.write_ch(c.num, &ch_encode(&c, &[0xFF; CH_LEN]))?;
             }
         }

@@ -694,16 +694,17 @@ fn talk_msg_now(lcd: &mut impl Panel, y: i32, h: i32, m: &Message, (meta, at, c)
     }
     let (y0, y1) = (y + 1, y + h - 1);
     let base = |line: i32| y + PAD + LS.1 - 1 + line * LS.0;
-    let own_words = ferrite_ui::tr::as_is();
-    let mut rest = m.text.as_bytes();
-    for line in 0..lines - own as i32 {
-        let cut = wrap_cut(rest, w_);
-        // under the line above's last rows: the 16 px lines are closer than their boxes, and would cut its descenders
-        let top = if line > 0 { base(line - 1) + BODY_LINE - BODY_ASC } else { y0 };
-        lcd.text4_rows(x, base(line), &rest[..cut], &BODY, TEXT, bg, top, y1);
-        rest = rest[cut..].strip_prefix(b" ").unwrap_or(&rest[cut..]);
+    {
+        let _own = ferrite_ui::tr::as_is();
+        let mut rest = m.text.as_bytes();
+        for line in 0..lines - own as i32 {
+            let cut = wrap_cut(rest, w_);
+            // under the line above's last rows: the 16 px lines are closer than their boxes, and would cut its descenders
+            let top = if line > 0 { base(line - 1) + BODY_LINE - BODY_ASC } else { y0 };
+            lcd.text4_rows(x, base(line), &rest[..cut], &BODY, TEXT, bg, top, y1);
+            rest = rest[cut..].strip_prefix(b" ").unwrap_or(&rest[cut..]);
+        }
     }
-    drop(own_words);
     let (time, state) = meta.as_bytes().split_at(at);
     let tx = W - 8 - mw;
     let top = if lines > 1 { base(lines - 2) + BODY_LINE - BODY_ASC } else { y0 };

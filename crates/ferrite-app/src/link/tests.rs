@@ -2884,6 +2884,35 @@ fn phone_position_with_its_flags() {
     assert_eq!(pc.ask(msg::PHONE_POS, &p).0, Status::BadArg as u8);
 }
 
+/// `PLANES`: aircraft from the PC are on the map with their altitude and speed, once each, and gone when no longer sent.
+#[test]
+fn planes_from_the_pc() {
+    let mut pc = Pc::new(true);
+    pc.st.acars.clear();
+    let here = crate::data::Data::fix(&pc.st).unwrap().pos;
+    let rec = |flight: &[u8], reg: &[u8], north: i32| {
+        let mut r = std::vec![0u8; 16];
+        r[..flight.len()].copy_from_slice(flight);
+        r[8..8 + reg.len()].copy_from_slice(reg);
+        for v in [here.lat + north, here.lon] {
+            r.extend_from_slice(&v.to_le_bytes());
+        }
+        r.extend_from_slice(&1060i16.to_le_bytes());
+        r.extend_from_slice(&850u16.to_le_bytes());
+        r
+    };
+    let all = [std::vec![1u8], rec(b"AFL1975", b"RA-73758", 900_000), rec(b"", b"RA-73240", 2_000_000)].concat();
+    for _ in 0..2 {
+        assert_eq!(pc.ask(msg::PLANES, &all).0, Status::Ok as u8);
+    }
+    let names = |pc: &Pc| pc.st.acars.planes().map(|p| (p.name().to_vec(), p.net)).collect::<Vec<_>>();
+    assert_eq!(names(&pc), [(b"AFL1975".to_vec(), Some((1060, 850))), (b"RA-73240".to_vec(), Some((1060, 850)))]);
+    assert_eq!(pc.app.screen().name(), "Map");
+    for bad in [&[][..], &all[..20], &[&[0u8; 17][..], &[0x7F; 12]].concat()] {
+        assert_eq!(pc.ask(msg::PLANES, bad).0, Status::BadArg as u8);
+    }
+}
+
 /// LINK-77, ACARS-13 (decision 588): `ACARS` alone gives the header (listening, the frequency, the count, the list's version);
 /// with an index and an offset, that message and its text from there; a joined message's text whole across
 /// answers; an index past the list `not found`, an offset past its text or another length `bad argument`. STATE's
