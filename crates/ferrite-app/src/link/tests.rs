@@ -2908,8 +2908,26 @@ fn planes_from_the_pc() {
     let names = |pc: &Pc| pc.st.acars.planes().map(|p| (p.name().to_vec(), p.net)).collect::<Vec<_>>();
     assert_eq!(names(&pc), [(b"AFL1975".to_vec(), Some((1060, 850))), (b"RA-73240".to_vec(), Some((1060, 850)))]);
     assert_eq!(pc.app.screen().name(), "Map");
+    assert_eq!(pc.app.toast.map(|t| t.head.as_bytes().to_vec()), None);
+    pc.ask(msg::PLANES, &[std::vec![2u8], rec(b"SDM6107", b"RA-89010", 900_000)].concat());
+    let t = pc.app.toast.unwrap();
+    assert_eq!((t.head.as_bytes(), t.body.as_bytes()), (&b"SDM6107"[..], &b"N 10.0km"[..]), "worth a look");
     for bad in [&[][..], &all[..20], &[&[0u8; 17][..], &[0x7F; 12]].concat()] {
         assert_eq!(pc.ask(msg::PLANES, bad).0, Status::BadArg as u8);
+    }
+}
+
+/// `WEATHER`: an airport's text is kept and its page shown when asked, never over a PIN; what can't be drawn is refused.
+#[test]
+fn weather_from_the_pc() {
+    let mut pc = Pc::new(true);
+    let grozny = b"\xc3\xf0\xee\xe7\xed\xfb\xe9 11:30\nQNH 1026";
+    assert_eq!(pc.ask(msg::WEATHER, &[&[0][..], grozny].concat()).0, Status::Ok as u8);
+    assert_eq!((pc.st.acars.airports(), pc.st.acars.weather(0).as_bytes(), pc.app.screen().name()), (1, &grozny[..], "Home"));
+    assert_eq!(pc.ask(msg::WEATHER, &[&[0x81][..], b"UUEE"].concat()).0, Status::Ok as u8);
+    assert!(matches!(pc.app.screen, crate::Screen::Weather(w) if w.at == 1));
+    for bad in [&[][..], b"\x05UUEE", b"\x00\x07", &[b' '; 232]] {
+        assert_eq!(pc.ask(msg::WEATHER, bad).0, Status::BadArg as u8);
     }
 }
 

@@ -113,6 +113,8 @@ pub(crate) enum Act {
     Unfollow,
     /// The map of the aircraft heard.
     Planes,
+    /// The airports' weather.
+    Weather,
 }
 
 pub(crate) type Opt = (&'static str, Act, crate::text::Txt);
@@ -209,12 +211,13 @@ const CONTACTS: [Opt; 3] = [
     ("Station", Act::Sel(Sel::Station, false), txt!("Its page, when it is in the heard list")),
 ];
 
-const ACARS: [Opt; 5] = [
+const ACARS: [Opt; 6] = [
     ("Follow this flight", Act::Follow, txt!("Its messages beep and get a dot")),
     ("Type a flight", Act::FollowTyped, txt!("SU123, or an aircraft: RA-73001")),
     ("Stop following", Act::Unfollow, txt!("No beep, no dot")),
     ("Clear the list", Act::Confirm(Simple::ClearAcars), txt!("All messages, the stored ones too")),
     ("Map", Act::Planes, txt!("Aircraft that said where they are")),
+    ("Weather", Act::Weather, txt!("At airports, sent by a computer")),
 ];
 
 pub(crate) fn rows(of: Of) -> &'static [Opt] {
@@ -288,7 +291,7 @@ impl View for Options {
             (Key::Digit(d), Short) if !self.confirm && (d as usize) <= all.len() => {
                 let o = Options { row: d - 1, ..self };
                 app.screen = Screen::Options(o);
-                if matches!(all[d as usize - 1].1, Act::Open(_) | Act::Planes) {
+                if matches!(all[d as usize - 1].1, Act::Open(_) | Act::Planes | Act::Weather) {
                     o.key(app, KeyEvent { key: Key::Menu, press: Short }, store);
                 }
             }
@@ -325,6 +328,10 @@ impl View for Options {
                 Act::Unfollow => {
                     app.back();
                     app.acars_follow(b"", store);
+                }
+                Act::Weather => {
+                    app.back();
+                    app.open_screen(Screen::Weather(super::weather::Weather { at: 0 }));
                 }
                 Act::Planes => {
                     app.back();

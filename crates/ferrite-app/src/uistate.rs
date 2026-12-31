@@ -1760,6 +1760,7 @@ pub fn id(s: Screen) -> &'static str {
         Screen::AprsSent(_) => "AprsSent",
         Screen::AprsTraffic(_) => "AprsTraffic",
         Screen::Map(_) => "Map",
+        Screen::Weather(_) => "Weather",
         Screen::Msgs(_) => "Msgs",
         Screen::Compose(_) => "Compose",
         Screen::QuickMsgs(_) => "QuickMsgs",

@@ -711,6 +711,7 @@ impl Session {
             msg::FIXED_POS => fixed_pos(app, p, &mut o), // LINK-76
             msg::ACARS => acars(app, st, live, p, &mut o), // LINK-77
             msg::PLANES => planes(app, st, p),
+            msg::WEATHER => weather(app, st, p),
             msg::SCOPE => self.scope(app, live, now, p, &mut o), // LINK-84
             msg::BEACON if !p.is_empty() => Status::BadArg,
             msg::BEACON => match crate::screens::opts::send_beacon(app, st) {
@@ -1507,8 +1508,6 @@ fn acars<S: ChannelStore>(app: &App, st: &S, live: &LiveAll, p: &[u8], o: &mut O
     Status::Ok
 }
 
-/// A position from its first 8 bytes (latitude, longitude: i32, 1e-7 degree), None past 90 or 180 degrees (CHAN-2).
-#[inline(never)]
 /// `PLANES`: aircraft from the PC onto the map; a part that isn't whole or names a place off the globe is refused whole.
 fn planes<S: ChannelStore>(app: &mut App, st: &S, p: &[u8]) -> Status {
     let Some((&flags, p)) = p.split_first() else { return Status::BadArg };
@@ -1524,13 +1523,40 @@ fn planes<S: ChannelStore>(app: &mut App, st: &S, p: &[u8]) -> Status {
             a.put_plane(text(0..8), text(8..16), pos, Some(net), app.up_s());
         }
     }
-    // never over a PIN, an alert or a transmission
-    if flags & 1 != 0 && matches!(app.screen, crate::Screen::Home | crate::Screen::Acars(_)) {
+    if let Some(r) = all.first().filter(|_| flags & 2 != 0) {
+        crate::screens::acars::plane_near(app, st, crate::screens::aprs::call_key(ferrite_core::acars::field(&r[8..16])));
+    }
+    if flags & 1 != 0 && may_show(app) {
         app.open_screen(crate::Screen::Map(crate::screens::map::Map::at_plane(0)));
     }
     Status::Ok
 }
 
+/// A page the PC puts up: never over a PIN, an alert or a transmission.
+fn may_show(app: &App) -> bool {
+    use crate::Screen::*;
+    matches!(app.screen, Home | Acars(_) | Weather(_)) || matches!(app.screen, Map(m) if m.show == crate::screens::map::AIRCRAFT)
+}
+
+/// `WEATHER`: an airport's weather; a control character other than the line's end is refused.
+fn weather<S: ChannelStore>(app: &mut App, st: &S, p: &[u8]) -> Status {
+    let Some((&at, text)) = p.split_first() else { return Status::BadArg };
+    let Some(a) = st.data().acars() else { return Status::Invalid };
+    if text.len() > crate::acars::WEATHER || !text.iter().all(|&c| matches!(c, b'\n' | 0x20..=0x7E | 0xC0..)) || !a.set_weather(at & 0x7F, text) {
+        return Status::BadArg;
+    }
+    if at & 0x80 != 0 && may_show(app) {
+        let page = crate::Screen::Weather(crate::screens::weather::Weather { at: at & 0x7F });
+        match app.screen {
+            crate::Screen::Weather(_) => app.screen = page,
+            _ => app.open_screen(page),
+        }
+    }
+    Status::Ok
+}
+
+/// A position from its first 8 bytes (latitude, longitude: i32, 1e-7 degree), None past 90 or 180 degrees (CHAN-2).
+#[inline(never)]
 pub(super) fn pos_of(b: &[u8]) -> Option<crate::data::Pos> {
     let (lat, lon) = (i32::from_le_bytes([b[0], b[1], b[2], b[3]]), i32::from_le_bytes([b[4], b[5], b[6], b[7]]));
     (lat.unsigned_abs() <= 900_000_000 && lon.unsigned_abs() <= 1_800_000_000).then_some(crate::data::Pos { lat, lon })

@@ -799,7 +799,7 @@ fn on_a_list(s: Screen) -> Kept {
         Screen::Transmit(_) | Screen::TxRefused(_) | Screen::Emergency(_) | Screen::ExtendTx(_) => FIXED,
         Screen::Scope(_) | Screen::Probe(_) | Screen::Crossband(_) | Screen::Squelch(_) | Screen::Fox(_) | Screen::Alert(_) => FIXED,
         Screen::Group(_) | Screen::Setup(_) | Screen::Pin(_) | Screen::Info(_) | Screen::KeyTest(_) | Screen::Link(_) | Screen::Coming(_) => FIXED,
-        Screen::PosEntry(_) | Screen::AutoReply(_) | Screen::SmartBeacon(_) | Screen::Permit(_) => FIXED,
+        Screen::PosEntry(_) | Screen::AutoReply(_) | Screen::SmartBeacon(_) | Screen::Permit(_) | Screen::Weather(_) => FIXED,
     }
 }
 

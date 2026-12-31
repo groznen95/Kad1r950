@@ -146,7 +146,11 @@ fn what_idx(r: &mut Rng) -> (u8, u16) {
 /// A request a PC might send, then mutated now and then: (type, payload).
 fn request(r: &mut Rng) -> (u8, Vec<u8>) {
     let seeds = seeds();
-    let ty = *r.pick(&TYPES);
+    // the PC's own two share a place: the list's length, so every other case, stays as it was
+    let ty = match *r.pick(&TYPES) {
+        msg::PLANES if r.one_in(2) => msg::WEATHER,
+        t => t,
+    };
     let mut p = match ty {
         msg::READ => {
             let (w, idx) = what_idx(r);

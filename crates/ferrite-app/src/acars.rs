@@ -157,11 +157,16 @@ impl Plane {
 
 /// The aircraft kept: a new one takes the place of the one heard longest ago.
 pub const PLANES: usize = 20;
+/// The airports whose weather is kept, and the longest text of one.
+pub const AIRPORTS: usize = 5;
+pub const WEATHER: usize = 230;
 
 /// The messages heard since power-on.
 pub struct AcarsLive {
     log: RefCell<AcarsLog>,
     planes: RefCell<[Plane; PLANES]>,
+    /// Airports' weather from the PC: the airport and the time, then a line each.
+    weather: RefCell<[ferrite_ui::text::Buf<WEATHER>; AIRPORTS]>,
 }
 
 impl Default for AcarsLive {
@@ -173,7 +178,7 @@ impl Default for AcarsLive {
 impl AcarsLive {
     pub const fn new() -> Self {
         const NONE: Plane = Plane { key: 0, name: [0; 8], net: None, pos: crate::data::Pos { lat: 0, lon: 0 }, at_s: 0 };
-        AcarsLive { log: RefCell::new(Log::new()), planes: RefCell::new([NONE; PLANES]) }
+        AcarsLive { log: RefCell::new(Log::new()), planes: RefCell::new([NONE; PLANES]), weather: RefCell::new([const { ferrite_ui::text::Buf::new() }; AIRPORTS]) }
     }
 
     /// A frame's bytes after SOH, heard at `now_s` on `freq` (ACARS-2.1). A frame that doesn't parse is
@@ -231,6 +236,20 @@ impl AcarsLive {
 
     pub fn planes(&self) -> impl Iterator<Item = Plane> + '_ {
         (0..PLANES).map(|i| self.planes.borrow()[i]).filter(|p| p.key != 0)
+    }
+
+    /// How many airports' weather is here (the PC sends them from the first on).
+    pub fn airports(&self) -> usize {
+        self.weather.borrow().iter().take_while(|t| !t.is_empty()).count()
+    }
+
+    pub fn weather(&self, i: u8) -> ferrite_ui::text::Buf<WEATHER> {
+        self.weather.borrow().get(i as usize).copied().unwrap_or_default()
+    }
+
+    /// Airport `i`'s weather; an empty one takes it off. False: no such place.
+    pub fn set_weather(&self, i: u8, text: &[u8]) -> bool {
+        self.weather.borrow_mut().get_mut(i as usize).map(|t| t.set(text)).is_some()
     }
 
     /// Time passes: a message whose last block is overdue is kept as it is (ACARS-2.4).

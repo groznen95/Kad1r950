@@ -236,11 +236,27 @@ pub(crate) fn follow_tick(app: &mut App, st: &impl ChannelStore) {
         b"" => tag(lab.tag).as_bytes(), // (a few meanings are too long for the line)
         at => at,
     };
-    app.show_toast(title(&m), body, true);
+    told(app, title(&m), body);
+}
+
+/// The toast with the alert tone, the screen lit.
+fn told(app: &mut App, who: &[u8], what: &[u8]) {
+    app.show_toast(who, what, true);
     app.wake(app.now);
     if app.set.alert_tones {
         app.out.push(ferrite_core::msg::RadioCmd::Beep { hz: crate::ALERT_HZ, ms: crate::ALERT_MS });
     }
+}
+
+/// The PC says aircraft `key` is worth a look (near, or the flight waited for): as a message of the flight followed.
+pub(crate) fn plane_near(app: &mut App, st: &impl ChannelStore, key: u16) {
+    let Some(p) = st.data().acars().and_then(|a| a.planes().find(|p| p.key == key)) else { return };
+    let mut b = Buf::new();
+    if let Some(f) = st.data().fix() {
+        let (m, deg) = dist_bearing(f.pos, p.pos);
+        place_text(m, deg, app.set.units, &mut b);
+    }
+    told(app, p.name(), b.as_bytes());
 }
 
 /// The frequency picked (ACARS-3), as "131.550"; the active slot's (ACARS-3.1) after its name, "Slot A 131.125", so

@@ -146,6 +146,7 @@ pub(crate) mod table;
 pub mod text;
 pub mod sstv;
 pub mod fox;
+pub mod weather;
 pub mod tones;
 pub mod transmit;
 pub mod value;
@@ -249,6 +250,8 @@ pub enum Screen {
     Acars(acars::Acars),
     /// Fox hunt (MENU 0 4 7): the active slot's signal level, big, with its peak and history.
     Fox(fox::Fox),
+    /// The airports' weather, from a PC.
+    Weather(weather::Weather),
 }
 
 /// Runs `$e` with `$s` bound to the screen's state: the one place that lists every variant.
@@ -317,6 +320,7 @@ macro_rules! each {
             Screen::Sstv($s) => $e,
             Screen::Acars($s) => $e,
             Screen::Fox($s) => $e,
+            Screen::Weather($s) => $e,
         }
     };
 }

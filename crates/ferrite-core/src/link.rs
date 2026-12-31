@@ -210,10 +210,13 @@ pub mod msg {
     /// reason when it can't.
     pub const SCOPE: u8 = 0x3C;
     /// Aircraft near here for the map, from the PC (this build's own, no other Ferrite's: far from the numbers it gives out):
-    /// flags (1: show the map, from the home or the ACARS screen), then up to 8 of [`super::PLANE`] bytes: flight and registration (8 characters each, 0-padded),
+    /// flags (1: show the map, from the home or the ACARS screen; 2: beep and name the first one here), then up to 8 of [`super::PLANE`] bytes: flight and registration (8 characters each, 0-padded),
     /// latitude, longitude (i32 each, 1e-7 degree), altitude (i16, 10 m), speed (u16, km/h). One not sent again goes off
     /// the map in a few minutes.
     pub const PLANES: u8 = 0x6F;
+    /// An airport's weather from the PC (this build's own, as [`PLANES`]): which (u8, 0-4; +0x80 shows the page, where
+    /// [`PLANES`] may), then up to 230 bytes in Windows-1251: the airport and the time, then a line each (b'\n' between). None: gone.
+    pub const WEATHER: u8 = 0x6E;
     /// Events this session wants pushed (LINK-46): a [`super::event`] mask (0 ends them), then optionally the UI's
     /// least gap in 100 ms units and flags ([`super::event::RENEW`]). Answer: the mask, the Live View dictionary's
     /// version, the next UI sequence number.
