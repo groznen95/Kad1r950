@@ -6,6 +6,9 @@
 //! up), and a line's parts between " \u{b7} " are phrases of their own. "12 min \u{b7} 3 new" needs `# min` and `# new`.
 
 #[cfg(feature = "ru")]
+use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
+
+#[cfg(feature = "ru")]
 include!(concat!(env!("OUT_DIR"), "/ru.rs"));
 
 // 0 7 3 6: English instead. The radio: one global of the UI task's; on the PC one per thread, as `theme`.
@@ -115,11 +118,27 @@ pub fn tr<'a>(s: &'a [u8], f: &crate::font4::Font4) -> &'a [u8] {
     if (s.len() < 2 && s != b"m") || s.len() > RU_MAX.max(LINE) || s.windows(2).any(|w| matches!(w, [0xD0 | 0xD1, 0x80..=0xBF])) || !f.has('я') || english() || crate::names::FONTS.iter().any(|n| core::ptr::eq(*n, f)) {
         return s;
     }
-    if let Some(t) = find(hash(s)).filter(|_| s.len() <= RU_MAX) {
+    let h = hash(s);
+    let none = &NONE[h as usize % NONE.len()];
+    if none.load(Relaxed) == h {
+        return s;
+    }
+    if let Some(t) = find(h).filter(|_| s.len() <= RU_MAX) {
         return t.as_bytes();
     }
-    if s.len() <= LINE && s.iter().any(u8::is_ascii_alphabetic) { phrase::line(s) } else { s }
+    if s.len() > LINE || !s.iter().any(u8::is_ascii_alphabetic) {
+        return s;
+    }
+    phrase::line(s, h).unwrap_or_else(|| {
+        none.store(h, Relaxed);
+        s
+    })
 }
+
+/// The hashes of texts last found to have no Russian (a channel's name, a callsign, NFM), each in its place: a text is
+/// measured and drawn several times a redraw, and trying every phrase on it each time held the menus up.
+#[cfg(feature = "ru")]
+static NONE: [AtomicU32; 128] = [const { AtomicU32::new(0) }; 128];
 
 /// The longest line looked up as phrases, and its Russian's room.
 #[cfg(feature = "ru")]
@@ -136,6 +155,8 @@ mod phrase {
     /// cuts and draws a text before it gets that far.
     struct Kept {
         next: usize,
+        /// The hash of the English each was last put together from, and of the line.
+        from: [u32; KEEP],
         of: [u32; KEEP],
         len: [u8; KEEP],
         text: [[u8; ROOM]; KEEP],
@@ -146,7 +167,7 @@ mod phrase {
     unsafe impl Sync for Ui {}
     impl Ui {
         const fn new() -> Ui {
-            Ui(UnsafeCell::new(Kept { next: 0, of: [0; KEEP], len: [0; KEEP], text: [[0; ROOM]; KEEP] }))
+            Ui(UnsafeCell::new(Kept { next: 0, from: [0; KEEP], of: [0; KEEP], len: [0; KEEP], text: [[0; ROOM]; KEEP] }))
         }
     }
     #[cfg(not(any(test, feature = "std")))]
@@ -175,7 +196,11 @@ mod phrase {
     }
 
     #[inline(never)]
-    pub fn line(s: &[u8]) -> &[u8] {
+    /// `s`, whose hash is `h`, in Russian; None: nothing in it is known.
+    pub fn line(s: &[u8], h: u32) -> Option<&'static [u8]> {
+        if let Some(t) = kept(h) {
+            return Some(t);
+        }
         let mut o = Out { n: 0, b: [0; ROOM], full: false };
         let (mut rest, mut any) = (s, false);
         loop {
@@ -186,14 +211,29 @@ mod phrase {
             o.put(b" \xC2\xB7 ");
             rest = &rest[i + 4..];
         }
-        if !any || o.full { s } else { keep(&o.b[..o.n]) }
+        (any && !o.full).then(|| keep(&o.b[..o.n], h))
     }
 
-    fn keep(t: &[u8]) -> &'static [u8] {
+    fn state() -> *mut Kept {
         #[cfg(not(any(test, feature = "std")))]
-        let k = KEPT.0.get();
+        return KEPT.0.get();
         #[cfg(any(test, feature = "std"))]
-        let k = KEPT.with(|k| k.0.get());
+        KEPT.with(|k| k.0.get())
+    }
+
+    /// The line put together from the English whose hash is `from`, while it is kept.
+    fn kept(from: u32) -> Option<&'static [u8]> {
+        let k = state();
+        // SAFETY: as in `keep`.
+        unsafe {
+            let i = (0..KEEP).find(|&i| (*k).from[i] == from && (*k).len[i] > 0)?;
+            let at: *const u8 = (&raw const (*k).text[i]).cast();
+            Some(core::slice::from_raw_parts(at, (*k).len[i] as usize))
+        }
+    }
+
+    fn keep(t: &[u8], from: u32) -> &'static [u8] {
+        let k = state();
         let h = hash(t);
         // SAFETY: one task, and nothing here runs while another reference to the state is used for writing. A returned
         // line's bytes change only after KEEP - 1 newer ones (its caller has drawn it), and are always initialized.
@@ -206,6 +246,7 @@ mod phrase {
                 (&mut (*k).text)[i][..t.len()].copy_from_slice(t);
                 i
             });
+            (*k).from[i] = from;
             let at: *const u8 = (&raw const (*k).text[i]).cast();
             core::slice::from_raw_parts(at, t.len())
         }
@@ -332,6 +373,23 @@ pub fn tr<'a>(s: &'a [u8], _: &crate::font4::Font4) -> &'a [u8] {
 mod tests {
     use super::tr;
     use crate::fonts::BODY;
+
+    /// What is remembered of a look-up changes nothing: asked again, after more texts than are kept, in English and back.
+    #[test]
+    fn remembered() {
+        let t = |s: &str| std::string::String::from_utf8(tr(s.as_bytes(), &BODY).to_vec()).unwrap();
+        for _ in 0..3 {
+            for i in 0..300 {
+                assert_eq!(t(&std::format!("LPD {i}")), std::format!("LPD {i}"));
+                assert_eq!(t(&std::format!("{i} min")), std::format!("{i} мин"));
+                assert_eq!(t(&std::format!("{i} min")), std::format!("{i} мин"));
+            }
+            super::set_english(true);
+            assert_eq!(t("299 min"), "299 min");
+            super::set_english(false);
+            assert_eq!((t("299 min").as_str(), t("Squelch").as_str()), ("299 мин", "Шумодав"));
+        }
+    }
 
     /// Whole labels only, in fonts that have the letters; every Russian letter is in the fonts.
     #[test]

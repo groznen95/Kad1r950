@@ -87,9 +87,11 @@ pub struct Map {
     pub lost: bool,
     /// "Slot A or B?" over the map (OK on a channel with the APRS slot active): 0 closed, else 1 + the slot marked.
     pub ask: u8,
+    /// The one picked is an aircraft from the PC, as last drawn: it has no message for OK to open.
+    pub net: bool,
 }
 
-crate::screens::shared::mix_fields!(Map { show, zoom, sel, lost, ask });
+crate::screens::shared::mix_fields!(Map { show, zoom, sel, lost, ask, net });
 
 /// Where the middle is, and the second it is ([`App::up_s`]).
 type At = (Pos, u32);
@@ -202,7 +204,7 @@ fn each(store: &impl ChannelStore, show: u8, near: &NearList, (here, now_s): At,
 impl Map {
     /// Both, the scale to fit, the nearest picked.
     pub fn new() -> Map {
-        Map { show: BOTH, zoom: 0, sel: Pick::NONE, lost: false, ask: 0 }
+        Map { show: BOTH, zoom: 0, sel: Pick::NONE, lost: false, ask: 0, net: false }
     }
 
     /// From the heard list: the stations, `call` picked.
@@ -339,6 +341,10 @@ impl Map {
             t[T_NAME].set(p.name());
             if let Some((alt, kmh)) = p.net {
                 let _ = uwrite!(t[T_MORE], "{} m, {} km/h", alt as i32 * 10, kmh);
+                if text4_width(t[T_MORE].as_bytes(), &BODY) > TEXT_AT[T_MORE].1 {
+                    t[T_MORE].clear(); // the radios with a narrower place for it: the altitude alone
+                    let _ = uwrite!(t[T_MORE], "{} m", alt as i32 * 10);
+                }
             } else {
                 age_text(app.up_s().wrapping_sub(p.at_s), &mut b);
                 let _ = uwrite!(t[T_MORE], "{} ago", Txt(b.as_bytes()));
@@ -721,7 +727,7 @@ impl View for Map {
         };
         // while it asks, the map under the box waits (as under the alarm picker, SAT-12.1)
         let up = self.ask != 0 && app.drawn.hash[R_HELP] != 0;
-        let me = Map { lost: false, ask: 0, ..self };
+        let me = Map { lost: false, ask: 0, net: false, ..self };
         // (DISP-31: the picked station's age changes between clock minutes)
         let age = me.station(cx.store).filter(|_| !me.sel.chan).map_or(0, |(i, s)| ages(i..i + 1, |_| Some(s.ago_s)));
         // the aircraft: the picked one's age, and each one's place and whether it has grown old
@@ -734,6 +740,9 @@ impl View for Map {
         if !up && app.gate((me, cx.store.data().version(), cx.store.chan_version(), (cx.dev.clock_min, age, air), at, app.set.units, app.set.show_hidden)) {
             let near = self.near(&mut app.near_list, cx.store, app.set.show_hidden);
             draw(me, app, lcd, cx, &near, at);
+        }
+        if let Screen::Map(m) = &mut app.screen {
+            m.net = m.plane(cx.store).is_some_and(|p| p.net.is_some());
         }
         // once the map is whole (a key can stop its drawing), and still on the channel asked about
         if let Screen::Map(Map { ask: ask @ 1.., .. }) = app.screen {
@@ -749,7 +758,7 @@ impl View for Map {
         } else if self.ask != 0 {
             hints!("OK" "Tune", UD "Choose", "BACK" "Cancel")
         } else if self.show == AIRCRAFT {
-            if self.sel == Pick::NONE { hints!(UD "Zoom", "BACK" "Back") } else { hints!("OK" "Open", UD "Zoom", "BACK" "Back") }
+            if self.sel == Pick::NONE || self.net { hints!(UD "Zoom", "BACK" "Back") } else { hints!("OK" "Open", UD "Zoom", "BACK" "Back") }
         } else if self.sel == Pick::NONE {
             hints!(UD "Zoom", "#" "Filter")
         } else if self.sel.chan {

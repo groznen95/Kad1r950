@@ -14,6 +14,7 @@ use ferrite_ui::gfx::*;
 use ferrite_ui::panel::{Panel, W};
 use ferrite_ui::text::Buf;
 use ferrite_ui::widgets as w;
+use ufmt::uwrite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Weather {
@@ -22,6 +23,9 @@ pub struct Weather {
 
 /// The heading's height, over the lines.
 const HEAD: i32 = 26;
+/// The column of the lines' names, and the room over and under a line.
+const NAMES: i32 = 88;
+const GAP: i32 = 4;
 
 impl Weather {
     fn step(self, app: &mut App, d: i32, st: &impl ChannelStore) {
@@ -68,16 +72,35 @@ impl View for Weather {
         if text.is_empty() {
             return app.empty(lcd, b"No weather yet", b"A computer sends it");
         }
-        if !app.dirty(R_TOP, Mix::new().b(text.as_bytes()).get()) {
+        let airports = cx.store.data().acars().map_or(1, |a| a.airports());
+        if !app.dirty(R_TOP, Mix::new().n(self.at as u32).n(airports as u32).b(text.as_bytes()).get()) {
             return;
         }
         let mut lines = text.as_bytes().split(|&c| c == b'\n');
         let _own = ferrite_ui::tr::as_is();
-        let mut y = w::SBAR_H + 4;
-        w::field(lcd, 8, W - 16, y, y + HEAD - 6, y + 15, lines.next().unwrap_or_default(), const { &w::st(&BODY_B, TEXT, BG, Align::Left) });
+        let mut page = Buf::<8>::new();
+        let _ = uwrite!(page, "{}/{}", self.at + 1, airports as u8);
+        let right = text4_width(page.as_bytes(), &BODY);
+        let mut y = w::SBAR_H;
+        w::field(lcd, W - 8 - right, right, y + 2, y + HEAD - 2, y + 17, page.as_bytes(), const { &w::st(&BODY, SUB, BG, Align::Left) });
+        w::field(lcd, 8, W - 24 - right, y + 2, y + HEAD - 2, y + 17, lines.next().unwrap_or_default(), const { &w::st(&BODY_B, TEXT, BG, Align::Left) });
         y += HEAD;
+        // a line's first word names it: in a column of its own, the rest beside it
         for l in lines {
-            y += super::log::wrap(lcd, 8, y, W - 16, w::HINT_Y - 2, l, TEXT) * super::log::LS.0;
+            lcd.fill(0, y, W, 1, LINE);
+            y += GAP;
+            let (name, rest) = l.iter().position(|&c| c == b' ').map_or((&b""[..], l), |i| (&l[..i], &l[i + 1..]));
+            let name = name.strip_suffix(b":").unwrap_or(name);
+            let (x, rest) = if name.is_empty() || text4_width(name, &BODY) > NAMES - 8 {
+                (8, l)
+            } else {
+                super::log::wrap(lcd, 8, y, NAMES - 8, w::HINT_Y - 2, name, SUB);
+                (8 + NAMES, rest)
+            };
+            y += super::log::wrap(lcd, x, y, W - 8 - x, w::HINT_Y - 2, rest, TEXT) * super::log::LS.0 + GAP;
+            if y + super::log::LS.0 > w::HINT_Y - 2 {
+                break;
+            }
         }
     }
 

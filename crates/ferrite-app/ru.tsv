@@ -439,7 +439,7 @@ OK saves it.	OK: сохранить.
 Crosses 64 MHz: a scan of it is refused (SCAN-14)	Через 64 МГц: скан невозможен
 Spans more than one band	Шире одного диапазона
 On: transmit outside the amateur bands too. Warns first.	Запрет РФ остается всегда.
-Slow rate under the slow speed, fast rate from the fast speed; a turn beacons sooner.	Медленно - реже, быстро - чаще; на повороте маяк раньше.
+Slow rate under the slow speed, fast rate from the fast speed; a turn beacons sooner.	Медленно - реже, быстро - чаще, поворот - сразу.
 Used when the beacon mode is Smart.	Когда режим маяка: Умный.
 Year, month, day, hour, minute: 202610081430. Local time.	Год, месяц, день, час, минута: 202610081430. Местное время.
 The capcode's digits. Empty keeps every capcode.	Цифры капкода. Пусто: все капкоды.

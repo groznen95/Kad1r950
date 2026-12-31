@@ -262,6 +262,8 @@ class Radio(threading.Thread):
         self.listeners = []  # a deque of PCM pieces for each page listening
         self.ble = None  # the page's Bluetooth
         self.seen = -HERE  # when the page last asked: without it the cable is left to others
+        self.opened, self.changed = threading.Event(), threading.Event()  # the page is there; it asks for other aircraft
+        self.on = False
         self.radius, self.flight, self.near = 0, "", None  # to tell of; the aircraft to tell of now
         self.weather, self.show_weather, self.new_weather = [], False, threading.Event()
 
@@ -317,31 +319,42 @@ class Radio(threading.Thread):
     def watched(self):
         return time.monotonic() - self.seen < HERE
 
+    def touch(self):
+        self.seen = time.monotonic()
+        self.opened.set()
+
+    def await_page(self):
+        while not self.watched():
+            self.opened.clear()
+            self.opened.wait()
+
     def run(self):
         while True:
-            if not self.watched():
-                self.state = "Ищу кабель"
-                time.sleep(0.5)
-                continue
+            self.await_page()
             specs = [self.spec] if self.spec else [p for w in ("wchusbserial", "usbserial", "SLAB_USB") for p in glob.glob("/dev/cu.%s*" % w)]
             if not specs and self.ble:
                 specs = [self.ble]
             if not specs:
-                self.state = "Кабель не найден"
+                self.state = "Рация не подключена"
+                time.sleep(0.3)
+                continue
             for spec in specs:
                 try:
                     self.connect(spec)
                     self.state = "Рация подключена" + (" по Bluetooth" if self.port.slow else "")
+                    self.on = True
                     self.talk()
+                    self.state = "Ищу кабель"
                 except (OSError, ValueError, termios.error) as e:
                     self.state = "Нет связи с рацией: %s" % e
                 finally:
+                    self.on = False
                     if self.port:
                         self.port.close()
                         self.port = None
                     if self.ble and not self.ble.open:
                         self.ble = None
-            time.sleep(2)
+            time.sleep(1)
 
     def talk(self):
         playing, beat, self.note = False, 0.0, ""
@@ -390,8 +403,7 @@ def get(url, most=8 << 20):
 def fetch_weather(radio):
     """The airports' weather every 10 minutes, the nearest to the place picked first."""
     while True:
-        while not radio.watched():
-            time.sleep(1)
+        radio.await_page()
         wait = 60
         try:
             raw = get(METAR + ",".join(AIRPORTS), 1 << 16).decode("ascii", "replace")
@@ -417,50 +429,67 @@ def fetch(radio):
     """The aircraft around the place picked, every 10 s."""
     told = {}
     while True:
-        where, wait = radio.where, 1
-        if where and radio.watched():
-            wait = 10
+        radio.await_page()
+        radio.changed.clear()
+        where = radio.where
+        if where:
             for url in SOURCES:
                 try:
                     planes = nearest(json.loads(get(url.format(*where))), *where)
+                except (OSError, ValueError, AttributeError):
+                    radio.source = "Нет данных о самолётах: проверьте интернет"
+                    continue
+                if radio.where == where:
                     radio.near = worth(planes, radio.radius, radio.flight, told, time.monotonic()) or radio.near
                     planes.sort(key=lambda p: not (is_flight(p, radio.flight) or p is radio.near))  # these always go
                     radio.planes = sorted(planes[:ON_MAP], key=lambda p: p["km"])
                     radio.source = url.split("/")[2]
                     radio.fresh.set()
-                    break
-                except (OSError, ValueError, AttributeError) as e:
-                    radio.source = "нет данных (%s)" % e
-        until = time.monotonic() + wait
-        while time.monotonic() < until and radio.where == where:
-            time.sleep(0.2)
+                break
+        time.sleep(1)  # the sources are free: no faster than this, whatever is pressed
+        radio.changed.wait(9)
 
 
 PAGE = """<!DOCTYPE html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Рация</title><style>
-:root{color-scheme:light dark}body{font:16px system-ui;max-width:44rem;margin:2rem auto;padding:0 1rem}
-section{margin:1.5rem 0}button,select,input{font:inherit;padding:.4rem .7rem}input{width:7rem}
-table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.3rem .5rem;border-bottom:1px solid #8884}
-td:nth-child(n+3),th:nth-child(n+3){text-align:right}#weather p{white-space:pre-line}</style>
-<h1>Рация</h1><p id=state role=status></p><p id=note role=alert></p>
-<p><button id=ble>Подключить по Bluetooth</button> <span id=blestate role=status></span></p>
-<section><h2>Звук</h2><button id=play>Слушать</button> <label>Громкость <input id=vol type=range min=0 max=2 step=.05 value=1></label></section>
-<section><h2>Самолёты</h2><p><label>Место <select id=city><option value="">выберите<option value="55.75,37.62">Москва<option value="43.32,45.70">Грозный<option value=own>координаты</select></label>
-<span id=own hidden><label>Широта <input id=lat inputmode=decimal></label> <label>Долгота <input id=lon inputmode=decimal></label> <button id=set>Задать</button></span></p>
-<p><label>Сигнал на рации, если ближе <input id=radius inputmode=numeric> км</label> <label>или появился рейс <input id=flight placeholder=SU1234></label> <button id=watch>Запомнить</button></p>
-<p><button id=map>Показать карту на рации</button> <span id=src></span></p>
-<table><thead><tr><th>Рейс<th>Борт<th>Км<th>Высота, м<th>Км/ч</thead><tbody id=list></tbody></table></section>
-<section><h2>Погода</h2><p><button id=wx>Показать погоду на рации</button></p><div id=weather></div></section>
+:root{color-scheme:light dark;--line:#8883;--dim:light-dark(#5c5c5c,#a3a3a3);--on:light-dark(#0b57d0,#8ab4f8);--good:light-dark(#18794e,#5bd38d);--bad:light-dark(#b3261e,#ffb4ab)}
+body{font:16px/1.45 system-ui;max-width:46rem;margin:1.5rem auto 3rem;padding:0 1rem}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem;margin:0 0 .6rem}p{margin:.6rem 0}
+section{margin-top:1.2rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center}
+button,select,input{font:inherit;padding:.4rem .7rem}input:not([type=range]){width:7rem;box-sizing:border-box}
+[hidden]{display:none!important}.dim{color:var(--dim)}
+#state::before{content:"";display:inline-block;width:.65rem;height:.65rem;border-radius:50%;margin-right:.5rem;background:var(--dim)}#state.on::before{background:var(--good)}
+#note{color:var(--bad)}#note:empty{display:none}
+#scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:.35rem .5rem;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:500;color:var(--dim)}
+td:nth-child(n+3),th:nth-child(n+3){text-align:right}.hit td{font-weight:600;color:var(--on)}
+#weather{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:1rem 1.5rem}#weather p{margin:0;white-space:pre-line}</style>
+<h1>Рация</h1>
+<div class=row><p id=state role=status>Подключаюсь к программе…</p><button id=ble>Подключить по Bluetooth</button><span id=blestate role=status class=dim></span></div>
+<p id=note role=alert></p>
+<section><h2>Звук</h2><div class=row><button id=play>Слушать</button><label class=row>Громкость <input id=vol type=range min=0 max=2 step=.05 value=1></label></div></section>
+<section><h2>Самолёты</h2><div class=row><label>Место <select id=city><option value="">выберите<option value="55.75,37.62">Москва<option value="43.32,45.70">Грозный<option value=own>координаты</select></label>
+<span id=own class=row hidden><label>Широта <input id=lat inputmode=decimal></label><label>Долгота <input id=lon inputmode=decimal></label><button id=set>Задать</button></span>
+<button id=map class=radio>Показать карту на рации</button></div>
+<div class=row style="margin-top:.6rem"><label>Сигнал, если ближе <input id=radius inputmode=decimal> км</label><label>или появился рейс <input id=flight placeholder=SU1234 maxlength=12 autocapitalize=characters spellcheck=false></label></div>
+<p id=watching class=dim role=status></p>
+<div id=scroll><table id=table hidden><thead><tr><th>Рейс<th>Борт<th>Км<th>Высота, м<th>Км/ч</thead><tbody id=list></tbody></table></div><p id=src class=dim></p></section>
+<section><h2>Погода</h2><div id=weather></div><p><button id=wx class=radio>Показать погоду на рации</button></p></section>
 <script>
-const $=i=>document.getElementById(i),post=o=>fetch('/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
-const place=v=>{const[a,b]=v.split(',').map(Number);if(!v||!(Math.abs(a)<=90&&Math.abs(b)<=180))return $('note').textContent='Проверьте координаты';
- localStorage.place=v;post({where:[a,b]})};
+const $=i=>document.getElementById(i),put=(i,t)=>{if($(i).textContent!=t)$(i).textContent=t};
+const post=async o=>{try{await fetch('/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)})}catch(e){}tick()};
+let wrong='';
+const place=v=>{const[a,b]=v.split(',').map(Number);if(!v||!(Math.abs(a)<=90&&Math.abs(b)<=180)){wrong='Проверьте координаты';return tick()}
+ wrong='';localStorage.place=v;post({where:[a,b]})};
 const num=i=>$(i).value.trim().replace(',','.');
 $('city').onchange=e=>{const v=e.target.value;$('own').hidden=v!='own';if(v&&v!='own')place(v)};
 $('set').onclick=()=>place((num('lat')||'x')+','+(num('lon')||'x'));
-$('wx').onclick=()=>post({weather:true});
-const watch=()=>{const r=num('radius').replace(/[^0-9.]/g,'')||'0',f=$('flight').value.trim();$('radius').value=r=='0'?'':r;localStorage.radius=r;localStorage.flight=f;post({radius:r,flight:f})};
-$('watch').onclick=watch;if(localStorage.radius!==undefined){$('radius').value=localStorage.radius=='0'?'':localStorage.radius;$('flight').value=localStorage.flight||'';watch()}
-$('ble').onclick=async()=>{const say=m=>{$('blestate').textContent=m};
+$('wx').onclick=()=>post({weather:true});$('map').onclick=()=>post({show:true});
+const watch=()=>{const r=Math.min(300,parseFloat(num('radius'))||0),f=$('flight').value.trim().toUpperCase();$('radius').value=r>0?r:'';$('flight').value=f;
+ const w=[];if(r>0)w.push('самолёт ближе '+r+' км');if(f)w.push('рейс '+f);put('watching',w.length?'Рация подаст сигнал: '+w.join(' или ')+'.':'Сигнал выключен.');
+ localStorage.radius=r;localStorage.flight=f;post({radius:r,flight:f})};
+$('radius').onchange=$('flight').onchange=watch;
+$('ble').onclick=async()=>{const say=m=>put('blestate',m);
  if(!navigator.bluetooth)return say('Этот браузер не умеет Bluetooth. Откройте страницу в Chrome или Edge.');
  let dev;try{dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'walkie-talkie'},{services:[0xffe0]}],optionalServices:[0xffe0]});
   say('Подключаюсь…');const c=await(await(await dev.gatt.connect()).getPrimaryService(0xffe0)).getCharacteristic(0xffe1),off=new AbortController;
@@ -471,11 +500,9 @@ $('ble').onclick=async()=>{const say=m=>{$('blestate').textContent=m};
   for(;;){const{done,value}=await r.read();if(done)break;for(let i=0;i<value.length;i+=20)await c.writeValueWithoutResponse(value.slice(i,i+20))}
  }catch(e){if(e.name=='NotFoundError')return say('Рация не выбрана.')}
  if(dev&&dev.gatt.connected)dev.gatt.disconnect();$('ble').disabled=false;say('Bluetooth отключён.')};
-$('map').onclick=()=>post({show:true});
-if(localStorage.place){const v=localStorage.place,c=$('city');c.value=v;if(c.value!=v){c.value='own';$('own').hidden=false;[$('lat').value,$('lon').value]=v.split(',')}place(v)}
 addEventListener('pagehide',()=>navigator.sendBeacon('/bye'));
 let ctx,gain,stop;
-$('vol').oninput=()=>{if(gain)gain.gain.value=$('vol').value};
+$('vol').value=localStorage.vol||1;$('vol').oninput=()=>{localStorage.vol=$('vol').value;if(gain)gain.gain.value=$('vol').value};
 $('play').onclick=async()=>{if(stop)return stop.abort();
  stop=new AbortController;$('play').textContent='Остановить';ctx=new AudioContext;gain=ctx.createGain();gain.gain.value=$('vol').value;gain.connect(ctx.destination);
  let at=0,left=new Uint8Array;
@@ -487,10 +514,19 @@ $('play').onclick=async()=>{if(stop)return stop.abort();
    if(at<ctx.currentTime)at=ctx.currentTime+.15;
    const s=ctx.createBufferSource();s.buffer=a;s.connect(gain);s.start(at);at+=n/12000}}catch(e){}
  ctx.close();gain=stop=null;$('play').textContent='Слушать'};
-const tick=async()=>{try{const s=await(await fetch('/state')).json();$('state').textContent=s.state;$('note').textContent=s.note;$('src').textContent=s.source?'Источник: '+s.source:'';
- $('list').replaceChildren(...s.planes.map(p=>{const r=document.createElement('tr');for(const v of[p.flight||'—',p.reg,p.km,p.alt,p.kmh])r.insertCell().textContent=v;return r}));
- $('weather').replaceChildren(...s.weather.map(w=>{const p=document.createElement('p');p.textContent=w;return p}))
- }catch(e){$('state').textContent='Программа на Mac остановлена'}setTimeout(tick,2000)};tick()
+let timer,last='';
+const draw=s=>{put('state',s.state);$('state').className=s.on?'on':'';put('note',wrong||s.note);$('ble').hidden=s.on&&!s.state.includes('Bluetooth');
+ for(const b of document.querySelectorAll('.radio')){b.disabled=!s.on||b.id=='map'&&!s.where;b.title=s.on?'':'Сначала подключите рацию'}
+ $('table').hidden=!s.planes.length;
+ put('src',!s.where?'Выберите место, и здесь появятся самолёты вокруг него.':!s.source?'Загружаю…':s.planes.length?'Источник: '+s.source:s.source.includes('.')?'Рядом никто не летит. Источник: '+s.source:s.source);
+ const cell=n=>typeof n=='number'?n.toLocaleString('ru'):n||'—';
+ $('list').replaceChildren(...s.planes.map(p=>{const r=document.createElement('tr');if(p.hit)r.className='hit';for(const v of[p.flight,p.reg,p.km,p.alt,p.kmh])r.insertCell().textContent=cell(v);return r}));
+ $('weather').replaceChildren(...(s.weather.length?s.weather:['Загружаю…']).map(w=>{const p=document.createElement('p'),[h,...t]=w.split('\\n'),b=document.createElement(t.length?'b':'span');b.textContent=h;p.append(b,t.length?'\\n'+t.join('\\n'):'');return p}))};
+const tick=async()=>{clearTimeout(timer);try{const t=await(await fetch('/state')).text();if(t+wrong!=last){last=t+wrong;draw(JSON.parse(t))}}
+ catch(e){last='';put('state','Программа на Mac остановлена');$('state').className=''}clearTimeout(timer);timer=setTimeout(tick,500)};
+document.onvisibilitychange=()=>document.hidden||tick();
+$('radius').value=localStorage.radius>0?localStorage.radius:'';$('flight').value=localStorage.flight||'';watch();
+if(localStorage.place){const v=localStorage.place,c=$('city');c.value=v;if(c.value!=v){c.value='own';$('own').hidden=false;[$('lat').value,$('lon').value]=v.split(',')}place(v)}
 </script></html>"""
 
 
@@ -520,8 +556,10 @@ def handler(radio):
             if self.path == "/":
                 self.give("text/html; charset=utf-8", PAGE.encode())
             elif self.path == "/state":
-                radio.seen = time.monotonic()
-                s = {"state": radio.state, "note": radio.note, "planes": radio.planes, "source": radio.source, "weather": radio.weather}
+                radio.touch()
+                planes = [dict(p, hit=is_flight(p, radio.flight) or p["km"] < radio.radius) for p in radio.planes]
+                s = {"state": radio.state, "on": radio.on, "note": radio.note, "where": radio.where, "planes": planes,
+                     "source": radio.source, "weather": radio.weather}
                 self.give("application/json", json.dumps(s).encode())
             elif self.path == "/audio":
                 self.audio()
@@ -575,23 +613,27 @@ def handler(radio):
             try:
                 body = self.rfile.read(max(0, min(int(self.headers.get("Content-Length") or 0), 1000)))
                 if self.path == "/bye":
-                    radio.seen = -HERE
+                    radio.seen = min(radio.seen, time.monotonic() - HERE + 3)  # a page only reloaded is back by then
                     return self.give("application/json", b"{}")
                 if self.path == "/ble":
                     if radio.ble:
                         radio.ble.put(body)
                     return self.give("application/json", b"{}")
                 o = json.loads(body)
+                radio.touch()
                 if "where" in o:
                     lat, lon = map(float, o["where"])
                     if not (abs(lat) <= 90 and abs(lon) <= 180):
                         raise ValueError
-                    radio.where = lat, lon
+                    if radio.where != (lat, lon):
+                        radio.where, radio.planes, radio.source = (lat, lon), [], ""
+                        radio.changed.set()
                     order(radio)
                 if "radius" in o:
                     radio.radius = max(0.0, min(300.0, float(o["radius"])))
                 if "flight" in o:
                     radio.flight = str(o["flight"])[:12]
+                    radio.changed.set()
                 if o.get("weather"):
                     radio.show_weather = True
                     radio.new_weather.set()
