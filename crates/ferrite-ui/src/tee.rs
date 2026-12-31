@@ -42,7 +42,7 @@ const HEAD: u8 = 0xC3;
 pub const VERSION: u8 = 1;
 /// What the same ops look like: a hash of a picture with every font's every character, the icons, the shapes and the
 /// themes in it (`the_look_is_pinned`).
-pub const LOOK: u16 = 0x47E4;
+pub const LOOK: u16 = 0x67B5;
 const BAND: u8 = BASE + 5;
 const END: u8 = BASE + 6;
 #[cfg(feature = "std")]

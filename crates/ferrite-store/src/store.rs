@@ -274,6 +274,11 @@ pub struct FlashStore<N: Nor, D: Data> {
     pub(crate) sats: crate::sats::SatState,
 }
 
+/// Russia's airports but Moscow's and Grozny's ([`FlashStore::seed_ru`]): "#zone", then a line each, the name, the place
+/// in 1/1000 degree and what is on which kHz. Two lists were compared (OurAirports and VATRUS, Dec 31, 2026): "!" is a
+/// frequency only one of them has. None were read in the AIP itself.
+const AIRPORTS: &str = include_str!("airports.txt");
+
 impl<N: Nor, D: Data> FlashStore<N, D> {
     /// The store on `nor`, not mounted yet ([`FlashStore::mount_now`]).
     pub fn new(nor: N, extra: D) -> Self {
@@ -1886,7 +1891,8 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
 
     /// Russia: its licence-free channels by their numbers, LPD 1-68 on channels 1-68, PMR 1-8 on 101-108 and CB 1-40 on
     /// 201-240, then places on the air to listen to, receive only: on 301-308, on short wave 401-408, Moscow's airports
-    /// on 501-518 and Grozny's on 601-603. A zone each.
+    /// on 501-518 and Grozny's on 601-603. Then the other airports ([`AIRPORTS`]) from 701, a zone for each part of the
+    /// country, out of ◀▶: with a position those near are in Local, Nearby and on the map by themselves.
     fn seed_ru(&self) -> Result {
         use ferrite_app::slot::{SlotCfg, DEFAULT_CFG};
         use ferrite_core::txplan::{ru_freq, RuBand};
@@ -1935,11 +1941,27 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
             (b"Moscow App", mhz(134), 2),
         ];
         const GROZNY: [Place; 3] = [(b"GRV Tower", mhz(120) + 20_000, 2), (b"GRV Ground", mhz(119), 2), (b"GRV ATIS", mhz(127) + 20_000, 2)];
-        let zone = |name: &[u8]| self.new_zone(own_name::<16>(name).as_bytes(), &ZoneCfg { shown: true, dwell: 255, ..ZoneCfg::default() });
+        /// Where the two lists above are, by their names' first letters (1e-7 degree).
+        const AT: [(&[u8], Pos); 5] = [
+            (b"SVO", Pos { lat: 559_770_000, lon: 373_860_000 }),
+            (b"DME", Pos { lat: 554_080_000, lon: 379_060_000 }),
+            (b"VKO", Pos { lat: 555_910_000, lon: 372_610_000 }),
+            (b"ZIA", Pos { lat: 555_530_000, lon: 381_500_000 }),
+            (b"GRV", Pos { lat: 433_880_000, lon: 456_990_000 }),
+        ];
+        let zone = |name: &[u8], shown| self.new_zone(own_name::<16>(name).as_bytes(), &ZoneCfg { shown, dwell: 255, ..ZoneCfg::default() });
+        // (ATIS never stops talking: a scan would stay on it)
+        let place = |num, z, rx, mode, name: &[u8], atis, pos: Option<Pos>| {
+            let mut c = ferrite_app::chan::channel(num, z, rx, "", SlotCfg { mode, narrow: ferrite_app::slot::mode_narrow(mode), ..DEFAULT_CFG });
+            c.set_name(name);
+            c.flags |= ferrite_app::chan::FLAG_RX_ONLY | if atis { ferrite_app::chan::FLAG_SKIP } else { 0 };
+            let rec = ch_encode(&c, &[0xFF; CH_LEN]);
+            self.write_ch(num, &pos.map_or(rec, |p| ch_with_position(&rec, p)))
+        };
         let bands: [(&[u8], u16, u16, RuBand); 3] = [(b"LPD", 0, 68, RuBand::Lpd), (b"PMR", 100, 8, RuBand::Pmr), (b"CB", 200, 40, RuBand::Cb)];
         for (name, first, n, band) in bands {
             let z = self.zones.get();
-            zone(name)?;
+            zone(name, true)?;
             for k in 0..n {
                 let mut c = ferrite_app::chan::channel(first + k, z, 0, "", DEFAULT_CFG);
                 c.rx = ru_freq(band, k as u8 + 1).unwrap_or(0);
@@ -1952,14 +1974,29 @@ impl<N: Nor, D: Data> FlashStore<N, D> {
         let places: [(&[u8], u16, &[Place]); 4] = [(b"Listening", 300, &LISTEN), (b"Short wave", 400, &SHORT_WAVE), (b"Moscow air", 500, &MOSCOW), (b"Grozny air", 600, &GROZNY)];
         for (name, first, all) in places {
             let z = self.zones.get();
-            zone(name)?;
+            zone(name, true)?;
             for (num, &(name, rx, mode)) in (first..).zip(all) {
-                let mut c = ferrite_app::chan::channel(num, z, rx, "", SlotCfg { mode, narrow: ferrite_app::slot::mode_narrow(mode), ..DEFAULT_CFG });
-                c.set_name(own_name::<16>(name).as_bytes());
-                // (ATIS never stops talking: a scan would stay on it)
-                let atis = name.windows(4).any(|w| w == b"ATIS");
-                c.flags |= ferrite_app::chan::FLAG_RX_ONLY | if atis { ferrite_app::chan::FLAG_SKIP } else { 0 };
-                self.write_ch(c.num, &ch_encode(&c, &[0xFF; CH_LEN]))?;
+                let pos = AT.iter().find(|(k, _)| name.starts_with(k)).map(|a| a.1);
+                place(num, z, rx, mode, own_name::<16>(name).as_bytes(), name.windows(4).any(|w| w == b"ATIS"), pos)?;
+            }
+        }
+        let num = |s: &str| s.parse::<i32>().unwrap_or(0);
+        let (mut z, mut first, mut k) = (0, 600, 0);
+        for line in AIRPORTS.lines() {
+            if let Some(name) = line.strip_prefix('#') {
+                z = self.zones.get();
+                zone(name.as_bytes(), false)?;
+                (first, k) = (first + 100, 0);
+                continue;
+            }
+            let mut parts = line.split('|');
+            let (Some(town), Some((lat, lon))) = (parts.next(), parts.next().and_then(|p| p.split_once(' '))) else { continue };
+            let pos = Pos { lat: num(lat) * 10_000, lon: num(lon) * 10_000 };
+            for (what, khz) in parts.filter_map(|p| p.split_once(' ')) {
+                let mut b = Name::new();
+                [town, " ", what].iter().flat_map(|s| ferrite_core::name::one_byte(s.as_bytes())).for_each(|c| b.push(&[c]));
+                place(first + k, z, num(khz) as Freq10 * 100, 2, b.as_bytes(), what.starts_with("АТИС"), Some(pos))?;
+                k += 1;
             }
         }
         Ok(())

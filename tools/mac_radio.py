@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Самолёты и погода аэропортов на рации, звук с рации на Mac. Ставить ничего не нужно:
+"""Самолёты и погода аэропортов на рации, звук с рации на Mac и журнал эфира (папка Kad1r950 в домашней). Ставить ничего не нужно:
 
     python3 mac_radio.py            найти кабель, открыть страницу в браузере
     python3 mac_radio.py --quiet    не открывать страницу (для автозагрузки): она на http://127.0.0.1:7312/
@@ -10,18 +10,42 @@
 Самолёты: adsb.lol (данные ODbL), запасной источник adsb.fi. Им уходит только место с точностью до 0,1 градуса.
 Погода: сводки METAR с aviationweather.gov.
 """
-import collections, fcntl, glob, json, math, os, re, select, socket, struct, sys, termios, threading, time, tty
-import urllib.request, webbrowser
+import collections, csv, fcntl, glob, json, math, os, re, select, shutil, socket, struct, subprocess, sys, tempfile, termios, threading, time, tty
+import urllib.request, wave, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-HELLO, BAUD, PHONE_POS, AUDIO, AUDIO_DATA, PLANES, WEATHER = 0x01, 0x20, 0x37, 0x56, 0x57, 0x6F, 0x6E  # ferrite_core::link::msg
+HELLO, BAUD, PHONE_POS, AUDIO, AUDIO_DATA, PLANES, WEATHER, STATE, ACARS = 0x01, 0x20, 0x37, 0x56, 0x57, 0x6F, 0x6E, 0x34, 0x39  # ferrite_core::link::msg
 FAST = 230_400  # 115200 is too slow for the audio
 ON_MAP = 16  # of the radio's 20 places: the rest stay for aircraft heard on ACARS
 SOURCES = ("https://api.adsb.lol/v2/point/{:.1f}/{:.1f}/150", "https://opendata.adsb.fi/api/v2/lat/{:.1f}/lon/{:.1f}/dist/150")
 METAR = "https://aviationweather.gov/api/data/metar?format=raw&ids="
-AIRPORTS = {"UUWW": ("Внуково", 55.59, 37.26), "UUEE": ("Шереметьево", 55.97, 37.41), "UUDD": ("Домодедово", 55.41, 37.91),
-            "UUBW": ("Жуковский", 55.55, 38.15), "URMG": ("Грозный", 43.39, 45.70)}  # the radio keeps 5
-MOSCOW = 3 * 3600
+AIRPORTS = {k: (n.replace("_", " "), float(a), float(o)) for k, n, a, o in (x.split() for x in """
+UNAA Абакан 53.74 91.39; UHMA Анадырь 64.73 177.74; URKA Анапа 45.00 37.35; ULAA Архангельск 64.60 40.72; URWA Астрахань 46.28 48.01;
+UNBB Барнаул 53.36 83.54; UEBB Батагай 67.65 134.70; UUOB Белгород 50.64 36.59; USHQ Белоярский 63.69 66.70; UHBB Благовещенск 50.43 127.42;
+USDB Бованенково 70.32 68.33; UHNB Богородское 52.38 140.45; UIKB Бодайбо 57.87 114.24; UIBB Братск 56.37 101.70; UUBP Брянск 53.21 34.18;
+UWKB Бугульма 54.64 52.80; UHWW Владивосток 43.40 132.15; URMO Владикавказ 43.21 44.61; UUWW Внуково 55.59 37.26; URWW Волгоград 48.78 44.34;
+UUYW Воркута 67.49 63.99; UUOO Воронеж 51.81 39.23; URKG Геленджик 44.58 38.01; URMG Грозный 43.39 45.70; UUDD Домодедово 55.41 37.91;
+USSS Екатеринбург 56.74 60.80; UNII Енисейск 58.47 92.11; UUBW Жуковский 55.55 38.15; UUBI Иваново 56.94 40.94; UOII Игарка 67.44 86.62;
+USII Ижевск 56.83 53.46; UIII Иркутск 52.27 104.40; UHSI Итуруп 45.26 147.96; UWKD Казань 55.61 49.28; UMKK Калининград 54.89 20.60;
+UNEE Кемерово 55.27 86.11; USKK Киров 58.50 49.35; USRK Когалым 62.19 74.53; UHKK Комсомольск 50.41 136.93; URKK Краснодар 45.03 39.17;
+UNKL Красноярск 56.18 92.49; USUU Курган 55.48 65.42; UUOK Курск 51.75 36.30; UNKY Кызыл 51.67 94.40; UERL Ленск 60.72 114.83;
+UHMM Магадан 59.91 150.72; URMS Магас 43.32 45.01; USCM Магнитогорск 53.39 58.76; URML Махачкала 42.82 47.65; UHSM Менделеево 43.96 145.68;
+URMM Мин._Воды 44.23 43.08; UERR Мирный 62.53 114.04; ULMM Мурманск 68.78 32.75; UWGG Н._Новгород 56.23 43.79; USMU Н._Уренгой 66.07 76.52;
+USMM Надым 65.48 72.70; URMN Нальчик 43.51 43.64; ULAM Нарьян-Мар 67.64 53.12; UELL Нерюнгри 56.91 124.91; USNN Нижневартовск 60.95 76.48;
+UWKE Нижнекамск 55.56 52.09; UHNN Николаевск 53.15 140.65; UNWW Новокузнецк 53.81 86.88; UNNT Новосибирск 55.02 82.62;
+UHSN Ноглики 51.78 143.14; UOOO Норильск 69.31 87.33; USRO Ноябрьск 63.18 75.27; USHN Нягань 62.11 65.61; UNOO Омск 54.96 73.31;
+UWOO Оренбург 51.79 55.46; UWOR Орск 51.07 58.60; UHOO Охотск 59.41 143.06; UHMP Певек 69.78 170.60; UWPP Пенза 53.11 45.02;
+USPP Пермь 57.91 56.02; ULLI Петербург 59.80 30.26; ULPB Петрозаводск 61.89 34.15; UHPP Петропавловск 53.17 158.45;
+UERP Полярный 66.40 112.03; UHMD Провидения 64.38 -173.24; ULOO Псков 57.78 28.39; URRP Ростов 47.49 39.92; USDD Салехард 66.59 66.61;
+UWWW Самара 53.50 50.16; UWPS Саранск 54.13 45.21; UWSG Саратов 51.71 46.17; UNIS Сев.-Енисейск 60.37 93.01; USHS Советский 61.33 63.60;
+URSS Сочи 43.45 39.96; UESK Среднеколымск 67.48 153.74; URMT Ставрополь 45.11 42.11; USRR Сургут 61.34 73.41; UUYY Сыктывкар 61.65 50.85;
+UEST Тикси 71.70 128.90; USTJ Тобольск 58.06 68.35; UNTT Томск 56.38 85.21; UNIT Тура 64.33 100.43; UOTT Туруханск 65.80 87.94;
+USTR Тюмень 57.18 65.33; UIUU Улан-Удэ 51.81 107.44; UWLL Ульяновск 54.27 48.23; UWLW Ульяновск-В. 54.40 48.80; USHU Урай 60.10 64.83;
+UITT Усть-Кут 56.86 105.73; UWUU Уфа 54.56 55.87; UUYH Ухта 63.57 53.80; UHHH Хабаровск 48.53 135.19; USHH Ханты-Мансийск 61.03 69.09;
+UOHH Хатанга 71.98 102.49; UWKS Чебоксары 56.09 47.35; USCC Челябинск 55.30 61.50; ULWC Череповец 59.27 38.02; UESS Черский 68.74 161.34;
+UIAA Чита 52.03 113.31; UHSK Шахтерск 49.19 142.08; UUEE Шереметьево 55.98 37.39; URWI Элиста 46.37 44.33; UHSS Ю.-Сахалинск 46.89 142.72;
+UEEE Якутск 62.09 129.77; UUDL Ярославль 57.56 40.16""".split(";"))}
+HOME = os.path.expanduser("~/Kad1r950")  # the journal (not Documents: macOS asks about it, and a program at login has nowhere to ask)
 WEB = 7312
 HERE = 90  # s since the page last asked: a browser lets a hidden page ask once a minute
 AGAIN = 600  # s: an aircraft away this long is told of again
@@ -126,10 +150,10 @@ def worth(planes, radius, flight, told, now):
 
 
 SKY = {"FEW": "малооблачно", "SCT": "рассеянные облака", "BKN": "облачно", "OVC": "сплошная облачность", "VV": "неба не видно, видимость вверх"}
-WHAT = {"TS": "гроза", "SH": "ливень", "FZ": "переохлажденный", "BL": "метель", "DR": "поземок", "RA": "дождь", "SN": "снег", "DZ": "морось",
+WHAT = {"TS": "гроза", "BL": "метель", "DR": "поземок", "RA": "дождь", "SN": "снег", "DZ": "морось",
         "GR": "град", "GS": "крупа", "PL": "ледяной дождь", "SG": "снежные зерна", "FG": "туман", "BR": "дымка", "HZ": "мгла",
         "FU": "дым", "DU": "пыль", "SA": "песок", "SQ": "шквал", "IC": "ледяные иглы", "UP": "осадки"}
-WX = re.compile(r"([-+]|VC)?((?:MI|BC|PR|DR|BL|SH|TS|FZ|%s)+)$" % "|".join(k for k in WHAT if k not in ("TS", "SH", "FZ", "BL", "DR")))
+WX = re.compile(r"([-+]|VC)?((?:MI|BC|PR|DR|BL|SH|TS|FZ|%s)+)$" % "|".join(k for k in WHAT if k not in ("TS", "BL", "DR")))
 
 
 def metar(raw, now):
@@ -141,7 +165,7 @@ def metar(raw, now):
     seen = next((d + at for d in (day, day - 86400) if time.gmtime(d).tm_mday == int(m[2]) and -600 < now - d - at < 3 * 3600), None)
     if seen is None:
         return None
-    out, wx, sky = ["%s %s" % (AIRPORTS[m[1]][0], time.strftime("%d.%m %H:%M", time.gmtime(seen + MOSCOW)))], [], []
+    out, wx, sky = ["%s %s" % (AIRPORTS[m[1]][0], time.strftime("%d.%m %H:%M", time.localtime(seen)))], [], []
     see = temp = None
     for w in m[5].split():
         if w in ("RMK", "NOSIG", "BECMG", "TEMPO", "="):
@@ -162,8 +186,16 @@ def metar(raw, now):
         elif g := re.match(r"Q(\d{4})$", w):
             out.append("Давление %d гПа, %d мм" % (int(g[1]), round(int(g[1]) * 0.75006)))
         elif g := WX.match(w):
-            parts = [WHAT[k] for k in re.findall("..", g[2]) if k in WHAT]
-            wx.append(({"-": "слабый ", "+": "сильный ", "VC": "рядом "}.get(g[1], "") if len(parts) else "") + ", ".join(parts))
+            parts, how = [], ""
+            for k in re.findall("..", g[2]):
+                if k in ("SH", "FZ"):
+                    how = {"SH": "ливневой ", "FZ": "переохлажденный "}[k]
+                elif k in WHAT and not (parts and parts[-1] in (WHAT["BL"], WHAT["DR"])):  # (a blizzard is of snow)
+                    parts.append(how + WHAT[k])
+            storm = "гроза, " if len(parts) > 1 and parts[0] == WHAT["TS"] else ""
+            what = ", ".join(parts[1:] if storm else parts) or "ливень"
+            much = {"-": "слаб", "+": "сильн", "VC": "рядом "}.get(g[1], "")
+            wx.append(storm + much + ("ая " if what.startswith(("морось", "метель")) else "ый ") * (g[1] in ("-", "+")) + what)
     if see:
         out.insert(2, "Видимость " + see)
     if temp:
@@ -249,6 +281,108 @@ class BlePort:
         self.open = False
 
 
+class Journal:
+    """What was heard, by days in [`HOME`]: each transmission a WAV, and a table (CSV, for Numbers and Excel) of them, of
+    ACARS messages and of aircraft near."""
+
+    def __init__(self):
+        self.on, self.since, self.awake = False, 0.0, None
+        self.pcm, self.at, self.quiet, self.label, self.slot = [], 0.0, 0.0, None, 0xFF
+        self.said = collections.deque(maxlen=30)  # the newest transmissions, for the page
+        self.count, self.messages, self.passed, self.near, self.known = 0, 0, 0, {}, collections.deque(maxlen=400)
+        self.note = ""
+
+    def switch(self, on):
+        if on != self.on:
+            if on:
+                self.since, self.note = time.time(), ""
+                self.awake = subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])  # a Mac asleep hears nothing
+            elif self.awake:
+                self.awake.terminate()
+                self.awake.wait()
+            self.on = on
+
+    def row(self, name, head, *cells):
+        folder = os.path.join(HOME, time.strftime("%Y-%m-%d"))
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, name + ".csv")
+        new = not os.path.exists(path)
+        with open(path, "a", encoding="utf-8-sig" if new else "utf-8", newline="") as f:
+            w = csv.writer(f, delimiter=";")
+            if new:
+                w.writerow(head)
+            # (a cell off the air that starts as a formula stays a text in Excel)
+            w.writerow(["'" + c if isinstance(c, str) and c[:1] in ("=", "+", "-", "@") else c for c in cells])
+
+    def sound(self, slot, flags, pcm, now):
+        """A block off the radio: silence of 1.5 s, another slot or 10 minutes end a transmission."""
+        if self.pcm and (now - self.quiet > 1.5 or (pcm and slot != self.slot) or now - self.at > 600 or not self.on):
+            self.end()
+        if self.on and pcm and flags & 1 and not flags & 2:  # the squelch is open, and it isn't broadcast radio
+            if not self.pcm:
+                self.at, self.label, self.slot = now, None, slot
+            self.pcm.append(pcm)
+            self.quiet = now
+
+    def end(self):
+        pcm, self.pcm = b"".join(self.pcm), []
+        mhz, name = self.label or ("", "")
+        if len(pcm) < 12000:  # half a second: a click
+            return
+        try:
+            if shutil.disk_usage(os.path.dirname(HOME)).free < 1 << 30:
+                self.note = "На диске меньше 1 ГБ: звук не записывается"
+                return
+            folder = os.path.join(HOME, time.strftime("%Y-%m-%d", time.localtime(self.at)))
+            os.makedirs(folder, exist_ok=True)
+            file = re.sub(r"[^\w .,+-]", "_", ("%s %s %s" % (time.strftime("%H-%M-%S", time.localtime(self.at)), mhz, name)).strip()) + ".wav"
+            with wave.open(os.path.join(folder, file), "wb") as w:
+                w.setparams((1, 2, 12000, 0, "NONE", ""))
+                w.writeframes(pcm)
+            long = round(len(pcm) / 24000)
+            when = time.strftime("%H:%M:%S", time.localtime(self.at))
+            self.row("эфир", ["Время", "МГц", "Канал", "Секунд", "Файл"], when, mhz, name, long, file)
+            self.said.appendleft({"id": "%d" % (self.at * 1000), "time": when, "mhz": mhz, "name": name, "s": long, "path": os.path.join(folder, file)})
+            self.count, self.note = self.count + 1, ""
+        except OSError as e:
+            self.note = "Журнал не записан: %s" % e.strerror
+
+    def message(self, m, text, now):
+        """An ACARS message as the radio has it ([`ferrite_core::link::acars`])."""
+        ago, at = struct.unpack_from("<I", m)[0], struct.unpack_from("<I", m, 13)[0]
+        word = lambda a, b: m[a:b].decode("ascii", "replace").strip("\0 .")
+        key = (bytes(m[5:7]), bytes(m[17:34]), text)
+        if now - ago < self.since or key in self.known:
+            return
+        self.known.append(key)
+        self.row("acars", ["Время", "МГц", "Рейс", "Борт", "Метка", "Ошибка", "Текст"], time.strftime("%H:%M:%S", time.localtime(now - ago)),
+                 "%.3f" % (at / 1e5), word(24, 30), word(17, 24), word(5, 7), "да" if m[4] & 1 else "", " ".join(text.decode("cp1251", "replace").split()))
+        self.messages += 1
+
+    def planes(self, planes, radius, now):
+        """Each aircraft once, at its nearest, when it has gone: 5 minutes out of the radius."""
+        for p in planes:
+            if p["km"] < (radius or 50):
+                was = self.near.get(p["reg"])
+                best = was[0] if was and was[0]["km"] <= p["km"] else dict(p, when=time.strftime("%H:%M:%S", time.localtime(now)))
+                self.near[p["reg"]] = best, now
+        for reg, (p, last) in list(self.near.items()):
+            if now - last > 300 or not self.on:
+                del self.near[reg]
+                self.row("самолеты", ["Ближе всего в", "Рейс", "Борт", "Км", "Высота, м", "Км/ч"], p["when"], p["flight"], p["reg"], p["km"], p["alt"], p["kmh"])
+                self.passed += 1
+
+
+def heard_on(state, slot):
+    """The frequency and the channel's name of a slot in the radio's state."""
+    if slot > 2:
+        return "", "КВ"  # HF mode's receiver
+    at = 16 + 29 * slot
+    if len(state) < at + 29:
+        return "", ""
+    return "%.3f" % (struct.unpack_from("<I", state, at + 5)[0] / 1e5), state[at + 13:at + 29].split(b"\0")[0].decode("cp1251", "replace").strip()
+
+
 class Radio(threading.Thread):
     """The only thread that touches the cable; the web page's threads read and set its plain fields."""
 
@@ -258,7 +392,7 @@ class Radio(threading.Thread):
         self.state, self.note, self.planes, self.where = "Ищу кабель", "", [], None
         self.fresh = threading.Event()  # new aircraft to send
         self.show = False
-        self.source, self.metars = "", {}
+        self.source = ""
         self.listeners = []  # a deque of PCM pieces for each page listening
         self.ble = None  # the page's Bluetooth
         self.seen = -HERE  # when the page last asked: without it the cable is left to others
@@ -266,6 +400,8 @@ class Radio(threading.Thread):
         self.on = False
         self.radius, self.flight, self.near = 0, "", None  # to tell of; the aircraft to tell of now
         self.weather, self.show_weather, self.new_weather = [], False, threading.Event()
+        self.moved = threading.Event()  # another place: its airports' weather
+        self.journal, self.acars = Journal(), None  # ACARS's list as last read
 
     def ask(self, ty, payload=b"", wait=None):
         """One request; its status and the rest of the answer."""
@@ -292,6 +428,7 @@ class Radio(threading.Thread):
                 continue
             if f[0] == AUDIO_DATA:
                 pcm = b"".join(PCM[c] for c in f[6:-2])
+                self.journal.sound(f[4], f[5], pcm, time.time())
                 for q in list(self.listeners):
                     q.append(pcm)
             else:
@@ -317,7 +454,7 @@ class Radio(threading.Thread):
             self.hello()  # within a second, or the radio goes back
 
     def watched(self):
-        return time.monotonic() - self.seen < HERE
+        return self.journal.on or time.monotonic() - self.seen < HERE
 
     def touch(self):
         self.seen = time.monotonic()
@@ -349,6 +486,7 @@ class Radio(threading.Thread):
                     self.state = "Нет связи с рацией: %s" % e
                 finally:
                     self.on = False
+                    self.journal.end()
                     if self.port:
                         self.port.close()
                         self.port = None
@@ -357,13 +495,14 @@ class Radio(threading.Thread):
             time.sleep(1)
 
     def talk(self):
-        playing, beat, self.note = False, 0.0, ""
+        playing, beat, self.note, looked, self.acars = False, 0.0, "", 0.0, None
         self.fresh.set()
         self.new_weather.set()
         while self.watched():
             self.frames(0.02)
-            now, want = time.monotonic(), bool(self.listeners) and not self.port.slow
-            if self.listeners and self.port.slow:
+            self.journal.sound(0xFF, 0, b"", time.time())  # time passes for it without a block too
+            now, want = time.monotonic(), (bool(self.listeners) or self.journal.on) and not self.port.slow
+            if (self.listeners or self.journal.on) and self.port.slow:
                 self.note = "По Bluetooth звук не передаётся, нужен кабель"
             if want != playing or now - beat > 3:
                 if want or playing:
@@ -372,6 +511,11 @@ class Radio(threading.Thread):
                 else:
                     self.hello()
                 playing, beat = want, now
+            if self.journal.pcm and not self.journal.label:
+                self.journal.label = heard_on(self.ask(STATE)[1], self.journal.slot)
+            if self.journal.on and now - looked > 5:
+                looked = now
+                self.read_acars()
             if self.where and self.fresh.is_set():
                 self.fresh.clear()
                 lat, lon = self.where
@@ -388,6 +532,23 @@ class Radio(threading.Thread):
                 for i, text in enumerate(self.weather):
                     self.said(self.ask(WEATHER, bytes([i | (0x80 if show and not i else 0)]) + text.encode("cp1251")[:230])[0])
 
+    def read_acars(self):
+        st, head = self.ask(ACARS)
+        if st or len(head) < 10 or head[5:10] == self.acars:
+            return
+        for i in range(head[5]):
+            text, size, first = b"", 1, None
+            while len(text) < size:
+                st, a = self.ask(ACARS, struct.pack("<BH", i, len(text)))
+                if st or len(a) < 46 or a[5:10] != head[5:10]:
+                    return  # the list changed under it: again in 5 s
+                first, size = first or a[10:46], struct.unpack_from("<H", a, 44)[0]
+                if not a[46:]:
+                    break
+                text += a[46:]
+            self.journal.message(first, text, time.time())
+        self.acars = head[5:10]
+
     def said(self, st):
         if st:
             self.note = {2: "В рации прошивка без самолётов и погоды с Mac: поставьте новую",
@@ -401,28 +562,25 @@ def get(url, most=8 << 20):
 
 
 def fetch_weather(radio):
-    """The airports' weather every 10 minutes, the nearest to the place picked first."""
+    """The weather of the 5 airports nearest to the place picked that give it, every 10 minutes."""
     while True:
         radio.await_page()
-        wait = 60
+        radio.moved.clear()
+        where, wait = radio.where or (55.75, 37.62), 15
+        near = sorted(AIRPORTS, key=lambda k: distance(*where, *AIRPORTS[k][1:]))[:25]
         try:
-            raw = get(METAR + ",".join(AIRPORTS), 1 << 16).decode("ascii", "replace")
-            now, found = int(time.time()), {}
-            for line in raw.splitlines():
-                if got := metar(line, now):
-                    found[got[0]] = got[1]
+            raw = get(METAR + ",".join(near), 1 << 16).decode("ascii", "replace")
+            now = int(time.time())
+            found = dict(got for line in reversed(raw.splitlines()) if (got := metar(line, now)))
             if found:
-                radio.metars, wait = found, 600
+                wait = 600
+                if not radio.moved.is_set():
+                    radio.weather = [found[k] for k in near if k in found][:5]
+                    radio.new_weather.set()
         except (OSError, ValueError):
             pass  # the last one stays: it says its time
-        order(radio)
-        time.sleep(wait)
-
-
-def order(radio):
-    where = radio.where or (55.75, 37.62)
-    radio.weather = [radio.metars[k] for k in sorted(radio.metars, key=lambda k: distance(*where, *AIRPORTS[k][1:]))]
-    radio.new_weather.set()
+        time.sleep(1)
+        radio.moved.wait(wait)
 
 
 def fetch(radio):
@@ -440,6 +598,11 @@ def fetch(radio):
                     radio.source = "Нет данных о самолётах: проверьте интернет"
                     continue
                 if radio.where == where:
+                    if radio.journal.on or radio.journal.near:
+                        try:
+                            radio.journal.planes(planes, radio.radius, time.time())
+                        except OSError as e:
+                            radio.journal.note = "Журнал не записан: %s" % e.strerror
                     radio.near = worth(planes, radio.radius, radio.flight, told, time.monotonic()) or radio.near
                     planes.sort(key=lambda p: not (is_flight(p, radio.flight) or p is radio.near))  # these always go
                     radio.planes = sorted(planes[:ON_MAP], key=lambda p: p["km"])
@@ -459,21 +622,24 @@ section{margin-top:1.2rem;padding-top:1.2rem;border-top:1px solid var(--line)}
 button,select,input{font:inherit;padding:.4rem .7rem}input:not([type=range]){width:7rem;box-sizing:border-box}
 [hidden]{display:none!important}.dim{color:var(--dim)}
 #state::before{content:"";display:inline-block;width:.65rem;height:.65rem;border-radius:50%;margin-right:.5rem;background:var(--dim)}#state.on::before{background:var(--good)}
-#note{color:var(--bad)}#note:empty{display:none}
-#scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#note,#recnote{color:var(--bad)}#note:empty,#recnote:empty{display:none}#player{width:100%;margin-top:.6rem}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 td,th{text-align:left;padding:.35rem .5rem;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:500;color:var(--dim)}
-td:nth-child(n+3),th:nth-child(n+3){text-align:right}.hit td{font-weight:600;color:var(--on)}
+#table td:nth-child(n+3),#table th:nth-child(n+3){text-align:right}.hit td{font-weight:600;color:var(--on)}
 #weather{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:1rem 1.5rem}#weather p{margin:0;white-space:pre-line}</style>
 <h1>Рация</h1>
 <div class=row><p id=state role=status>Подключаюсь к программе…</p><button id=ble>Подключить по Bluetooth</button><span id=blestate role=status class=dim></span></div>
 <p id=note role=alert></p>
 <section><h2>Звук</h2><div class=row><button id=play>Слушать</button><label class=row>Громкость <input id=vol type=range min=0 max=2 step=.05 value=1></label></div></section>
-<section><h2>Самолёты</h2><div class=row><label>Место <select id=city><option value="">выберите<option value="55.75,37.62">Москва<option value="43.32,45.70">Грозный<option value=own>координаты</select></label>
+<section><h2>Журнал эфира</h2><div class=row><button id=rec>Начать запись</button><button id=folder>Открыть папку</button><span id=recstate class=dim role=status></span></div>
+<p id=recnote role=alert></p><audio id=player controls hidden></audio><div class=scroll><table id=recs class=left hidden><thead><tr><th>Время<th>МГц<th>Канал<th>Секунд<th></thead><tbody id=said></tbody></table></div>
+<p class=dim>Каждая передача сохраняется отдельным файлом, рядом таблицы сообщений ACARS и самолётов ближе 50 км или вашего расстояния. Пока идёт запись, страницу можно закрыть: программа держит кабель, а Mac не засыпает, если не закрывать крышку.</p></section>
+<section><h2>Самолёты</h2><div class=row><label>Место <select id=city><option value="">выберите<option value=own>координаты<option value="55.75,37.62">Москва<option value="43.32,45.70">Грозный<optgroup label="Все аэропорты">%AIRPORTS%</optgroup></select></label>
 <span id=own class=row hidden><label>Широта <input id=lat inputmode=decimal></label><label>Долгота <input id=lon inputmode=decimal></label><button id=set>Задать</button></span>
 <button id=map class=radio>Показать карту на рации</button></div>
 <div class=row style="margin-top:.6rem"><label>Сигнал, если ближе <input id=radius inputmode=decimal> км</label><label>или появился рейс <input id=flight placeholder=SU1234 maxlength=12 autocapitalize=characters spellcheck=false></label></div>
 <p id=watching class=dim role=status></p>
-<div id=scroll><table id=table hidden><thead><tr><th>Рейс<th>Борт<th>Км<th>Высота, м<th>Км/ч</thead><tbody id=list></tbody></table></div><p id=src class=dim></p></section>
+<div class=scroll><table id=table hidden><thead><tr><th>Рейс<th>Борт<th>Км<th>Высота, м<th>Км/ч</thead><tbody id=list></tbody></table></div><p id=src class=dim></p></section>
 <section><h2>Погода</h2><div id=weather></div><p><button id=wx class=radio>Показать погоду на рации</button></p></section>
 <script>
 const $=i=>document.getElementById(i),put=(i,t)=>{if($(i).textContent!=t)$(i).textContent=t};
@@ -484,6 +650,7 @@ const place=v=>{const[a,b]=v.split(',').map(Number);if(!v||!(Math.abs(a)<=90&&Ma
 const num=i=>$(i).value.trim().replace(',','.');
 $('city').onchange=e=>{const v=e.target.value;$('own').hidden=v!='own';if(v&&v!='own')place(v)};
 $('set').onclick=()=>place((num('lat')||'x')+','+(num('lon')||'x'));
+$('rec').onclick=()=>post({record:$('rec').dataset.on!='1'});$('folder').onclick=()=>post({folder:true});
 $('wx').onclick=()=>post({weather:true});$('map').onclick=()=>post({show:true});
 const watch=()=>{const r=Math.min(300,parseFloat(num('radius'))||0),f=$('flight').value.trim().toUpperCase();$('radius').value=r>0?r:'';$('flight').value=f;
  const w=[];if(r>0)w.push('самолёт ближе '+r+' км');if(f)w.push('рейс '+f);put('watching',w.length?'Рация подаст сигнал: '+w.join(' или ')+'.':'Сигнал выключен.');
@@ -517,6 +684,11 @@ $('play').onclick=async()=>{if(stop)return stop.abort();
 let timer,last='';
 const draw=s=>{put('state',s.state);$('state').className=s.on?'on':'';put('note',wrong||s.note);$('ble').hidden=s.on&&!s.state.includes('Bluetooth');
  for(const b of document.querySelectorAll('.radio')){b.disabled=!s.on||b.id=='map'&&!s.where;b.title=s.on?'':'Сначала подключите рацию'}
+ const j=s.journal;$('rec').dataset.on=j.on?'1':'';put('rec',j.on?'Остановить запись':'Начать запись');$('folder').disabled=!j.any;put('recnote',j.note);
+ put('recstate',(j.on?(s.on?'Идёт запись. ':'Запись начнётся, когда подключится рация. '):'')+(j.count||j.messages||j.passed?'Переговоров: '+j.count+', ACARS: '+j.messages+', самолётов: '+j.passed:''));
+ $('recs').hidden=!j.said.length;const ids=j.said.map(r=>r.id).join();
+ if($('said').dataset.ids!=ids){$('said').dataset.ids=ids;$('said').replaceChildren(...j.said.map(r=>{const t=document.createElement('tr');for(const v of[r.time,r.mhz||'—',r.name||'—',r.s])t.insertCell().textContent=v;
+  const b=document.createElement('button');b.textContent='Слушать';b.setAttribute('aria-label','Слушать запись '+r.time);b.onclick=()=>{$('player').hidden=false;$('player').src='/rec/'+r.id;$('player').play()};t.insertCell().append(b);return t}))}
  $('table').hidden=!s.planes.length;
  put('src',!s.where?'Выберите место, и здесь появятся самолёты вокруг него.':!s.source?'Загружаю…':s.planes.length?'Источник: '+s.source:s.source.includes('.')?'Рядом никто не летит. Источник: '+s.source:s.source);
  const cell=n=>typeof n=='number'?n.toLocaleString('ru'):n||'—';
@@ -554,19 +726,43 @@ def handler(radio):
             if not self.ours():
                 return
             if self.path == "/":
-                self.give("text/html; charset=utf-8", PAGE.encode())
+                options = "".join('<option value="%.2f,%.2f">%s' % (a, o, n) for n, a, o in sorted(AIRPORTS.values()))
+                self.give("text/html; charset=utf-8", PAGE.replace("%AIRPORTS%", options).encode())
             elif self.path == "/state":
                 radio.touch()
                 planes = [dict(p, hit=is_flight(p, radio.flight) or p["km"] < radio.radius) for p in radio.planes]
                 s = {"state": radio.state, "on": radio.on, "note": radio.note, "where": radio.where, "planes": planes,
                      "source": radio.source, "weather": radio.weather}
+                j = radio.journal
+                s["journal"] = {"on": j.on, "note": j.note, "count": j.count, "messages": j.messages, "passed": j.passed, "any": os.path.isdir(HOME),
+                                "said": [{k: v for k, v in r.items() if k != "path"} for r in list(j.said)]}
                 self.give("application/json", json.dumps(s).encode())
             elif self.path == "/audio":
                 self.audio()
+            elif self.path.startswith("/rec/"):
+                self.recording(self.path[5:])
             elif self.path == "/ble":
                 self.ble()
             else:
                 self.send_error(404)
+
+        def recording(self, key):
+            """One of the newest transmissions, by its number: never a path from outside. (Safari plays only what it can ask for in parts.)"""
+            path = next((r["path"] for r in list(radio.journal.said) if r["id"] == key), None)
+            try:
+                with open(path or "", "rb") as f:
+                    body = f.read()
+            except OSError:
+                return self.send_error(404)
+            m, whole = re.match(r"bytes=(\d+)-(\d*)$", self.headers.get("Range") or ""), len(body)
+            if not m or int(m[1]) >= whole:
+                return self.give("audio/wav", body)
+            a, b = int(m[1]), min(int(m[2] or whole), whole - 1)
+            self.send_response(206)
+            for k, v in (("Content-Type", "audio/wav"), ("Content-Range", "bytes %d-%d/%d" % (a, b, whole)), ("Content-Length", str(max(0, b + 1 - a)))):
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body[a:b + 1])
 
         def audio(self):
             q = collections.deque(maxlen=60)  # a second: a page that lags loses sound, not time
@@ -628,12 +824,17 @@ def handler(radio):
                     if radio.where != (lat, lon):
                         radio.where, radio.planes, radio.source = (lat, lon), [], ""
                         radio.changed.set()
-                    order(radio)
+                        radio.weather = []
+                        radio.moved.set()
                 if "radius" in o:
                     radio.radius = max(0.0, min(300.0, float(o["radius"])))
                 if "flight" in o:
                     radio.flight = str(o["flight"])[:12]
                     radio.changed.set()
+                if "record" in o:
+                    radio.journal.switch(bool(o["record"]))
+                if o.get("folder") and os.path.isdir(HOME):
+                    subprocess.run(["open", HOME])
                 if o.get("weather"):
                     radio.show_weather = True
                     radio.new_weather.set()
@@ -645,6 +846,45 @@ def handler(radio):
             self.give("application/json", b"{}")
 
     return Web
+
+
+def selftest_journal():
+    global HOME
+    with tempfile.TemporaryDirectory() as d:
+        HOME, j, now = os.path.join(d, "J"), Journal(), time.time()
+        block = b"\1\2" * 192
+        j.sound(0, 1, block, now)
+        assert not j.pcm  # off
+        j.on = True
+        state = bytes(16) + bytes(29) + bytes(5) + struct.pack("<I", 12_150_000) + bytes(4) + "Вышка: 1".encode("cp1251").ljust(16, b"\0") + bytes(29)
+        for i in range(100):
+            j.sound(1, 1, block, now + i * .016)
+        j.label = heard_on(state, 1)
+        j.sound(1, 0, b"", now + 2)  # a gap inside a transmission
+        j.sound(1, 1, block, now + 2.5)
+        j.sound(0xFF, 0, b"", now + 4.1)
+        j.sound(2, 3, block, now + 5)  # broadcast radio
+        j.sound(1, 1, block, now + 6)
+        j.sound(0xFF, 0, b"", now + 9)  # a click
+        assert j.count == 1 and not j.pcm and j.said[0]["mhz"] == "121.500" and j.said[0]["name"] == "Вышка: 1", j.said
+        with wave.open(j.said[0]["path"]) as w:
+            assert (w.getframerate(), w.getnframes()) == (12000, 101 * 192)
+        m = struct.pack("<I", 5) + b"\0H1" + bytes(6) + struct.pack("<I", 13_172_500) + b"RA73001SU0123M01A" + bytes(2)
+        for _ in range(2):
+            j.message(m, b"=2+3\r\nTEXT", now)
+        p = {"flight": "AFL1", "reg": "RA-1", "km": 9, "alt": 1000, "kmh": 400}
+        j.planes([p, dict(p, reg="FAR", km=80)], 0, now)
+        j.planes([dict(p, km=4)], 0, now + 60)
+        j.planes([dict(p, km=30)], 0, now + 120)
+        j.planes([], 0, now + 500)
+        assert (j.messages, j.passed) == (1, 1)
+        rows = {}
+        for f in glob.glob(HOME + "/*/*.csv"):
+            with open(f, encoding="utf-8-sig") as t:
+                rows[os.path.basename(f)] = list(csv.reader(t, delimiter=";"))
+        assert rows["эфир.csv"][1][1:4] == ["121.500", "Вышка: 1", "2"], rows
+        assert rows["acars.csv"][1][1:] == ["131.725", "SU0123", "RA73001", "H1", "", "'=2+3 TEXT"], rows
+        assert rows["самолеты.csv"][1][1:4] == ["AFL1", "RA-1", "4"] and len(rows["самолеты.csv"]) == 2, rows
 
 
 def selftest():
@@ -660,6 +900,8 @@ def selftest():
     told = {}
     assert [(p or {}).get("reg") for p in (worth([a, b], 20, "FV 6107", told, t) for t in (0, 10, 20, 600, 1300))] == ["FAR", "RA-73758", None, None, "FAR"]
     assert bare("SU 0123") == bare("AFL123") and not is_flight(a, "")
+    os.environ["TZ"] = "Europe/Moscow"
+    time.tzset()
     now = 1798705800 + 600  # 2026-12-31 08:40 UTC
     k, text = metar("METAR URMG 310830Z 29006G11MPS 7000 -RA SCT008 BKN025CB M02/M03 Q1026 R26/290295 NOSIG RMK MT OBSC", now)
     assert (k, text) == ("URMG", "Грозный 31.12 11:30\nВетер 290 гр., 6 м/с, порывы 11\nВидимость 7 км\nДавление 1026 гПа, 770 мм\nТемпература -2\n"
@@ -667,6 +909,11 @@ def selftest():
     assert metar("UUEE 310300Z 18006MPS 9999", now) is None and metar("UUEE junk", now) is None and metar("KJFK 310830Z 1", now) is None
     assert metar("UUEE 312330Z 00000MPS CAVOK 00/M01 Q1000", now + 54000)[1].startswith("Шереметьево 01.01 02:30\nШтиль\nВидимость больше 10 км, ясно")
     text.encode("cp1251")
+    wx = metar("METAR URMG 310830Z 29006MPS 0500 -SHSN BLSN VCSH +TSRA FZFG -DZ M02/M03 Q1026", now)[1]
+    assert "слабый ливневой снег, метель, рядом ливень, гроза, сильный дождь, переохлажденный туман, слабая морось" in wx, wx
+    for name, *_ in AIRPORTS.values():
+        assert len(name) <= 14 and name.encode("cp1251"), name
+    selftest_journal()
     print("ok")
 
 

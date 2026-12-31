@@ -806,6 +806,32 @@ fn aircraft_on_the_map() {
     assert!(l.contains("aircraft=1") && l.contains("name=\"C-FIUC\" dist=\"222 km\""), "an hour: {l}");
 }
 
+/// The airports on the aircraft's map: one mark for the channels at one place, an aircraft picked first, OK tunes.
+#[test]
+fn airports_on_the_map() {
+    let mut a = A::new();
+    a.s.acars.clear();
+    a.app.open(crate::screens::nav::Dest::Acars);
+    let here = a.s.fix().unwrap();
+    let at = |lat, lon| crate::data::Pos { lat, lon };
+    a.s.fix.set(Some(crate::data::Fix { pos: at(490_000_000, -1_230_000_000), ..here }));
+    for (num, name, rx, p) in [(900, "YVR TOWER", 11_870_000, at(491_940_000, -1_231_840_000)), (901, "YVR GROUND", 12_170_000, at(491_940_000, -1_231_840_000)), (902, "HAM", 14_550_000, at(490_100_000, -1_230_000_000))] {
+        let ch = crate::chan::channel(num, 0, rx, name, crate::slot::DEFAULT_CFG);
+        a.s.apply(crate::chan::ChanWrite::PutPos { ch, pos: Some(p) });
+    }
+    a.app.open_screen(crate::Screen::Map(crate::screens::map::Map::at_plane(0)));
+    a.render();
+    let l = a.starts("map ");
+    assert!(l.contains("150 km\" aircraft=0 channels=1 farther=0 name=\"YVR TOWER\"") && l.contains("118.700 MHz"), "{l}");
+    hear(&mut a, b"AC0115", b"C-FIUA", b"POSN49300W123000", true);
+    a.app.open_screen(crate::Screen::Map(crate::screens::map::Map::at_plane(0)));
+    a.render();
+    assert!(a.starts("map ").contains("aircraft=1 channels=1 farther=0 name=\"AC0115\""), "{}", a.starts("map "));
+    a.tap(Key::Left);
+    a.tap(Key::Menu);
+    assert_eq!((a.app.screen().name(), a.app.slot(a.app.active).ch.map(|c| c.num)), ("Home", Some(900)));
+}
+
 /// With the GPS on Auto the ACARS screen wakes it, an aircraft's distance being from here; not with a fixed position.
 #[test]
 fn acars_needs_a_position() {

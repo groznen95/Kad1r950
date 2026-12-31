@@ -2,7 +2,8 @@
 //! what is around you by bearing and distance: the APRS stations heard with a position (a filled dot, dimmed once
 //! last heard over an hour ago) and the nearest channels with one (a hollow square; Nearby's list, CHAN-15).
 //!
-//! From ACARS (hold MENU there): the aircraft that said where they are instead ([`AIRCRAFT`]).
+//! From ACARS (hold MENU there): the aircraft that said where they are instead ([`AIRCRAFT`]), and the airports: the
+//! nearest channels in the airband, one for those at one place (the first, its tower); OK on one tunes it.
 //!
 //! Nothing is copied: the heard list and the channels are read when what the page shows changed ([`App::gate`]), into
 //! a page of marks on the stack, and only the strips of the screen whose content changed are drawn again.
@@ -24,6 +25,7 @@ use crate::hints;
 use crate::keys::{KeyEvent, Press};
 use crate::screens::geometry::map::*;
 use crate::{App, Screen};
+use ferrite_core::freq::mhz;
 use ferrite_core::keys::Key;
 use ferrite_ui::canvas::Band;
 use ferrite_ui::fonts::*;
@@ -60,7 +62,7 @@ const BOTTOM: i32 = {
 pub const BOTH: u8 = 0;
 pub const APRS: u8 = 1;
 pub const CHANNELS: u8 = 2;
-/// The aircraft heard on ACARS, by themselves: # doesn't lead to them or away.
+/// The aircraft heard on ACARS, and the airports: # doesn't lead to them or away.
 pub const AIRCRAFT: u8 = 3;
 
 /// Which station, aircraft or channel: `key` is a channel's number, else a callsign's or a registration's [`call_key`]
@@ -194,8 +196,18 @@ fn each(store: &impl ChannelStore, show: u8, near: &NearList, (here, now_s): At,
             }
         }
     }
+    let mut was = None;
     for &num in near.nums() {
-        if let Some((_, p)) = store.located(num) {
+        if let Some((c, p)) = store.located(num) {
+            if show == AIRCRAFT {
+                let (dx, dy) = delta(here, p);
+                let r = range(SPACING.len() - 1, 0);
+                // (the nearest first: an airport's channels are together)
+                if !(mhz(118)..mhz(137)).contains(&c.rx) || was == Some(p) || dx * dx + dy * dy > r * r {
+                    continue;
+                }
+                was = Some(p);
+            }
             put(Pick { chan: true, key: num }, p, false);
         }
     }
@@ -223,9 +235,9 @@ impl Map {
     }
 
     /// The channels it shows, from the App's Nearby list `near`: found again when the position moved about 1 km or
-    /// the channels changed ([`NearList::fresh_km`]), none while it shows APRS or aircraft alone.
+    /// the channels changed ([`NearList::fresh_km`]), none while it shows APRS alone.
     fn near(self, near: &mut NearList, store: &impl ChannelStore, hidden: bool) -> NearList {
-        if matches!(self.show, APRS | AIRCRAFT) { NearList::NONE } else { near.fresh_km(store, hidden) }
+        if self.show == APRS { NearList::NONE } else { near.fresh_km(store, hidden) }
     }
 
     /// Counts, the farthest, and the one picked moved `step` places out (+1) or in (-1), round at the ends.
@@ -234,13 +246,17 @@ impl Map {
         let mut s = Survey { stations: 0, channels: 0, far2: 0, sel: None };
         let mut first: Option<Spot> = None;
         let order = |s: &Spot| (s.d2, s.pick);
+        // an airport isn't picked by itself while an aircraft is there, nor made to fit
+        let aside = |s: &Spot| self.show == AIRCRAFT && s.pick.chan;
         each(store, self.show, near, here, &mut |p| {
             *(if p.pick.chan { &mut s.channels } else { &mut s.stations }) += 1;
-            s.far2 = s.far2.max(p.d2);
+            if !aside(p) {
+                s.far2 = s.far2.max(p.d2);
+            }
             if p.pick == self.sel {
                 s.sel = Some(*p);
             }
-            if first.is_none_or(|f| order(p) < order(&f)) {
+            if first.is_none_or(|f| (aside(p), order(p)) < (aside(&f), order(&f))) {
                 first = Some(*p);
             }
         });
@@ -273,7 +289,7 @@ impl Map {
 
     fn scale(self, s: &Survey, units: u8) -> usize {
         match self.zoom {
-            0 if s.stations == 0 && s.channels == 0 => if self.show == AIRCRAFT { SPACING_EMPTY * 2 } else { SPACING_EMPTY },
+            0 if s.stations == 0 && (s.channels == 0 || self.show == AIRCRAFT) => if self.show == AIRCRAFT { SPACING_EMPTY * 2 } else { SPACING_EMPTY },
             0 => fitting(s.far2, units, self.scales()),
             z => (z as usize - 1).min(self.scales() - 1),
         }
@@ -295,7 +311,7 @@ impl Map {
             let air = if self.show == AIRCRAFT { M_AIR } else { M_APRS };
             let kind = if x.pick.chan { M_CHAN } else if x.old { air | M_OLD } else { air };
             let beyond = x.d2 > (r * r) as u64;
-            p.far += beyond as u8;
+            p.far += (beyond && !(self.show == AIRCRAFT && x.pick.chan)) as u8;
             if x.pick == picked {
                 let of = if beyond { isqrt(x.d2) as i64 } else { r };
                 p.sel = Some(((px(x.dx, of), px(x.dy, of), kind), beyond.then(|| dist_bearing(here, x.pos).1)));
@@ -372,7 +388,7 @@ impl Map {
     /// OK: a station's page (BACK comes back by the heard list, as from Traffic); an aircraft's newest message; a channel
     /// onto the active slot, and home; with the APRS slot active, which takes none, it asks which one.
     fn ok(self, app: &mut App, store: &impl ChannelStore) {
-        if self.show == AIRCRAFT {
+        if self.show == AIRCRAFT && !self.sel.chan {
             if self.sel != Pick::NONE && self.plane(store).is_some_and(|p| p.net.is_none()) {
                 super::acars::open_plane(app, store, self.sel.key);
             }
@@ -758,7 +774,9 @@ impl View for Map {
         } else if self.ask != 0 {
             hints!("OK" "Tune", UD "Choose", "BACK" "Cancel")
         } else if self.show == AIRCRAFT {
-            if self.sel == Pick::NONE || self.net { hints!(UD "Zoom", "BACK" "Back") } else { hints!("OK" "Open", UD "Zoom", "BACK" "Back") }
+            if self.sel.chan {
+                hints!("OK" "Tune", UD "Zoom", "BACK" "Back")
+            } else if self.sel == Pick::NONE || self.net { hints!(UD "Zoom", "BACK" "Back") } else { hints!("OK" "Open", UD "Zoom", "BACK" "Back") }
         } else if self.sel == Pick::NONE {
             hints!(UD "Zoom", "#" "Filter")
         } else if self.sel.chan {

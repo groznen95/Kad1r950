@@ -1854,7 +1854,7 @@ const SHORT_NAMES: &str =
      Distress\0DSC\0Event\0Log\0Event log\0Log\0Events\0Log\0Fox hunt\0Fox\0Key test\0Keys\0\
      Shortcut\0Keys\0Location\0Loc\0Mailbox\0Mail\0Message\0Msg\0Messages\0Msgs\0Options\0Opts\0\
      POCSAG\0Page\0Passes\0Sat\0Position\0Pos\0Repeater\0Rptr\0Search\0Find\0Squelch\0SQL\0\
-     Status\0Stat\0System\0Sys\0Tones\0Tone\0Refused\0TX\0Transmit\0TX\0Waypoint\0Wpts\0";
+     Status\0Stat\0System\0Sys\0Tones\0Tone\0Refused\0TX\0Permitted\0TX\0Transmit\0TX\0Waypoint\0Wpts\0";
 /// Those whose short form is this bar's own. (Ferrite XL: names of 8 letters or fewer too, whole beside the mail badge in
 /// 12 px, short only at 16 px.)
 const SHORT_NAMES_HERE: &str = if crate::fonts::SBAR_SQUEEZE {
