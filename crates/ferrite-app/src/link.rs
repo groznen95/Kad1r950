@@ -711,6 +711,7 @@ impl Session {
             msg::FIXED_POS => fixed_pos(app, p, &mut o), // LINK-76
             msg::ACARS => acars(app, st, live, p, &mut o), // LINK-77
             msg::PLANES => planes(app, st, p),
+            msg::PLANE_INFO => plane_info(app, st, p),
             msg::WEATHER => weather(app, st, p),
             msg::SCOPE => self.scope(app, live, now, p, &mut o), // LINK-84
             msg::BEACON if !p.is_empty() => Status::BadArg,
@@ -1524,10 +1525,30 @@ fn planes<S: ChannelStore>(app: &mut App, st: &S, p: &[u8]) -> Status {
         }
     }
     if let Some(r) = all.first().filter(|_| flags & 2 != 0) {
-        crate::screens::acars::plane_near(app, st, crate::screens::aprs::call_key(ferrite_core::acars::field(&r[8..16])));
+        crate::screens::acars::plane_near(app, st, crate::screens::aprs::call_key(ferrite_core::acars::field(&r[8..16])), b"");
     }
     if flags & 1 != 0 && may_show(app) {
         app.open_screen(crate::Screen::Map(crate::screens::map::Map::at_plane(0)));
+    }
+    Status::Ok
+}
+
+/// `PLANE_INFO`: an aircraft's type and route, or its distress.
+fn plane_info<S: ChannelStore>(app: &mut App, st: &S, p: &[u8]) -> Status {
+    let Some((&[flags, ref reg @ ..], text)) = p.split_first_chunk::<9>() else { return Status::BadArg };
+    if text.len() > crate::acars::INFO || !text.iter().all(|&c| matches!(c, 0x20..=0x7E | 0xC0..)) {
+        return Status::BadArg;
+    }
+    let Some(a) = st.data().acars() else { return Status::Invalid };
+    let key = crate::screens::aprs::call_key(ferrite_core::acars::field(reg));
+    if !a.set_info(key, text) {
+        return Status::NotFound;
+    }
+    if flags & 1 != 0 {
+        if may_show(app) {
+            app.open_screen(crate::Screen::Map(crate::screens::map::Map::at_plane(key)));
+        }
+        crate::screens::acars::plane_near(app, st, key, text);
     }
     Status::Ok
 }

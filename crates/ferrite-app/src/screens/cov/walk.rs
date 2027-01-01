@@ -151,6 +151,7 @@ const PLACES: &[Place] = &[
     ("the map with an aircraft from the PC", |t| {
         let here = crate::data::Data::fix(&t.s).map_or(crate::data::Pos { lat: 0, lon: 0 }, |f| f.pos);
         t.s.acars.put_plane(b"AFL1975", b"RA-73758", crate::data::Pos { lat: here.lat + 900_000, ..here }, Some((1060, 850)), t.app.up_s());
+        t.s.acars.set_info(crate::screens::aprs::call_key(b"RA-73758"), b"B738 Sheremetyevo-Vancouver1");
         t.app.screen = Screen::Map(crate::screens::map::Map { net: true, ..crate::screens::map::Map::at_plane(0) }); // (as its drawing sets it)
     }),
     ("a channel's name", |t| text(t, TextFor::ChannelName)),

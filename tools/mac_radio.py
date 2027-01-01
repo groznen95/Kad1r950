@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Самолёты и погода аэропортов на рации, звук с рации на Mac и журнал эфира (папка Kad1r950 в домашней). Ставить ничего не нужно:
+"""Самолёты, погода и прогноз для аэропортов на рации, звук с рации на Mac и журнал эфира (папка Kad1r950 в домашней). Ставить ничего не нужно:
 
     python3 mac_radio.py            найти кабель, открыть страницу в браузере
     python3 mac_radio.py --quiet    не открывать страницу (для автозагрузки): она на http://127.0.0.1:7312/
@@ -8,17 +8,20 @@
 
 Связь по кабелю или, без звука, по Bluetooth: его держит сама страница, поэтому нужен Chrome или Edge.
 Самолёты: adsb.lol (данные ODbL), запасной источник adsb.fi. Им уходит только место с точностью до 0,1 градуса.
-Погода: сводки METAR с aviationweather.gov.
+Маршруты: таблица vrs-standing-data.adsb.lol, туда уходят номера рейсов. Погода: METAR и TAF с aviationweather.gov.
 """
-import collections, csv, fcntl, glob, json, math, os, re, select, shutil, socket, struct, subprocess, sys, tempfile, termios, threading, time, tty
-import urllib.request, wave, webbrowser
+import collections, csv, fcntl, glob, json, math, os, re, select, shutil, socket, struct, subprocess, sys, tempfile, termios, textwrap, threading, time, tty
+import urllib.error, urllib.request, wave, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-HELLO, BAUD, PHONE_POS, AUDIO, AUDIO_DATA, PLANES, WEATHER, STATE, ACARS = 0x01, 0x20, 0x37, 0x56, 0x57, 0x6F, 0x6E, 0x34, 0x39  # ferrite_core::link::msg
+HELLO, BAUD, PHONE_POS, AUDIO, AUDIO_DATA, PLANES, PLANE_INFO, WEATHER, STATE, ACARS = 0x01, 0x20, 0x37, 0x56, 0x57, 0x6F, 0x6D, 0x6E, 0x34, 0x39  # ferrite_core::link::msg
 FAST = 230_400  # 115200 is too slow for the audio
 ON_MAP = 16  # of the radio's 20 places: the rest stay for aircraft heard on ACARS
 SOURCES = ("https://api.adsb.lol/v2/point/{:.1f}/{:.1f}/150", "https://opendata.adsb.fi/api/v2/lat/{:.1f}/lon/{:.1f}/dist/150")
-METAR = "https://aviationweather.gov/api/data/metar?format=raw&ids="
+METAR, TAF = ("https://aviationweather.gov/api/data/%s?format=raw&ids=" % k for k in ("metar", "taf"))
+ROUTE = "https://vrs-standing-data.adsb.lol/routes/%s/%s.json"
+SOS = {"7700": "7700 авария", "7600": "7600 нет связи", "7500": "7500 захват"}
+PAGES = 15  # of weather and forecasts the radio keeps
 AIRPORTS = {k: (n.replace("_", " "), float(a), float(o)) for k, n, a, o in (x.split() for x in """
 UNAA Абакан 53.74 91.39; UHMA Анадырь 64.73 177.74; URKA Анапа 45.00 37.35; ULAA Архангельск 64.60 40.72; URWA Астрахань 46.28 48.01;
 UNBB Барнаул 53.36 83.54; UEBB Батагай 67.65 134.70; UUOB Белгород 50.64 36.59; USHQ Белоярский 63.69 66.70; UHBB Благовещенск 50.43 127.42;
@@ -45,6 +48,15 @@ UITT Усть-Кут 56.86 105.73; UWUU Уфа 54.56 55.87; UUYH Ухта 63.57 
 UOHH Хатанга 71.98 102.49; UWKS Чебоксары 56.09 47.35; USCC Челябинск 55.30 61.50; ULWC Череповец 59.27 38.02; UESS Черский 68.74 161.34;
 UIAA Чита 52.03 113.31; UHSK Шахтерск 49.19 142.08; UUEE Шереметьево 55.98 37.39; URWI Элиста 46.37 44.33; UHSS Ю.-Сахалинск 46.89 142.72;
 UEEE Якутск 62.09 129.77; UUDL Ярославль 57.56 40.16""".split(";"))}
+ABROAD = {k: n.replace("_", " ") for k, n in (x.split() for x in """
+UMMS Минск; UTTT Ташкент; UTSS Самарканд; UTSB Бухара; UTNU Ургенч; UTFF Фергана; UTFN Наманган; UTFA Андижан; UCFM Бишкек; UCFO Ош;
+UTDD Душанбе; UTDL Худжанд; UTDK Куляб; UAAA Алматы; UACC Астана; UAII Шымкент; UATE Актау; UATG Атырау; UATT Актобе; UTAA Ашхабад;
+UBBB Баку; UBBG Гянджа; UDYZ Ереван; UDSG Гюмри; UGTB Тбилиси; UGSB Батуми; LTFM Стамбул; LTFJ Стамбул; LTAI Анталья; LTBS Даламан;
+LTFE Бодрум; LTBJ Измир; LTAC Анкара; LTFG Газипаша; OMDB Дубай; OMDW Дубай; OMSJ Шарджа; OMAA Абу-Даби; OTHH Доха; OIIE Тегеран;
+HEGN Хургада; HESH Шарм-эш-Шейх; HECA Каир; VTBS Бангкок; VTSP Пхукет; VIDP Дели; VOGO Гоа; VOGA Гоа; VCBI Коломбо; VRMM Мале;
+VVCR Камрань; ZBAA Пекин; ZBAD Пекин; ZSPD Шанхай; ZGGG Гуанчжоу; ZWWW Урумчи; ZMCK Улан-Батор; LYBE Белград; OEJN Джидда; OERK Эр-Рияд;
+OEMA Медина; LLBG Тель-Авив; MUVR Варадеро; MUHA Гавана; FSIA Сейшелы; OOMS Маскат; OBBI Бахрейн; OKKK Кувейт; HAAB Аддис-Абеба;
+DAAG Алжир; GMMN Касабланка; RKSI Сеул""".split(";"))}
 HOME = os.path.expanduser("~/Kad1r950")  # the journal (not Documents: macOS asks about it, and a program at login has nowhere to ask)
 WEB = 7312
 HERE = 90  # s since the page last asked: a browser lets a hidden page ask once a minute
@@ -101,6 +113,55 @@ def distance(lat, lon, la, lo):
     return math.hypot(la - lat, (lo - lon) * math.cos(math.radians(lat))) * 111.2
 
 
+def arc(a, b):
+    """Kilometres between two places, however far apart."""
+    (la, lo), (lb, lp) = (map(math.radians, p) for p in (a, b))
+    h = math.sin((lb - la) / 2) ** 2 + math.cos(la) * math.cos(lb) * math.sin((lp - lo) / 2) ** 2
+    return 12742 * math.asin(min(1, math.sqrt(h)))
+
+
+def stops(answer):
+    """A flight's airports from the route table: (name, (lat, lon)) each."""
+    out = []
+    for a in answer.get("_airports") or []:
+        k = str(a.get("icao"))
+        name = AIRPORTS[k][0] if k in AIRPORTS else ABROAD.get(k) or re.sub(r"[^ -~]", "", str(a.get("location") or k)).split(",")[0].split("(")[0].strip()
+        out.append((name, (float(a["lat"]), float(a["lon"]))))
+    return out
+
+
+def route(airports, p):
+    """The leg an aircraft is on, or "": the table is wrong at times, so one far off the way is not on it. (Flights from
+    Moscow to the south go around by the Volga: 1.4 of the straight way and 200 km more are on it.)"""
+    way = lambda leg: arc(leg[0][1], (p["lat"], p["lon"])) + arc((p["lat"], p["lon"]), leg[1][1]) - 1.4 * arc(leg[0][1], leg[1][1])
+    a, b = min(zip(airports, airports[1:]), key=way, default=(None, None))
+    return "%s-%s" % (a[0], b[0]) if a and way((a, b)) < 200 else ""
+
+
+def about(p):
+    """An aircraft's line under the radio's map, 28 characters: what is wrong, else its type and route, as much as fits."""
+    a, _, b = p.get("route", "").partition("-") if p.get("route", "").count("-") == 1 else (p.get("route", ""), "", "")
+    for t in (p.get("sos"), " ".join(filter(None, (p["type"], p.get("route")))), p.get("route"), b and "%s в %s" % (p["type"], b), p["type"]):
+        if t and len(t) <= 28:
+            return t
+    return ""
+
+
+def distress(planes, codes, told, now):
+    """Marks those giving a distress code for the second time running (a code being dialled passes through others), and
+    gives the ones to tell of; `codes` keeps what each gave."""
+    new = []
+    for p in planes:
+        if p["code"] in SOS and codes.get(p["reg"]) == p["code"]:
+            p["sos"] = SOS[p["code"]]
+            if now - told.get((p["reg"], p["code"]), -AGAIN) >= AGAIN:
+                new.append(p)
+            told[p["reg"], p["code"]] = now
+    codes.clear()
+    codes.update((p["reg"], p["code"]) for p in planes)
+    return new
+
+
 def nearest(answer, lat, lon):
     """The aircraft in the air around a place, the nearest first, from a source's answer; anything malformed is left out."""
     out = []
@@ -111,7 +172,7 @@ def nearest(answer, lat, lon):
             if alt == "ground" or not reg or abs(la) > 90 or abs(lo) > 180 or float(a.get("seen_pos") or 0) > 60:
                 continue
             km = distance(lat, lon, la, lo)
-            out.append({"flight": name8(a.get("flight")), "reg": reg, "lat": la, "lon": lo, "km": round(km),
+            out.append({"flight": name8(a.get("flight")), "reg": reg, "type": name8(a.get("t"))[:4], "code": str(a.get("squawk")), "lat": la, "lon": lo, "km": round(km),
                         "alt": max(-300, min(30000, round(float(alt or 0) * 0.3048))),
                         "kmh": max(0, min(9999, round(float(a.get("gs") or 0) * 1.852)))})
         except (KeyError, TypeError, ValueError, OverflowError):
@@ -156,35 +217,30 @@ WHAT = {"TS": "гроза", "BL": "метель", "DR": "поземок", "RA": 
 WX = re.compile(r"([-+]|VC)?((?:MI|BC|PR|DR|BL|SH|TS|FZ|%s)+)$" % "|".join(k for k in WHAT if k not in ("TS", "BL", "DR")))
 
 
-def metar(raw, now):
-    """A METAR's airport and its text in Russian, a line each; None: not one of ours, malformed, or over 3 hours old."""
-    m = re.match(r"(?:METAR |SPECI )?(?:COR )?([A-Z]{4}) (\d\d)(\d\d)(\d\d)Z (.*)", raw)
-    if not m or m[1] not in AIRPORTS:
-        return None
-    day, at = now - now % 86400, int(m[3]) * 3600 + int(m[4]) * 60
-    seen = next((d + at for d in (day, day - 86400) if time.gmtime(d).tm_mday == int(m[2]) and -600 < now - d - at < 3 * 3600), None)
-    if seen is None:
-        return None
-    out, wx, sky = ["%s %s" % (AIRPORTS[m[1]][0], time.strftime("%d.%m %H:%M", time.localtime(seen)))], [], []
-    see = temp = None
-    for w in m[5].split():
-        if w in ("RMK", "NOSIG", "BECMG", "TEMPO", "="):
-            break
+def decode(tokens):
+    """The wind, the visibility, the pressure, the temperature, the phenomena and the sky in a report's words, in Russian."""
+    wind = see = pressure = temp = ""
+    wx, sky = [], []
+    for w in tokens:
         if g := re.match(r"(\d{3}|VRB)(\d\d)(?:G(\d\d))?(MPS|KT)$", w):
             ms = lambda v: round(int(v) * (0.514 if g[4] == "KT" else 1))
             wind = "Штиль" if g[2] == "00" else "Ветер %s, %d м/с" % ("переменный" if g[1] == "VRB" else "%d гр." % int(g[1]), ms(g[2]))
-            out.append(wind + (", порывы %d" % ms(g[3]) if g[3] else ""))
+            wind += ", порывы %d" % ms(g[3]) if g[3] else ""
         elif w == "CAVOK":
             see = "больше 10 км, ясно"
-        elif see is None and re.match(r"\d{4}(NDV)?$", w):
+        elif w == "NSW":
+            wx.append("без явлений")
+        elif w == "NSC":
+            sky.append("без значимых облаков")
+        elif not see and re.match(r"\d{4}(NDV)?$", w):
             v = int(w[:4])
             see = "больше 10 км" if v == 9999 else "%d м" % v if v < 1000 else ("%.1f км" % (v / 1000)).replace(".0", "").replace(".", ",")
         elif g := re.match(r"(FEW|SCT|BKN|OVC|VV)(\d{3})(CB|TCU)?", w):
             sky.append("%s %d м%s" % (SKY[g[1]], round(int(g[2]) * 30.48, -1), ", грозовые" if g[3] == "CB" else ""))
-        elif g := re.match(r"(M?)(\d\d)/(M?\d\d)?$", w):
-            temp = "Температура %s%d" % ("-" if g[1] and int(g[2]) else "+" if int(g[2]) else "", int(g[2]))
+        elif g := re.match(r"(M?\d\d)/(M?\d\d)?$", w):
+            temp = degrees(g[1])
         elif g := re.match(r"Q(\d{4})$", w):
-            out.append("Давление %d гПа, %d мм" % (int(g[1]), round(int(g[1]) * 0.75006)))
+            pressure = "%d гПа, %d мм" % (int(g[1]), round(int(g[1]) * 0.75006))
         elif g := WX.match(w):
             parts, how = [], ""
             for k in re.findall("..", g[2]):
@@ -196,15 +252,73 @@ def metar(raw, now):
             what = ", ".join(parts[1:] if storm else parts) or "ливень"
             much = {"-": "слаб", "+": "сильн", "VC": "рядом "}.get(g[1], "")
             wx.append(storm + much + ("ая " if what.startswith(("морось", "метель")) else "ый ") * (g[1] in ("-", "+")) + what)
-    if see:
-        out.insert(2, "Видимость " + see)
-    if temp:
-        out.append(temp)
-    if wx:
-        out.append("Явления: " + ", ".join(wx))
-    if sky:
-        out.append("Небо: " + ", ".join(sky[:2]))
-    return m[1], "\n".join(out)
+    return wind, see, pressure, temp, ", ".join(wx), ", ".join(sky[:2])
+
+
+def degrees(t):
+    n = int(t.replace("M", "-"))
+    return "%+d" % n if n else "0"
+
+
+def metar(raw, now):
+    """A METAR's airport and its text in Russian, a line each; None: not one of ours, malformed, or over 3 hours old."""
+    m = re.match(r"(?:METAR |SPECI )?(?:COR )?([A-Z]{4}) (\d\d)(\d\d)(\d\d)Z (.*)", raw)
+    if not m or m[1] not in AIRPORTS:
+        return None
+    day, at = now - now % 86400, int(m[3]) * 3600 + int(m[4]) * 60
+    seen = next((d + at for d in (day, day - 86400) if time.gmtime(d).tm_mday == int(m[2]) and -600 < now - d - at < 3 * 3600), None)
+    if seen is None:
+        return None
+    wind, *rest = decode(re.split(r" (?:RMK|NOSIG|BECMG|TEMPO|=)", m[5])[0].split())
+    lines = ["%s %s" % (AIRPORTS[m[1]][0], time.strftime("%d.%m %H:%M", time.localtime(seen))), wind]
+    lines += [name + t if t else "" for name, t in zip(("Видимость ", "Давление ", "Температура ", "Явления: ", "Небо: "), rest)]
+    return m[1], "\n".join(filter(None, lines))
+
+
+def taf(raw, now):
+    """A forecast's airport and its pages in Russian: until when, the weather, then each change by its hours (the Mac's
+    own time); None: not one of ours, malformed or past."""
+    m = re.match(r"(?:TAF )?(?:(?:AMD|COR) )*([A-Z]{4}) (?:\d{6}Z )?(\d{4}/\d{4}) (.*)", " ".join(raw.split()))
+    if not m or m[1] not in AIRPORTS:
+        return None
+    day = now - now % 86400
+
+    def when(t):  # day and hour (24: the day's end)
+        return next(d + int(t[2:4]) * 3600 for d in range(day - 2 * 86400, day + 4 * 86400, 86400) if time.gmtime(d).tm_mday == int(t[:2]))
+
+    def say(tokens):
+        wind, see, _, _, wx, sky = decode(tokens)
+        low, high = (next((degrees(w[2:].split("/")[0]) for w in tokens if re.match("T%sM?\\d\\d/" % k, w)), "") for k in "NX")
+        temp = "от %s до %s" % (low, high) if low and high else ""
+        wind = re.sub(r"гр\., (\d+) м/с, порывы (\d+)", r"гр. \1-\2 м/с", wind[:1].lower() + wind[1:]).replace("гр.,", "гр.")
+        return ", ".join(filter(None, (wind, see and "вид. " + see, wx, sky, temp)))
+
+    try:
+        start, end = map(when, m[2].split("/"))
+        if end <= now or start > now + 86400:
+            return None
+        first, *changes = re.split(r" (?=FM\d{6}|BECMG|PROB|(?<!PROB\d\d )TEMPO)", " " + m[3])
+        clock = lambda t, f="%H": time.strftime(f, time.localtime(t))
+        lines = ["Срок до " + clock(end, "%d.%m %H:%M"), "Погода: " + say(first.split())]
+        for c in changes:
+            hours = re.search(r" (\d{4})/(\d{4})", c)
+            a, b = (when(hours[1]), when(hours[2])) if hours else (when(c[2:6]), end)
+            text = say(c.split())
+            if b > now and text:
+                how = "вероятно %s%%: " % c[4:6] if c.startswith("PROB") else "временами: " if c.startswith("TEMPO") else "станет: "
+                lines.append("%s-%s %s%s" % (clock(a), clock(b), how, text))
+    except (StopIteration, ValueError, IndexError):
+        return None
+    # as many lines to a page as the radio keeps (230 characters) and its screen has room for (19 beside a line's name)
+    pages, high = [], 999
+    for line in lines:
+        tall = 17 * len(textwrap.wrap(line.partition(" ")[2], 19)) + 9
+        if high + tall > 250 or len(pages[-1]) + len(line) > 229:
+            pages.append(AIRPORTS[m[1]][0] + ", прогноз" + (" %d" % (len(pages) + 1) if pages else ""))
+            high = 0
+        pages[-1] += "\n" + line
+        high += tall
+    return m[1], [p[:230] for p in pages]
 
 
 def record(p):
@@ -369,7 +483,8 @@ class Journal:
         for reg, (p, last) in list(self.near.items()):
             if now - last > 300 or not self.on:
                 del self.near[reg]
-                self.row("самолеты", ["Ближе всего в", "Рейс", "Борт", "Км", "Высота, м", "Км/ч"], p["when"], p["flight"], p["reg"], p["km"], p["alt"], p["kmh"])
+                self.row("самолеты", ["Ближе всего в", "Рейс", "Борт", "Км", "Высота, м", "Км/ч", "Тип", "Маршрут"], p["when"], p["flight"], p["reg"], p["km"], p["alt"], p["kmh"],
+                         p["type"], p.get("route", ""))
                 self.passed += 1
 
 
@@ -399,6 +514,7 @@ class Radio(threading.Thread):
         self.opened, self.changed = threading.Event(), threading.Event()  # the page is there; it asks for other aircraft
         self.on = False
         self.radius, self.flight, self.near = 0, "", None  # to tell of; the aircraft to tell of now
+        self.sos, self.routes = [], {}  # in distress, to tell of now; flights' airports ([`stops`]), as looked up
         self.weather, self.show_weather, self.new_weather = [], False, threading.Event()
         self.moved = threading.Event()  # another place: its airports' weather
         self.journal, self.acars = Journal(), None  # ACARS's list as last read
@@ -498,6 +614,7 @@ class Radio(threading.Thread):
         playing, beat, self.note, looked, self.acars = False, 0.0, "", 0.0, None
         self.fresh.set()
         self.new_weather.set()
+        told = {}  # what the radio has of each aircraft
         while self.watched():
             self.frames(0.02)
             self.journal.sound(0xFF, 0, b"", time.time())  # time passes for it without a block too
@@ -526,10 +643,17 @@ class Radio(threading.Thread):
                 for i in range(0, max(len(planes), 1), 8):
                     flags = show | (2 if near and not i else 0)
                     self.said(self.ask(PLANES, bytes([flags]) + b"".join(map(record, planes[i:i + 8])))[0])
+                alarms = {self.sos.pop()["reg"] for _ in range(len(self.sos))}
+                told = {p["reg"]: told.get(p["reg"], "") for p in planes}
+                for p in planes:
+                    text = about(p)
+                    if p["reg"] in alarms or text != told[p["reg"]]:
+                        st, _ = self.ask(PLANE_INFO, struct.pack("<B8s", p["reg"] in alarms, p["reg"].encode()) + text.encode("cp1251"))
+                        told[p["reg"]] = text if not st else ""
             if self.new_weather.is_set():
                 self.new_weather.clear()
                 show, self.show_weather = self.show_weather, False
-                for i, text in enumerate(self.weather):
+                for i, text in enumerate((self.weather + [""] * PAGES)[:PAGES]):
                     self.said(self.ask(WEATHER, bytes([i | (0x80 if show and not i else 0)]) + text.encode("cp1251")[:230])[0])
 
     def read_acars(self):
@@ -562,7 +686,7 @@ def get(url, most=8 << 20):
 
 
 def fetch_weather(radio):
-    """The weather of the 5 airports nearest to the place picked that give it, every 10 minutes."""
+    """The weather of the 5 airports nearest to the place picked that give it, and their forecasts, every 10 minutes."""
     while True:
         radio.await_page()
         radio.moved.clear()
@@ -573,9 +697,14 @@ def fetch_weather(radio):
             now = int(time.time())
             found = dict(got for line in reversed(raw.splitlines()) if (got := metar(line, now)))
             if found:
-                wait = 600
+                near, ahead, wait = [k for k in near if k in found][:5], {}, 600
+                try:
+                    raw = get(TAF + ",".join(near), 1 << 16).decode("ascii", "replace")
+                    ahead = dict(got for one in re.split(r"\n(?=\S)", raw) if (got := taf(one, now)))
+                except OSError:
+                    wait = 60  # the weather alone
                 if not radio.moved.is_set():
-                    radio.weather = [found[k] for k in near if k in found][:5]
+                    radio.weather = [t for k in near for t in [found[k]] + ahead.get(k, [])][:PAGES]
                     radio.new_weather.set()
         except (OSError, ValueError):
             pass  # the last one stays: it says its time
@@ -583,9 +712,28 @@ def fetch_weather(radio):
         radio.moved.wait(wait)
 
 
+def fetch_routes(radio):
+    """The airports of the flights shown, each asked once."""
+    while True:
+        radio.await_page()
+        for f in [p["flight"] for p in list(radio.planes)]:
+            if f not in radio.routes and re.match(r"[A-Z]{3}\d[0-9A-Z]*$", f):
+                try:
+                    radio.routes[f] = stops(json.loads(get(ROUTE % (f[:2], f), 1 << 16)))
+                except urllib.error.HTTPError as e:
+                    if e.code == 404:
+                        radio.routes[f] = []  # not in the table
+                except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                    pass  # again in the next round
+                time.sleep(0.3)
+        if len(radio.routes) > 3000:
+            radio.routes.clear()
+        time.sleep(3)
+
+
 def fetch(radio):
     """The aircraft around the place picked, every 10 s."""
-    told = {}
+    told, codes, alarmed = {}, {}, {}
     while True:
         radio.await_page()
         radio.changed.clear()
@@ -598,14 +746,18 @@ def fetch(radio):
                     radio.source = "Нет данных о самолётах: проверьте интернет"
                     continue
                 if radio.where == where:
+                    for p in planes:
+                        p["route"] = route(radio.routes.get(p["flight"], []), p)
+                    sos = distress(planes, codes, alarmed, time.monotonic())
                     if radio.journal.on or radio.journal.near:
                         try:
                             radio.journal.planes(planes, radio.radius, time.time())
                         except OSError as e:
                             radio.journal.note = "Журнал не записан: %s" % e.strerror
                     radio.near = worth(planes, radio.radius, radio.flight, told, time.monotonic()) or radio.near
-                    planes.sort(key=lambda p: not (is_flight(p, radio.flight) or p is radio.near))  # these always go
+                    planes.sort(key=lambda p: not (p.get("sos") or is_flight(p, radio.flight) or p is radio.near))  # these always go
                     radio.planes = sorted(planes[:ON_MAP], key=lambda p: p["km"])
+                    radio.sos.extend(sos)  # (once they are among the planes: the radio is told of those)
                     radio.source = url.split("/")[2]
                     radio.fresh.set()
                 break
@@ -625,7 +777,7 @@ button,select,input{font:inherit;padding:.4rem .7rem}input:not([type=range]){wid
 #note,#recnote{color:var(--bad)}#note:empty,#recnote:empty{display:none}#player{width:100%;margin-top:.6rem}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 td,th{text-align:left;padding:.35rem .5rem;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:500;color:var(--dim)}
-#table td:nth-child(n+3),#table th:nth-child(n+3){text-align:right}.hit td{font-weight:600;color:var(--on)}
+#table :is(td,th):nth-child(n+3):nth-child(-n+5){text-align:right}.sos td{font-weight:600;color:var(--bad)}.hit td{font-weight:600;color:var(--on)}
 #weather{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:1rem 1.5rem}#weather p{margin:0;white-space:pre-line}</style>
 <h1>Рация</h1>
 <div class=row><p id=state role=status>Подключаюсь к программе…</p><button id=ble>Подключить по Bluetooth</button><span id=blestate role=status class=dim></span></div>
@@ -638,8 +790,8 @@ td,th{text-align:left;padding:.35rem .5rem;border-bottom:1px solid var(--line);w
 <span id=own class=row hidden><label>Широта <input id=lat inputmode=decimal></label><label>Долгота <input id=lon inputmode=decimal></label><button id=set>Задать</button></span>
 <button id=map class=radio>Показать карту на рации</button></div>
 <div class=row style="margin-top:.6rem"><label>Сигнал, если ближе <input id=radius inputmode=decimal> км</label><label>или появился рейс <input id=flight placeholder=SU1234 maxlength=12 autocapitalize=characters spellcheck=false></label></div>
-<p id=watching class=dim role=status></p>
-<div class=scroll><table id=table hidden><thead><tr><th>Рейс<th>Борт<th>Км<th>Высота, м<th>Км/ч</thead><tbody id=list></tbody></table></div><p id=src class=dim></p></section>
+<p id=watching class=dim role=status></p><p class=dim>О самолёте с кодом бедствия (7700, 7600, 7500) рация сообщает всегда.</p>
+<div class=scroll><table id=table hidden><thead><tr><th>Рейс<th>Борт<th>Км<th>Высота, м<th>Км/ч<th>Тип<th>Маршрут</thead><tbody id=list></tbody></table></div><p id=src class=dim></p></section>
 <section><h2>Погода</h2><div id=weather></div><p><button id=wx class=radio>Показать погоду на рации</button></p></section>
 <script>
 const $=i=>document.getElementById(i),put=(i,t)=>{if($(i).textContent!=t)$(i).textContent=t};
@@ -692,7 +844,7 @@ const draw=s=>{put('state',s.state);$('state').className=s.on?'on':'';put('note'
  $('table').hidden=!s.planes.length;
  put('src',!s.where?'Выберите место, и здесь появятся самолёты вокруг него.':!s.source?'Загружаю…':s.planes.length?'Источник: '+s.source:s.source.includes('.')?'Рядом никто не летит. Источник: '+s.source:s.source);
  const cell=n=>typeof n=='number'?n.toLocaleString('ru'):n||'—';
- $('list').replaceChildren(...s.planes.map(p=>{const r=document.createElement('tr');if(p.hit)r.className='hit';for(const v of[p.flight,p.reg,p.km,p.alt,p.kmh])r.insertCell().textContent=cell(v);return r}));
+ $('list').replaceChildren(...s.planes.map(p=>{const r=document.createElement('tr');if(p.sos||p.hit)r.className=p.sos?'sos':'hit';for(const v of[p.flight,p.reg,p.km,p.alt,p.kmh,p.type,[p.sos,p.route].filter(Boolean).join(', ')])r.insertCell().textContent=cell(v);return r}));
  $('weather').replaceChildren(...(s.weather.length?s.weather:['Загружаю…']).map(w=>{const p=document.createElement('p'),[h,...t]=w.split('\\n'),b=document.createElement(t.length?'b':'span');b.textContent=h;p.append(b,t.length?'\\n'+t.join('\\n'):'');return p}))};
 const tick=async()=>{clearTimeout(timer);try{const t=await(await fetch('/state')).text();if(t+wrong!=last){last=t+wrong;draw(JSON.parse(t))}}
  catch(e){last='';put('state','Программа на Mac остановлена');$('state').className=''}clearTimeout(timer);timer=setTimeout(tick,500)};
@@ -872,7 +1024,7 @@ def selftest_journal():
         m = struct.pack("<I", 5) + b"\0H1" + bytes(6) + struct.pack("<I", 13_172_500) + b"RA73001SU0123M01A" + bytes(2)
         for _ in range(2):
             j.message(m, b"=2+3\r\nTEXT", now)
-        p = {"flight": "AFL1", "reg": "RA-1", "km": 9, "alt": 1000, "kmh": 400}
+        p = {"flight": "AFL1", "reg": "RA-1", "km": 9, "alt": 1000, "kmh": 400, "type": "B738"}
         j.planes([p, dict(p, reg="FAR", km=80)], 0, now)
         j.planes([dict(p, km=4)], 0, now + 60)
         j.planes([dict(p, km=30)], 0, now + 120)
@@ -900,6 +1052,19 @@ def selftest():
     told = {}
     assert [(p or {}).get("reg") for p in (worth([a, b], 20, "FV 6107", told, t) for t in (0, 10, 20, 600, 1300))] == ["FAR", "RA-73758", None, None, "FAR"]
     assert bare("SU 0123") == bare("AFL123") and not is_flight(a, "")
+    table = {"_airports": [{"icao": "UUEE", "lat": 55.97, "lon": 37.41}, {"icao": "URSS", "lat": 43.45, "lon": 39.95}, {"icao": "XXXX", "location": "Zürich, Kloten", "lat": 47.4, "lon": 8.5}]}
+    way = stops(table)
+    at = lambda la, lo: route(way, {"lat": la, "lon": lo})
+    assert [at(56, 37.4), at(51.5, 46), at(46, 25), at(65, 90)] == ["Шереметьево-Сочи", "Шереметьево-Сочи", "Сочи-Zrich", ""] and not route([], a) and not route(way[:1], a)
+    b738 = dict(a, type="B738")
+    assert about(b738) == "B738" and about(dict(b738, route="Внуково-Грозный")) == "B738 Внуково-Грозный"
+    assert about(dict(b738, route="Шереметьево-Екатеринбург")) == "Шереметьево-Екатеринбург" and about(dict(b738, route="Н. Новгород-Ю.-Сахалинск-Итуруп")) == "B738"
+    assert about(dict(b738, route="Среднеколымск-Екатеринбург123")) == "B738 в Екатеринбург123"
+    codes, told, sos = {}, {}, dict(b738, code="7700")
+    assert [len(distress([dict(sos)], codes, told, t)) for t in (0, 10, 20, 500, 1200)] == [0, 1, 0, 0, 1] and not distress([a], codes, told, 9999)
+    codes[a["reg"]] = "7700"
+    distress([sos], codes, told, 0)
+    assert about(sos) == "7700 авария" and all(len(t) <= 28 for t in SOS.values())
     os.environ["TZ"] = "Europe/Moscow"
     time.tzset()
     now = 1798705800 + 600  # 2026-12-31 08:40 UTC
@@ -911,7 +1076,15 @@ def selftest():
     text.encode("cp1251")
     wx = metar("METAR URMG 310830Z 29006MPS 0500 -SHSN BLSN VCSH +TSRA FZFG -DZ M02/M03 Q1026", now)[1]
     assert "слабый ливневой снег, метель, рядом ливень, гроза, сильный дождь, переохлажденный туман, слабая морось" in wx, wx
-    for name, *_ in AIRPORTS.values():
+    k, text = taf("TAF AMD UUDD 310500Z 3106/0112 17006MPS 8000 -SN BKN010 TX02/0110Z TNM01/0120Z\n  TEMPO 3106/3108 0500\n  PROB40 TEMPO 3112/3118 VRB03G13MPS 0300 FG\n"
+                  "  BECMG 3122/3124 CAVOK NSW", now)
+    assert (k, text) == ("UUDD", ["Домодедово, прогноз\nСрок до 01.01 15:00\nПогода: ветер 170 гр. 6 м/с, вид. 8 км, слабый снег, облачно 300 м, от -1 до +2\n"
+                                  "15-21 вероятно 40%: ветер переменный, 3 м/с, порывы 13, вид. 300 м, туман",
+                                  "Домодедово, прогноз 2\n01-03 станет: вид. больше 10 км, ясно, без явлений"]), text
+    assert "\n10-15 станет: вид. больше 10 км, ясно, без явлений" in taf("TAF UUDD 3106/0112 17006MPS FM010700 CAVOK NSW", now)[1][0]
+    for bad in ("TAF UUDD 310500Z NIL", "TAF UUDD 2906/3006 17006MPS", "TAF UUDD 9906/9912 1", "TAF KJFK 3106/0112 1", ""):
+        assert taf(bad, now) is None, bad
+    for name in [n for n, *_ in AIRPORTS.values()] + list(ABROAD.values()):
         assert len(name) <= 14 and name.encode("cp1251"), name
     selftest_journal()
     print("ok")
@@ -931,7 +1104,7 @@ def main():
         return quiet or webbrowser.open(url)
     web.daemon_threads = True
     radio.start()
-    for job in (fetch, fetch_weather):
+    for job in (fetch, fetch_routes, fetch_weather):
         threading.Thread(target=job, args=(radio,), daemon=True).start()
     print("Страница:", url, "\nЗакончить: Ctrl-C")
     if not quiet:

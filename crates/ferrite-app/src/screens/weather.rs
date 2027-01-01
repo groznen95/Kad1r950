@@ -1,6 +1,6 @@
-//! The airports' weather, as a PC sends it (the link's `WEATHER`): a page an airport, in the PC's own words.
+//! The airports' weather and forecasts, as a PC sends it (the link's `WEATHER`): a page each, in the PC's own words.
 //!
-//! From ACARS (hold MENU there), or put up by the PC. Keys: ◀▶, ▲▼ and the knob the next airport, BACK leaves.
+//! From ACARS (hold MENU there), or put up by the PC. Keys: ◀▶, ▲▼ and the knob the next page, BACK leaves.
 
 use super::shared::*;
 use super::{Cx, Hints, View};
@@ -105,6 +105,6 @@ impl View for Weather {
     }
 
     fn hints(self, _: &App) -> Hints {
-        hints!(LR "Airport", "BACK" "Back")
+        hints!(LR "Next", "BACK" "Back")
     }
 }

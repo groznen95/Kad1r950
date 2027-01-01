@@ -214,7 +214,11 @@ pub mod msg {
     /// latitude, longitude (i32 each, 1e-7 degree), altitude (i16, 10 m), speed (u16, km/h). One not sent again goes off
     /// the map in a few minutes.
     pub const PLANES: u8 = 0x6F;
-    /// An airport's weather from the PC (this build's own, as [`PLANES`]): which (u8, 0-4; +0x80 shows the page, where
+    /// More of an aircraft [`PLANES`] put here (this build's own too): flags (1: it is in distress: beep, say the text
+    /// and show it on the map, where [`PLANES`] may), its registration (8, 0-padded), then up to 28 bytes in
+    /// Windows-1251: its type and route, or what is wrong. `not found`: no such aircraft here.
+    pub const PLANE_INFO: u8 = 0x6D;
+    /// A page of an airport's weather or forecast from the PC (this build's own, as [`PLANES`]): which (u8, 0-14; +0x80 shows the page, where
     /// [`PLANES`] may), then up to 230 bytes in Windows-1251: the airport and the time, then a line each (b'\n' between). None: gone.
     pub const WEATHER: u8 = 0x6E;
     /// Events this session wants pushed (LINK-46): a [`super::event`] mask (0 ends them), then optionally the UI's

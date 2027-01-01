@@ -142,6 +142,8 @@ pub struct Plane {
     pub net: Option<(i16, u16)>,
     pub pos: crate::data::Pos,
     pub at_s: u32,
+    /// In the PC's words (`PLANE_INFO`): its type and route, or what is wrong.
+    pub info: ferrite_ui::text::Buf<INFO>,
 }
 
 impl Plane {
@@ -157,8 +159,10 @@ impl Plane {
 
 /// The aircraft kept: a new one takes the place of the one heard longest ago.
 pub const PLANES: usize = 20;
-/// The airports whose weather is kept, and the longest text of one.
-pub const AIRPORTS: usize = 5;
+/// The longest [`Plane::info`].
+pub const INFO: usize = 28;
+/// The pages of airports' weather and forecasts kept, and the longest text of one.
+pub const AIRPORTS: usize = 15;
 pub const WEATHER: usize = 230;
 
 /// The messages heard since power-on.
@@ -177,7 +181,7 @@ impl Default for AcarsLive {
 
 impl AcarsLive {
     pub const fn new() -> Self {
-        const NONE: Plane = Plane { key: 0, name: [0; 8], net: None, pos: crate::data::Pos { lat: 0, lon: 0 }, at_s: 0 };
+        const NONE: Plane = Plane { key: 0, name: [0; 8], net: None, pos: crate::data::Pos { lat: 0, lon: 0 }, at_s: 0, info: ferrite_ui::text::Buf::new() };
         AcarsLive { log: RefCell::new(Log::new()), planes: RefCell::new([NONE; PLANES]), weather: RefCell::new([const { ferrite_ui::text::Buf::new() }; AIRPORTS]) }
     }
 
@@ -230,8 +234,14 @@ impl AcarsLive {
         let mut l = self.planes.borrow_mut();
         // its own place, else a free one, else the oldest's
         if let Some(p) = l.iter_mut().min_by_key(|p| (p.key != key, p.key != 0, p.at_s)) {
-            *p = Plane { key, name, net, pos, at_s: now_s };
+            let info = if p.key == key { p.info } else { Default::default() };
+            *p = Plane { key, name, net, pos, at_s: now_s, info };
         }
+    }
+
+    /// Aircraft `key`'s [`Plane::info`]. False: none such here.
+    pub fn set_info(&self, key: u16, text: &[u8]) -> bool {
+        self.planes.borrow_mut().iter_mut().find(|p| p.key == key && key != 0).map(|p| p.info.set(text)).is_some()
     }
 
     pub fn planes(&self) -> impl Iterator<Item = Plane> + '_ {

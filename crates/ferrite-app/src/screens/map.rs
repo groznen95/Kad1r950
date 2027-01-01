@@ -355,6 +355,10 @@ impl Map {
             let _ = uwrite!(t[T_MORE], "{} MHz", Txt(f.as_bytes()));
         } else if let Some(p) = (Map { sel: x.pick, ..self }).plane(store) {
             t[T_NAME].set(p.name());
+            if !p.info.is_empty() {
+                t[T_NEXT].set(p.info.as_bytes()); // in place of "Next", its arrows kept
+                t[T_FAR].clear();
+            }
             if let Some((alt, kmh)) = p.net {
                 let _ = uwrite!(t[T_MORE], "{} m, {} km/h", alt as i32 * 10, kmh);
                 if text4_width(t[T_MORE].as_bytes(), &BODY) > TEXT_AT[T_MORE].1 {
@@ -594,7 +598,12 @@ impl Page {
                 if !t.is_empty() && vis(base - INK_UP, base + INK_DOWN) {
                     m = m.n(base as u32).b(t.as_bytes());
                     if let Some(l) = &mut lcd {
-                        w::key_label(&mut **l, x, base, ARROWS_LR, "Next", BG, true);
+                        if t.as_bytes() == b"Next" {
+                            w::key_label(&mut **l, x, base, ARROWS_LR, "Next", BG, true);
+                        } else {
+                            let x = x + w::key_label(&mut **l, x, base, ARROWS_LR, "", BG, true) + 6;
+                            l.text4_rows(x, base, w::fit(t.as_bytes(), &BODY, W - 8 - x), &BODY, TEXT, BG, base - INK_UP, base + INK_DOWN);
+                        }
                     }
                 }
                 continue;

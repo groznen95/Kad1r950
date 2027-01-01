@@ -248,15 +248,15 @@ fn told(app: &mut App, who: &[u8], what: &[u8], message: bool) {
     }
 }
 
-/// The PC says aircraft `key` is worth a look (near, or the flight waited for): as a message of the flight followed.
-pub(crate) fn plane_near(app: &mut App, st: &impl ChannelStore, key: u16) {
+/// The PC says aircraft `key` is worth a look (near, or the flight waited for; `what`: in distress): as a message of the flight followed.
+pub(crate) fn plane_near(app: &mut App, st: &impl ChannelStore, key: u16, what: &[u8]) {
     let Some(p) = st.data().acars().and_then(|a| a.planes().find(|p| p.key == key)) else { return };
     let mut b = Buf::new();
     if let Some(f) = st.data().fix() {
         let (m, deg) = dist_bearing(f.pos, p.pos);
         place_text(m, deg, app.set.units, &mut b);
     }
-    told(app, p.name(), b.as_bytes(), false);
+    told(app, p.name(), if what.is_empty() { b.as_bytes() } else { what }, false);
 }
 
 /// The frequency picked (ACARS-3), as "131.550"; the active slot's (ACARS-3.1) after its name, "Slot A 131.125", so

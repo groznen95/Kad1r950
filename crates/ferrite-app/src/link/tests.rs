@@ -2912,6 +2912,20 @@ fn planes_from_the_pc() {
     pc.ask(msg::PLANES, &[std::vec![2u8], rec(b"SDM6107", b"RA-89010", 900_000)].concat());
     let t = pc.app.toast.unwrap();
     assert_eq!((t.head.as_bytes(), t.body.as_bytes()), (&b"SDM6107"[..], &b"N 10.0km"[..]), "worth a look");
+    // its type and route stay as its place is said again; distress is told and shown
+    let info = |flag: u8, reg: &[u8; 8], text: &[u8]| [&[flag][..], reg, text].concat();
+    assert_eq!(pc.ask(msg::PLANE_INFO, &info(0, b"RA-73758", b"B738 AAA-BBB")).0, Status::Ok as u8);
+    pc.ask(msg::PLANES, &all);
+    let said = |pc: &Pc| pc.st.acars.planes().map(|p| p.info.as_bytes().to_vec()).collect::<Vec<_>>();
+    assert_eq!(said(&pc), [b"B738 AAA-BBB".to_vec(), Vec::new(), Vec::new()]);
+    pc.app.go_home();
+    assert_eq!(pc.ask(msg::PLANE_INFO, &info(1, b"RA-73240", b"7600 no radio at all")).0, Status::Ok as u8);
+    let t = pc.app.toast.unwrap();
+    assert_eq!((t.head.as_bytes(), t.body.as_bytes(), pc.app.screen().name()), (&b"RA-73240"[..], &b"7600 no radio at all"[..], "Map"));
+    assert_eq!(pc.ask(msg::PLANE_INFO, &info(1, b"RA-00000", b"7700")).0, Status::NotFound as u8);
+    for bad in [&[0u8; 8][..], &info(0, b"RA-73240", &[b' '; 29]), &info(0, b"RA-73240", b"\n")] {
+        assert_eq!(pc.ask(msg::PLANE_INFO, bad).0, Status::BadArg as u8);
+    }
     for bad in [&[][..], &all[..20], &[&[0u8; 17][..], &[0x7F; 12]].concat()] {
         assert_eq!(pc.ask(msg::PLANES, bad).0, Status::BadArg as u8);
     }
@@ -2926,7 +2940,7 @@ fn weather_from_the_pc() {
     assert_eq!((pc.st.acars.airports(), pc.st.acars.weather(0).as_bytes(), pc.app.screen().name()), (1, &grozny[..], "Home"));
     assert_eq!(pc.ask(msg::WEATHER, &[&[0x81][..], b"UUEE"].concat()).0, Status::Ok as u8);
     assert!(matches!(pc.app.screen, crate::Screen::Weather(w) if w.at == 1));
-    for bad in [&[][..], b"\x05UUEE", b"\x00\x07", &[b' '; 232]] {
+    for bad in [&[][..], b"\x0FUUEE", b"\x00\x07", &[b' '; 232]] {
         assert_eq!(pc.ask(msg::WEATHER, bad).0, Status::BadArg as u8);
     }
 }
